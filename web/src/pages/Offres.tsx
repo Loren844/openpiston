@@ -268,7 +268,7 @@ export function PageOffres() {
           </label>
           <label className="inline-flex cursor-pointer items-center gap-2 text-muted">
             <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={prioritaires} onChange={(e) => maj('prioritaires', e.target.checked ? '1' : '')} />
-            Cibles prioritaires seulement
+            Cibles prioritaires et grands groupes
           </label>
           {filtresActifs && (
             <Bouton variante="fantome" taille="petit" className="h-7" onClick={() => setParams(ecartees && statut !== 'ecartee' ? { ecartees: '1' } : {}, { replace: true })}>
