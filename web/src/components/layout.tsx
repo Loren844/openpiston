@@ -13,11 +13,12 @@ import {
   Monitor,
   Moon,
   RefreshCw,
+  Search,
   Sun,
   UserRound,
   Users,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDeconnexion, useDonnees, useEtatEditeur, useMeta, useSynchroniser } from '@/lib/api';
 import { nbRelancesDues } from '@/lib/suivi';
@@ -28,6 +29,7 @@ import { useTheme, type Theme } from '@/hooks/theme';
 import { Bouton } from './ui/button';
 import { ContenuDialogue, Dialogue, PanneauLateral } from './ui/dialog';
 import { Touche } from './ui/kbd';
+import { RechercheGlobale, useOuvrirRecherche } from './recherche';
 
 const NAVIGATION = [
   { to: '/', libelle: 'Vue d’ensemble', icone: LayoutDashboard, raccourci: 'v' },
@@ -148,6 +150,7 @@ function Synchronisation() {
 
 function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: boolean) => void }) {
   const lignes: [ReactNode, string][] = [
+    [<><Touche>Ctrl</Touche> <Touche>K</Touche></>, 'Rechercher partout'],
     [<Touche key="s">/</Touche>, 'Rechercher une offre'],
     [<><Touche>j</Touche> <Touche>k</Touche></>, 'Offre suivante / précédente'],
     [<Touche key="e">Entrée</Touche>, 'Ouvrir l’offre sélectionnée'],
@@ -181,7 +184,9 @@ function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: b
   );
 }
 
-function Barre({ surRaccourcis, surNavigation }: { surRaccourcis: () => void; surNavigation?: () => void }) {
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: () => void; surRecherche: () => void; surNavigation?: () => void }) {
   const deconnexion = useDeconnexion();
   return (
     <div className="flex h-full flex-col gap-6 p-3">
@@ -189,6 +194,17 @@ function Barre({ surRaccourcis, surNavigation }: { surRaccourcis: () => void; su
         <img src="/favicon.svg" alt="" className="size-6" />
         <span className="text-[15px] font-semibold tracking-tight">OpenPiston</span>
       </div>
+      <button
+        type="button"
+        onClick={surRecherche}
+        className="-mt-3 flex h-8 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-[13px] text-muted transition-colors hover:text-foreground"
+      >
+        <Search aria-hidden className="size-4 shrink-0" />
+        <span className="flex-1 text-left">Rechercher…</span>
+        <span className="text-[11px] text-subtle" aria-hidden>
+          {MAC ? '⌘K' : 'Ctrl K'}
+        </span>
+      </button>
       <Navigation surClic={surNavigation} />
       <div className="mt-auto space-y-3">
         <Synchronisation />
@@ -210,6 +226,12 @@ function Barre({ surRaccourcis, surNavigation }: { surRaccourcis: () => void; su
 export function Mise() {
   const [aide, setAide] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [recherche, setRecherche] = useState(false);
+  const ouvrirRecherche = useCallback(() => {
+    setMenu(false);
+    setRecherche(true);
+  }, []);
+  useOuvrirRecherche(ouvrirRecherche);
   const naviguer = useNavigate();
   const lieu = useLocation();
   const meta = useMeta();
@@ -239,16 +261,19 @@ export function Mise() {
         Aller au contenu
       </a>
       <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-border bg-background lg:block">
-        <Barre surRaccourcis={() => setAide(true)} />
+        <Barre surRaccourcis={() => setAide(true)} surRecherche={ouvrirRecherche} />
       </aside>
       <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur lg:hidden">
         <Bouton variante="fantome" taille="iconePetit" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>
           <Menu aria-hidden />
         </Bouton>
-        <span className="text-sm font-semibold">{page?.libelle ?? 'OpenPiston'}</span>
+        <span className="flex-1 text-sm font-semibold">{page?.libelle ?? 'OpenPiston'}</span>
+        <Bouton variante="fantome" taille="iconePetit" aria-label="Rechercher partout" onClick={ouvrirRecherche}>
+          <Search aria-hidden />
+        </Bouton>
       </header>
       <PanneauLateral ouvert={menu} onChange={setMenu}>
-        <Barre surRaccourcis={() => setAide(true)} surNavigation={() => setMenu(false)} />
+        <Barre surRaccourcis={() => setAide(true)} surRecherche={ouvrirRecherche} surNavigation={() => setMenu(false)} />
       </PanneauLateral>
       <main id="contenu" className="lg:pl-60">
         {meta.data?.mode === 'exemple' && (
@@ -264,6 +289,7 @@ export function Mise() {
         </div>
       </main>
       <AideRaccourcis ouvert={aide} onChange={setAide} />
+      <RechercheGlobale ouvert={recherche} onChange={setRecherche} />
     </div>
   );
 }
