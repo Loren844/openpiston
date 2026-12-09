@@ -15,7 +15,7 @@ function lecteurMemoire(fichiers: Record<string, string>, autres: string[] = [])
 }
 
 // Orbitane est fictive : ajoutée à la liste pour tester le badge « grand groupe » venant de la liste.
-const GROUPES_FIXTURE = [...GRANDS_GROUPES_PAR_DEFAUT, { nom: 'Orbitane', alias: [] }];
+const GROUPES_FIXTURE = { grandsGroupes: [...GRANDS_GROUPES_PAR_DEFAUT, { nom: 'Orbitane', alias: [] }], ciblesPrioritaires: [] };
 
 function lecteurReel(): Lecteur {
   const fichiers: Record<string, string> = {};
@@ -116,7 +116,7 @@ describe('ID en double', () => {
       '| 2026-12-01_acme_dev | 2026-12-01 | Dev | ACME | LinkedIn : https://www.linkedin.com/jobs/view/111111111 |',
       '| 2026-12-01_acme_dev | 2026-12-08 | Dev | ACME | Indeed : https://fr.indeed.com/viewjob?jk=abc |',
     ].join('\n');
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), { grandsGroupes: [], ciblesPrioritaires: [] });
     expect(jeu.offres).toHaveLength(1);
     expect(jeu.offres[0].sources.map((s) => s.site)).toEqual(['LinkedIn', 'Indeed']);
     expect(jeu.avertissements[0].message).toMatch(/Même ID/);

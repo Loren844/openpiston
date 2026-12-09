@@ -5,10 +5,11 @@ import { Badge } from './ui/badge';
 export function BadgesCible({ classification, compact = false }: { classification: Classification; compact?: boolean }) {
   return (
     <>
-      {classification.nintendo && (
-        <Badge ton="accent" title="Cible prioritaire : Nintendo NERD">
+      {classification.cible && (
+        <Badge ton="accent" title={`Cible prioritaire : ${classification.cible}`}>
           <Star aria-hidden className="size-3" />
-          Nintendo NERD
+          {classification.cible}
+          <span className="sr-only"> (cible prioritaire)</span>
         </Badge>
       )}
       {classification.type === 'grand_groupe' && (

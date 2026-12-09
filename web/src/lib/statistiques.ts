@@ -111,7 +111,7 @@ export function repartition(offres: Offre[], cles: (o: Offre) => string[]): Lign
 }
 
 export function typeEntreprise(o: Offre): string {
-  if (o.classification.nintendo) return 'Nintendo NERD';
+  if (o.classification.cible) return 'Cible prioritaire';
   return o.classification.type === 'grand_groupe' ? 'Grand groupe' : 'Non classée';
 }
 

@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { validerListe } from './parse/entreprises.ts';
+import { validerListes } from './parse/entreprises.ts';
 import { DOSSIER_CV, FICHIER_INFOS, InfosPerso, TAILLE_MAX_CV } from './infos.ts';
 import { FICHIER_OFFRES, OffresManuelles } from './manuelles.ts';
 import { ErreurSuivi, FICHIER_SUIVI, Suivi } from './suivi.ts';
@@ -290,7 +290,7 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
       }
       if (entrees.has('entreprises.json')) {
         try {
-          validerListe(JSON.parse(entrees.get('entreprises.json')!.toString('utf8')));
+          validerListes(JSON.parse(entrees.get('entreprises.json')!.toString('utf8')));
         } catch (e) {
           problemes.push(`entreprises.json : ${(e as Error).message}`);
         }

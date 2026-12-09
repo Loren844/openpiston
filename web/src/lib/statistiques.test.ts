@@ -23,7 +23,7 @@ function offre(statut: Statut, extra: Partial<Offre> = {}, suivi: Partial<SuiviO
     manuelle: null,
     motifEcart: null,
     fiche: null,
-    classification: { type: 'non_classee', origine: null, nintendo: false },
+    classification: { type: 'non_classee', origine: null, cible: null },
     experience: { niveau: 'non_indique', annees: null, extrait: null, origine: null },
     salaire: { texte: null, origine: null },
     cv: null,
@@ -93,7 +93,7 @@ describe('statistiques', () => {
       { cle: 'Indeed', vues: 1, postulees: 1 },
       { cle: 'non indiqué', vues: 1, postulees: 0 },
     ]);
-    expect(typeEntreprise(offre('nouvelle', { classification: { type: 'grand_groupe', origine: 'liste', nintendo: false } }))).toBe('Grand groupe');
+    expect(typeEntreprise(offre('nouvelle', { classification: { type: 'grand_groupe', origine: 'liste', cible: null } }))).toBe('Grand groupe');
   });
 
   it('tranches de délai entre publication et candidature', () => {

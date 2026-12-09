@@ -7,6 +7,7 @@ import type {
   EtatEditeur,
   FichierTex,
   JeuDeDonnees,
+  ListesEntreprises,
   MetaDepot,
   Offre,
   PatchSuivi,
@@ -98,6 +99,23 @@ export function useMeta() {
 
 export function useProfil() {
   return useQuery({ queryKey: ['profil'], queryFn: () => requete<ProfilComplet>('/api/profil') });
+}
+
+export function useEntreprises() {
+  return useQuery({ queryKey: ['entreprises'], queryFn: () => requete<{ listes: ListesEntreprises; erreur: string | null }>('/api/entreprises') });
+}
+
+/** Remplace les grands groupes et les cibles prioritaires (/data/entreprises.json). Les offres sont reclassées. */
+export function useModifierEntreprises() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (listes: ListesEntreprises) =>
+      requete<{ listes: ListesEntreprises; erreur: null }>('/api/entreprises', { method: 'PUT', body: JSON.stringify(listes) }),
+    onSuccess: (r) => {
+      qc.setQueryData(['entreprises'], r);
+      void qc.invalidateQueries({ queryKey: ['donnees'] });
+    },
+  });
 }
 
 /** Remplace la liste des coordonnées et liens ajoutés à la main (/data/infos.json). */

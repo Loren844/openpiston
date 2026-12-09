@@ -141,7 +141,7 @@ export function PageOffres() {
       const d = o.dateDigest ?? o.fiche?.date ?? o.manuelle?.ajouteeLe.slice(0, 10) ?? '';
       if (du && (!d || d < du)) return false;
       if (au && (!d || d > au)) return false;
-      if (prioritaires && !o.classification.nintendo && o.classification.type !== 'grand_groupe') return false;
+      if (prioritaires && !o.classification.cible && o.classification.type !== 'grand_groupe') return false;
       if (termes.length) {
         const texte = sansAccents([o.poste, o.entreprise, o.lieu, o.contrat, o.motifEcart, o.remarques, ...o.sources.map((s) => s.site)].filter(Boolean).join(' '));
         if (!termes.every((t) => texte.includes(t))) return false;

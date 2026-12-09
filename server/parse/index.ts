@@ -4,7 +4,7 @@ import { suiviVide, type Avertissement, type JeuDeDonnees, type Offre, type Offr
 import { analyserExperience, analyserSalaire, type TexteSource } from './analyse.ts';
 import { lireDate } from './dates.ts';
 import { inventorierDocuments, rattacherDocuments, scoreDocument, estGenerique, type CibleRattachement } from './documents.ts';
-import { classifier, type EntreeGrandGroupe } from './entreprises.ts';
+import { classifier, type ListesEntreprises } from './entreprises.ts';
 import { lireFiche, trouverChamp, type FicheLue } from './fiche.ts';
 import { lireJournal, statutDepuisTexte, type LigneJournal } from './journal.ts';
 import { hashCourt, jetons, normaliser } from './texte.ts';
@@ -38,7 +38,7 @@ function ajouterSource(sources: SourceLien[], s: SourceLien) {
 }
 
 /** Offre ajoutée à la main, mise au format des offres du dépôt (même analyse, même rattachement des documents). */
-function depuisManuelle(m: OffreManuelle, grandsGroupes: EntreeGrandGroupe[]): Offre {
+function depuisManuelle(m: OffreManuelle, listes: ListesEntreprises): Offre {
   const canonique = m.url ? urlCanonique(m.url) : null;
   return {
     id: m.id,
@@ -61,7 +61,7 @@ function depuisManuelle(m: OffreManuelle, grandsGroupes: EntreeGrandGroupe[]): O
     manuelle: m,
     motifEcart: null,
     fiche: null,
-    classification: classifier(m.entreprise, null, grandsGroupes),
+    classification: classifier(m.entreprise, null, listes),
     experience: analyserExperience([
       { texte: m.texteAnnonce, origine: 'annonce' },
       { texte: m.poste, origine: 'poste' },
@@ -73,7 +73,7 @@ function depuisManuelle(m: OffreManuelle, grandsGroupes: EntreeGrandGroupe[]): O
   };
 }
 
-export function construireJeu(lecteur: Lecteur, grandsGroupes: EntreeGrandGroupe[], version = 1, manuelles: OffreManuelle[] = []): JeuDeDonnees {
+export function construireJeu(lecteur: Lecteur, listes: ListesEntreprises, version = 1, manuelles: OffreManuelle[] = []): JeuDeDonnees {
   const avertissements: Avertissement[] = [];
   const chemins = lecteur.lister();
 
@@ -272,7 +272,7 @@ export function construireJeu(lecteur: Lecteur, grandsGroupes: EntreeGrandGroupe
             stack: f.stack,
           }
         : null,
-      classification: classifier(entreprise, f?.grandGroupe ?? null, grandsGroupes),
+      classification: classifier(entreprise, f?.grandGroupe ?? null, listes),
       experience: analyserExperience(sourcesExp),
       salaire: analyserSalaire(champSalaire, f?.texteAnnonce ?? null),
       cv: null,
@@ -283,7 +283,7 @@ export function construireJeu(lecteur: Lecteur, grandsGroupes: EntreeGrandGroupe
 
   // 3 bis. Offres ajoutées à la main.
   for (const m of manuelles) {
-    const o = depuisManuelle(m, grandsGroupes);
+    const o = depuisManuelle(m, listes);
     const doublon = o.sources[0] && offres.find((x) => x.sources.some((s) => s.canonique === o.sources[0].canonique));
     if (doublon) {
       avertissements.push({

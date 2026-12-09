@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { analyserExperience, analyserSalaire } from '../parse/analyse.ts';
 import { lireDate, lundiDeLaSemaine } from '../parse/dates.ts';
 import { inventorierDocuments, estGenerique } from '../parse/documents.ts';
-import { classifier, GRANDS_GROUPES_PAR_DEFAUT, validerListe } from '../parse/entreprises.ts';
+import { CIBLES_AVANT_V5, ciblePrioritaire, classifier, GRANDS_GROUPES_PAR_DEFAUT, validerListe, validerListes, validerSaisieEntreprises } from '../parse/entreprises.ts';
 import { lireFiche } from '../parse/fiche.ts';
 import { construireJeu, villeDepuisLieu, type Lecteur } from '../parse/index.ts';
 import { cleColonne, lireJournal, statutDepuisTexte } from '../parse/journal.ts';
@@ -23,7 +23,9 @@ function lecteurMemoire(fichiers: Record<string, string>, autres: string[] = [])
 }
 
 // Orbitane est fictive : ajoutée à la liste pour tester le badge « grand groupe » venant de la liste.
-const GROUPES_FIXTURE = [...GRANDS_GROUPES_PAR_DEFAUT, { nom: 'Orbitane', alias: [] }];
+const GROUPES_FIXTURE = { grandsGroupes: [...GRANDS_GROUPES_PAR_DEFAUT, { nom: 'Orbitane', alias: [] }], ciblesPrioritaires: [] };
+const DEFAUT = { grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT, ciblesPrioritaires: [] };
+const VIDE = { grandsGroupes: [], ciblesPrioritaires: [] };
 
 function lecteurReel(): Lecteur {
   const fichiers: Record<string, string> = {};
@@ -219,28 +221,52 @@ describe('analyse : salaire', () => {
 
 describe('entreprises', () => {
   it('classe les grands groupes de la liste, alias compris', () => {
-    expect(classifier('Thales', null, GRANDS_GROUPES_PAR_DEFAUT).type).toBe('grand_groupe');
-    expect(classifier('KNDS / Nexter', null, GRANDS_GROUPES_PAR_DEFAUT).type).toBe('grand_groupe');
-    expect(classifier('Renault Group', null, GRANDS_GROUPES_PAR_DEFAUT).type).toBe('grand_groupe');
-    expect(classifier('Sagemcom', null, GRANDS_GROUPES_PAR_DEFAUT).type).toBe('non_classee');
+    expect(classifier('Thales', null, DEFAUT).type).toBe('grand_groupe');
+    expect(classifier('KNDS / Nexter', null, DEFAUT).type).toBe('grand_groupe');
+    expect(classifier('Renault Group', null, DEFAUT).type).toBe('grand_groupe');
+    expect(classifier('Sagemcom', null, DEFAUT).type).toBe('non_classee');
   });
   it('n’accroche pas un mot au milieu d’un autre', () => {
-    expect(classifier('Thalesia Conseil', null, GRANDS_GROUPES_PAR_DEFAUT).type).toBe('non_classee');
+    expect(classifier('Thalesia Conseil', null, DEFAUT).type).toBe('non_classee');
   });
   it('respecte la classification écrite dans la fiche', () => {
-    expect(classifier('Inconnue SA', true, [])).toEqual({ type: 'grand_groupe', origine: 'fiche', nintendo: false });
+    expect(classifier('Inconnue SA', true, VIDE)).toEqual({ type: 'grand_groupe', origine: 'fiche', cible: null });
   });
-  it('détecte Nintendo NERD', () => {
-    expect(classifier('Nintendo European Research & Development', null, []).nintendo).toBe(true);
-    expect(classifier('NERD (Nintendo)', null, []).nintendo).toBe(true);
-    expect(classifier('Nerd Agency', null, []).nintendo).toBe(false);
+  it('reconnaît les cibles prioritaires de la liste, alias compris', () => {
+    const cibles = [{ nom: 'Nintendo NERD', alias: ['Nintendo'] }, { nom: 'Atelier Quartz' }];
+    expect(ciblePrioritaire('Nintendo European Research & Development', cibles)).toBe('Nintendo NERD');
+    expect(ciblePrioritaire('NERD (Nintendo)', cibles)).toBe('Nintendo NERD');
+    expect(ciblePrioritaire('Nerd Agency', cibles)).toBeNull();
+    expect(ciblePrioritaire('atelier quartz', cibles)).toBe('Atelier Quartz');
+    expect(ciblePrioritaire('Nintendo', [])).toBeNull();
+    // Une cible peut aussi être un grand groupe : les deux badges.
+    expect(classifier('Thales', null, { grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT, ciblesPrioritaires: [{ nom: 'Thales' }] })).toEqual({
+      type: 'grand_groupe',
+      origine: 'liste',
+      cible: 'Thales',
+    });
   });
   it('valide entreprises.json', () => {
-    expect(validerListe({ grandsGroupes: ['Safran', { nom: 'Forvia', alias: ['Faurecia'] }] })).toEqual([
-      { nom: 'Safran' },
+    expect(validerListe({ grandsGroupes: ['Safran', { nom: 'Forvia', alias: ['Faurecia', ' ', 3] }] })).toEqual([
+      { nom: 'Safran', alias: [] },
       { nom: 'Forvia', alias: ['Faurecia'] },
     ]);
     expect(() => validerListe({})).toThrow(/grandsGroupes/);
+    expect(() => validerListe({ grandsGroupes: [{ nom: '' }] })).toThrow(/entrée n° 1/);
+  });
+  it('reprend la cible d’avant la 5.0 dans un fichier sans « ciblesPrioritaires »', () => {
+    expect(validerListes({ grandsGroupes: [] })).toEqual({ listes: { grandsGroupes: [], ciblesPrioritaires: CIBLES_AVANT_V5 }, migrer: true });
+    expect(validerListes({ grandsGroupes: [], ciblesPrioritaires: [] })).toEqual({ listes: { grandsGroupes: [], ciblesPrioritaires: [] }, migrer: false });
+    expect(() => validerListes({ grandsGroupes: [], ciblesPrioritaires: 'Nintendo' })).toThrow(/ciblesPrioritaires/);
+  });
+  it('valide une saisie de la page Profil', () => {
+    expect(validerSaisieEntreprises({ grandsGroupes: ['A'], ciblesPrioritaires: [{ nom: ' B ', alias: ['b2'] }] })).toEqual({
+      grandsGroupes: [{ nom: 'A', alias: [] }],
+      ciblesPrioritaires: [{ nom: 'B', alias: ['b2'] }],
+    });
+    expect(() => validerSaisieEntreprises({ grandsGroupes: [] })).toThrow(/ciblesPrioritaires/);
+    expect(() => validerSaisieEntreprises({ grandsGroupes: [], ciblesPrioritaires: [{ nom: 'x'.repeat(121) }] })).toThrow(/trop long/);
+    expect(() => validerSaisieEntreprises(null)).toThrow();
   });
 });
 
@@ -299,7 +325,7 @@ describe('journal fictif, ancien format (sans ID)', () => {
       publiee: '2026-12-07',
       statut: 'nouvelle',
       statutDepot: null,
-      classification: { type: 'grand_groupe', origine: 'liste', nintendo: false },
+      classification: { type: 'grand_groupe', origine: 'liste', cible: null },
     });
     expect(o.salaire).toEqual({ texte: null, origine: null });
     expect(o.experience.niveau).toBe('a_verifier');
@@ -368,7 +394,7 @@ describe('cas limites d’assemblage', () => {
       entete +
       '| 2026-12-01 | Dev | ACME | Paris | CDI | LinkedIn | 2026-11-30 | https://www.linkedin.com/jobs/view/123456789?trk=a | |\n' +
       '| 2026-12-08 | Dev | ACME | Paris | CDI | LinkedIn | 2026-11-30 | https://fr.linkedin.com/jobs/view/123456789/ | retenue |\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), VIDE);
     expect(jeu.offres).toHaveLength(1);
     expect(jeu.offres[0].sources).toHaveLength(1);
     expect(jeu.avertissements[0].message).toMatch(/fusionnées/);
@@ -376,7 +402,7 @@ describe('cas limites d’assemblage', () => {
 
   it('accepte plusieurs URL dans une même cellule', () => {
     const md = entete + '| 2026-12-01 | Dev | ACME | Paris | CDI | | | https://fr.indeed.com/viewjob?jk=ab1 · https://www.linkedin.com/jobs/view/987654321 | |\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), VIDE);
     expect(jeu.offres[0].sources.map((s) => s.site)).toEqual(['Indeed', 'LinkedIn']);
   });
 
@@ -391,7 +417,7 @@ describe('cas limites d’assemblage', () => {
       '## Adéquation',
       'Bonne.',
     ].join('\n');
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md, 'offres/2026-12-01_acme_dev.md': fiche }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md, 'offres/2026-12-01_acme_dev.md': fiche }), VIDE);
     const o = jeu.offres[0];
     expect(jeu.offres).toHaveLength(1);
     expect(o.sources.map((s) => s.site)).toEqual(['LinkedIn', 'Indeed', 'Site acme.fr']);
@@ -402,7 +428,7 @@ describe('cas limites d’assemblage', () => {
 
   it('crée une offre à partir d’une fiche sans ligne de journal', () => {
     const fiche = '# Offre — Nintendo European Research & Development, Candidature spontanée, Paris\n- Lien : https://job-boards.eu.greenhouse.io/nerd/jobs/1\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/2026-12-09_nintendo_spontanee.md': fiche }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/2026-12-09_nintendo_spontanee.md': fiche }), { grandsGroupes: [], ciblesPrioritaires: CIBLES_AVANT_V5 });
     expect(jeu.offres).toHaveLength(1);
     expect(jeu.offres[0]).toMatchObject({
       provenance: 'fiche',
@@ -410,7 +436,7 @@ describe('cas limites d’assemblage', () => {
       poste: 'Candidature spontanée',
       lieu: 'Paris',
       contrat: null,
-      classification: { nintendo: true },
+      classification: { cible: 'Nintendo NERD' },
     });
     expect(jeu.avertissements.some((a) => a.fichier === 'offres/envoyees.md')).toBe(true);
   });
@@ -420,7 +446,7 @@ describe('cas limites d’assemblage', () => {
       entete +
       '| 2026-12-01 | Ingénieur logiciel embarqué | ACME | Paris | CDI | | | https://a.fr/1 | |\n' +
       '| 2026-12-01 | Ingénieur logiciel embarqué senior | ACME | Lyon | CDI | | | https://a.fr/2 | |\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }, ['cv/cv-acme-ingenieur-logiciel-embarque-2026-12-01.pdf']), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }, ['cv/cv-acme-ingenieur-logiciel-embarque-2026-12-01.pdf']), VIDE);
     const rattachees = jeu.offres.filter((o) => o.cv);
     expect(rattachees).toHaveLength(1);
     expect(rattachees[0].cv?.confiance).toBe('suggestion');
@@ -428,13 +454,13 @@ describe('cas limites d’assemblage', () => {
 
   it('laisse un document sans entreprise connue dans « non rattachés »', () => {
     const md = entete + '| 2026-12-01 | Dev | ACME | Paris | CDI | | | https://a.fr/1 | |\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }, ['lettres/2026-12-01-globex-dev.pdf']), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }, ['lettres/2026-12-01-globex-dev.pdf']), VIDE);
     expect(jeu.documentsNonRattaches).toHaveLength(1);
   });
 
   it('signale un statut inconnu sans l’inventer', () => {
     const md = entete + '| 2026-12-01 | Dev | ACME | Paris | CDI | | | https://a.fr/1 | peut-être |\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), []);
+    const jeu = construireJeu(lecteurMemoire({ 'offres/envoyees.md': md }), VIDE);
     expect(jeu.offres[0]).toMatchObject({ statut: 'nouvelle', statutDepot: 'peut-être' });
     expect(jeu.avertissements[0].message).toMatch(/Statut inconnu/);
   });

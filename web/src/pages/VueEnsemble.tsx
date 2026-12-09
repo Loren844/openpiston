@@ -61,7 +61,7 @@ export function PageVueEnsemble() {
   const c = compteurs(offres);
   const etapes = entonnoir(c).map((e) => ({ ...e, etiquette: `${e.n} · ${pourcentage(e.n, c.vues)}` }));
   const activite = activiteParSemaine(offres);
-  const prioritaires = offres.filter((o) => o.classification.nintendo || (o.classification.type === 'grand_groupe' && o.statut !== 'ecartee'));
+  const prioritaires = offres.filter((o) => o.classification.cible || (o.classification.type === 'grand_groupe' && o.statut !== 'ecartee'));
   const recentes = offres.filter((o) => o.statut !== 'ecartee').slice(0, 6);
   const agenda = sectionsAgenda(evenementsAgenda(offres));
   const cetteSemaine = [...agenda.enRetard, ...agenda.aujourdhui, ...agenda.semaine];
@@ -202,7 +202,7 @@ export function PageVueEnsemble() {
             </EnteteCarte>
             <CorpsCarte>
               {prioritaires.length === 0 ? (
-                <p className="text-[13px] text-muted">Aucune offre Nintendo NERD ni grand groupe en cours.</p>
+                <p className="text-[13px] text-muted">Aucune offre de vos cibles prioritaires ni de grand groupe en cours.</p>
               ) : (
                 <ul className="space-y-2">
                   {prioritaires.slice(0, 6).map((o) => (

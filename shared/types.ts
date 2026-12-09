@@ -56,11 +56,24 @@ export interface InfoSalaire {
 
 export type TypeEntreprise = 'grand_groupe' | 'non_classee';
 
+/** Une entreprise de `/data/entreprises.json` : son nom et d'autres façons de l'écrire. */
+export interface EntrepriseListee {
+  nom: string;
+  alias?: string[];
+}
+
+/** Les deux listes de `/data/entreprises.json`, modifiables dans la page Profil. */
+export interface ListesEntreprises {
+  grandsGroupes: EntrepriseListee[];
+  ciblesPrioritaires: EntrepriseListee[];
+}
+
 export interface Classification {
   type: TypeEntreprise;
   /** D'où vient la classification. */
   origine: 'fiche' | 'liste' | null;
-  nintendo: boolean;
+  /** Nom de la cible prioritaire (liste de `entreprises.json`) à laquelle l'entreprise correspond. */
+  cible: string | null;
 }
 
 export interface DocumentCandidature {

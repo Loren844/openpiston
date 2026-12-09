@@ -12,6 +12,7 @@ import { cheminCopie, creerSauvegarde, fichiersSauvegardes, listerCopies, restau
 import { InfosPerso, TAILLE_MAX_CV, decrire } from './infos.ts';
 import { extraireInfos } from './parse/contacts.ts';
 import { estGenerique } from './parse/documents.ts';
+import { validerSaisieEntreprises } from './parse/entreprises.ts';
 import type { CvProfil, ProfilComplet } from '../shared/types.ts';
 import { Editeur, ErreurEditeur } from './editeur.ts';
 import { Compilateur, empreinte } from './latex.ts';
@@ -155,6 +156,16 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     };
 
     prive.get('/api/profil', async () => profil());
+
+    // Grands groupes et cibles prioritaires (/data/entreprises.json).
+    prive.get('/api/entreprises', async () => depot.listesEntreprises());
+    prive.put('/api/entreprises', async (req, reply) => {
+      try {
+        return { listes: depot.modifierEntreprises(validerSaisieEntreprises(req.body)), erreur: null };
+      } catch (e) {
+        return reply.code(400).send({ erreur: (e as Error).message });
+      }
+    });
     prive.put('/api/profil/liens', async (req, reply) => enProfil(reply, () => infos.ecrire(req.body)));
 
     // Sources de CV : liens (jamais téléchargés par OpenPiston) et PDF importés dans /data/cv.

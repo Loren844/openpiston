@@ -211,7 +211,8 @@ describe('jeu d’exemple', () => {
     expect(nom(safran.cv?.documentId)).toBe('cv-safran-systemes-embarques-2026-10-22');
     expect(safran.cv?.confiance).toBe('auto');
     expect(safran.salaire).toEqual({ texte: 'Rémunération : 42 000 € brut annuel, selon profil.', origine: 'annonce' });
-    const nerd = jeu.offres.find((o) => o.classification.nintendo)!;
+    const nerd = jeu.offres.find((o) => o.entreprise?.startsWith('Nintendo'))!;
+    expect(nerd.classification.cible).toBeNull(); // nouvelle installation : aucune cible prioritaire
     expect(nerd.experience).toMatchObject({ niveau: 'alerte', annees: 3 });
     expect(jeu.documentsNonRattaches.map(nom)).toContain('2026-11-30_globex_candidature-spontanee');
     const quartz = jeu.offres.find((o) => o.entreprise === 'Atelier Quartz')!;

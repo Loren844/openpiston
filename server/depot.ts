@@ -2,12 +2,12 @@
 // Le dashboard ne modifie jamais les fichiers du dépôt (hors clone, synchronisation et éditeur de CV et de lettres,
 // qui fait des commits locaux). Il ne pousse jamais rien de lui-même.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { watch, type FSWatcher } from 'chokidar';
 import type { JeuDeDonnees, MetaDepot } from '../shared/types.ts';
 import { construireJeu, type Lecteur } from './parse/index.ts';
-import { GRANDS_GROUPES_PAR_DEFAUT, validerListe, type EntreeGrandGroupe } from './parse/entreprises.ts';
+import { GRANDS_GROUPES_PAR_DEFAUT, validerListes, type ListesEntreprises } from './parse/entreprises.ts';
 import { Suivi, fusionner } from './suivi.ts';
 import { OffresManuelles } from './manuelles.ts';
 
@@ -15,6 +15,9 @@ const DOSSIERS = ['offres', 'cv', 'lettres'];
 const TAILLE_MAX = 4 * 1024 * 1024;
 /** Fichier présent à la racine du jeu de données d'exemple. */
 export const MARQUEUR_EXEMPLE = 'EXEMPLE-DONNEES-FICTIVES.md';
+
+const AIDE_ENTREPRISES =
+  'Grands groupes (badge « grand groupe ») et cibles prioritaires (badge « cible prioritaire »). Entrées { "nom": "…", "alias": ["…"] }. Modifiable dans la page Profil ou ici ; relu automatiquement.';
 
 export class LecteurFs implements Lecteur {
   constructor(private racine: string) {}
@@ -208,36 +211,62 @@ export class Depot {
     };
   }
 
-  /** Liste des grands groupes : `/data/entreprises.json`, créé avec la liste par défaut s'il manque. */
-  private grandsGroupes(): { liste: EntreeGrandGroupe[]; erreur: string | null } {
+  /**
+   * Grands groupes et cibles prioritaires : `/data/entreprises.json`, créé au premier démarrage (grands groupes
+   * par défaut, aucune cible). Un fichier d'avant la 5.0 reçoit la clé `ciblesPrioritaires` (voir CIBLES_AVANT_V5).
+   */
+  listesEntreprises(): { listes: ListesEntreprises; erreur: string | null } {
     const chemin = join(this.dossierDonnees, 'entreprises.json');
     try {
-      if (!existsSync(chemin)) {
-        mkdirSync(this.dossierDonnees, { recursive: true });
-        writeFileSync(
-          chemin,
-          JSON.stringify(
-            {
-              _aide: 'Grands groupes (badge « grand groupe »). Ajoutez { "nom": "…", "alias": ["…"] }. Relu automatiquement.',
-              grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT,
-            },
-            null,
-            2,
-          ) + '\n',
-        );
-      }
-      return { liste: validerListe(JSON.parse(readFileSync(chemin, 'utf8'))), erreur: null };
+      if (!existsSync(chemin)) this.ecrireEntreprises({ grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT, ciblesPrioritaires: [] });
+      const brut = JSON.parse(readFileSync(chemin, 'utf8'));
+      const { listes, migrer } = validerListes(brut);
+      if (migrer) this.ecrireEntreprises(listes, brut as Record<string, unknown>);
+      return { listes, erreur: null };
     } catch (e) {
-      return { liste: GRANDS_GROUPES_PAR_DEFAUT, erreur: `entreprises.json illisible (${(e as Error).message}) : liste par défaut utilisée.` };
+      return {
+        listes: { grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT, ciblesPrioritaires: [] },
+        erreur: `entreprises.json illisible (${(e as Error).message}) : liste par défaut utilisée, aucune cible prioritaire.`,
+      };
     }
+  }
+
+  /** Écrit `entreprises.json` (atomique), en gardant les autres clés d'un fichier existant. */
+  ecrireEntreprises(listes: ListesEntreprises, existant: Record<string, unknown> = {}): void {
+    mkdirSync(this.dossierDonnees, { recursive: true });
+    const chemin = join(this.dossierDonnees, 'entreprises.json');
+    const contenu = {
+      ...existant,
+      _aide: AIDE_ENTREPRISES,
+      grandsGroupes: listes.grandsGroupes,
+      ciblesPrioritaires: listes.ciblesPrioritaires,
+    };
+    const temporaire = `${chemin}.${process.pid}.tmp`;
+    writeFileSync(temporaire, JSON.stringify(contenu, null, 2) + '\n');
+    renameSync(temporaire, chemin);
+  }
+
+  /** Remplace les deux listes (page Profil) et relit les offres. */
+  modifierEntreprises(listes: ListesEntreprises): ListesEntreprises {
+    const chemin = join(this.dossierDonnees, 'entreprises.json');
+    let existant: Record<string, unknown> = {};
+    try {
+      const brut: unknown = JSON.parse(readFileSync(chemin, 'utf8'));
+      if (brut && typeof brut === 'object' && !Array.isArray(brut)) existant = brut as Record<string, unknown>;
+    } catch {
+      // fichier absent ou illisible : il est remplacé
+    }
+    this.ecrireEntreprises(listes, existant);
+    this.jeu = this.lire();
+    return listes;
   }
 
   private lire(): JeuDeDonnees {
     this.version++;
-    const { liste, erreur } = this.grandsGroupes();
+    const { listes, erreur } = this.listesEntreprises();
     try {
       this.manuelles.charger();
-      const jeu = construireJeu(this.lecteur, liste, this.version, this.manuelles.offres);
+      const jeu = construireJeu(this.lecteur, listes, this.version, this.manuelles.offres);
       if (this.manuelles.erreur) jeu.avertissements.unshift({ fichier: 'offres.json', message: this.manuelles.erreur });
       if (erreur) jeu.avertissements.unshift({ fichier: 'entreprises.json', message: erreur });
       if (this.erreurClone) jeu.avertissements.unshift({ fichier: '(clone)', message: this.erreurClone });
