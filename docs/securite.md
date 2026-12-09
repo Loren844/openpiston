@@ -11,6 +11,8 @@ un réseau local.
 - **Appeler un service extérieur** : pas de télémétrie, pas de police ni de script chargé depuis un CDN, pas de
   téléchargement des liens de CV. Tout est servi par le conteneur.
 - **Pousser sur GitHub tout seul.** L’éditeur fait des commits locaux ; l’envoi est un bouton, désactivé par défaut.
+- **Garder vos données sur l’appareil.** Le service worker (application installée en HTTPS) ne met en cache que
+  l’interface, jamais les réponses de `/api`.
 - **S’exposer sur Internet.** Gardez-le derrière votre réseau local ou un VPN : ne redirigez pas son port depuis votre
   box, n’utilisez pas de service de relais public.
 
@@ -29,6 +31,10 @@ un réseau local.
   système), `openin_any=p` / `openout_any=p` (aucune lecture ni écriture par chemin absolu ou `..`), un
   environnement minimal (ni jeton ni mot de passe), 30 s au plus, une compilation à la fois. Seuls `profil.md` et
   les `.tex` de `cv/` et `lettres/` s’ouvrent dans l’éditeur.
+- **Contacts** : ce sont des données personnelles de tiers. Elles restent dans `/data/contacts.json` (droits `0600`),
+  ne vont jamais dans le dépôt, et ne servent qu’à vous : aucun envoi, aucun enrichissement automatique. Les champs
+  sont vérifiés (format d’e-mail, de téléphone, liens `http(s)://` sans identifiant) et le fichier n’est jamais écrasé
+  s’il devient illisible (lecture seule jusqu’à correction).
 - Les PDF importés sont vérifiés (`%PDF-`), limités à 10 Mo, rangés sous un identifiant aléatoire dans `/data/cv/`
   (le nom d’origine n’est jamais un chemin). Les liens de CV n’acceptent que `http(s)://`, sans identifiant.
 - Restauration : zip lu par le serveur lui-même (pas de chiffrement, de zip64 ni de méthode exotique ; CRC et tailles

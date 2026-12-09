@@ -1,16 +1,18 @@
 # Utilisation
 
 OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` puis la lettre (`?` affiche la liste).
+`Ctrl + K` (`⌘ + K` sur Mac) cherche partout : voir [Recherche globale](#recherche-globale-ctrl--k).
 
 | Page | Raccourci | Ce qu’on y trouve |
 | --- | --- | --- |
 | Vue d’ensemble | `g v` | Nouvelles offres, relances dues, *À faire cette semaine*, problèmes de lecture du dépôt |
 | Offres | `g o` | Toutes les offres, recherche, filtres (statut, type d’entreprise, ville, contrat, site, dates) |
-| Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses |
+| Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
-| Agenda | `g a` | Entretiens et relances, export `.ics` |
+| Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
+| Contacts | `g r` | Recruteurs et personnes rencontrées, échanges, liens avec les offres |
 | Statistiques | `g s` | Taux, délais, répartition, export du suivi |
-| Profil | `g p` | Coordonnées, CV, `profil.md` |
+| Profil | `g p` | Coordonnées, CV, `profil.md`, entreprises suivies (cibles prioritaires, grands groupes) |
 | Données | `g b` | Sauvegarde et restauration de `/data` |
 
 Rien de ce que vous faites ici n’est envoyé à un recruteur : OpenPiston **enregistre** ce que vous avez fait ailleurs.
@@ -37,6 +39,16 @@ n’est jamais modifié, et OpenPiston **n’envoie jamais rien** : il enregistr
   (médianes), candidatures par semaine, répartition par site, ville, type d’entreprise et contrat. Une candidature dont
   le statut vient du dépôt n’a pas de date d’envoi : elle compte dans les taux, pas dans les délais (rien n’est deviné).
 
+### Vue tableau (Kanban)
+
+Sur la page *Candidatures*, le bouton **Tableau** affiche une colonne par statut : retenue, à postuler, candidature
+faite, entretien, offre, refus. Glissez une carte d’une colonne à l’autre pour changer son statut, ou utilisez les
+flèches ‹ › de la carte (au clavier : Tab puis Entrée). Le choix *Liste* / *Tableau* est retenu par le navigateur.
+
+Comme ailleurs, **rien n’est envoyé** : déplacer une carte enregistre un statut. Vers *Candidature faite*, tant que la
+checklist n’est pas complète, la carte ouvre la *Vérification avant envoi* au lieu de changer de colonne. Les offres
+nouvelles et écartées n’apparaissent pas dans le tableau (elles restent sur la page *Offres*).
+
 **Copies automatiques.** Chaque écriture est atomique. Avant la première modification du jour, une copie est faite dans
 `/data/sauvegardes/suivi-AAAA-MM-JJ.json` (30 jours gardés). *Statistiques → Exporter le suivi* télécharge le fichier.
 Si `suivi.json` devient illisible (modifié à la main), OpenPiston **ne l’écrase pas** : le suivi passe en lecture
@@ -61,6 +73,16 @@ seule et l’erreur s’affiche dans la vue d’ensemble. Restaurez une copie, O
 
   L’étoile désigne le **CV principal** (par défaut, celui du dépôt). Tout est enregistré dans **`/data/infos.json`**,
   jamais dans le dépôt.
+- **Entreprises suivies** : deux listes, une entreprise par ligne, au format `Nom` ou `Nom : alias 1, alias 2`.
+  - **Cibles prioritaires** : les entreprises qui vous intéressent le plus. Leurs offres portent un badge étoilé,
+    remontent dans la vue d’ensemble (carte *Cibles prioritaires*) et se filtrent sur la page *Offres* (case
+    *Cibles prioritaires et grands groupes*).
+  - **Grands groupes** : le badge *grand groupe* quand la fiche ne le précise pas.
+
+  Une offre correspond quand le nom ou un alias apparaît en mots entiers dans le nom de l’entreprise, sans accents ni
+  casse (`Safran` reconnaît « Safran Electronics », pas « Safranet »). Les
+  listes sont gardées dans **`/data/entreprises.json`**, jamais dans le dépôt, et la page se met à jour tout de
+  suite. Le fichier peut aussi se modifier à la main ; il est relu automatiquement.
 - Sans clone Git (dossier du dépôt monté directement), `profil.md` est en lecture seule.
 
 **Si une offre change d’ID** dans le journal, son suivi est conservé mais n’est plus affiché ; un avertissement donne
@@ -116,10 +138,60 @@ place, technique, RH, autre), lieu ou lien, interlocuteurs, préparation et comp
 `suivi.json` et dans l’historique. Ajouter un entretien à une offre au statut *candidature faite* la passe à
 *entretien* ; aucun autre statut ne change tout seul. Un entretien passé sans compte rendu est signalé.
 
-**Agenda** (`g a`) : entretiens et relances en retard, du jour, des 7 prochains jours et plus tard, plus les
+**Agenda** (`g a`) : entretiens, relances et contacts à reprendre en retard, du jour, des 7 prochains jours et plus tard, plus les
 entretiens des 30 derniers jours. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)**
 télécharge un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée
 entière ; relances en journée entière). OpenPiston ne se connecte à aucun calendrier.
+
+## Contacts et réseau (`g r`)
+
+Un carnet pour les recruteurs, les personnes rencontrées en salon ou par le réseau, les anciens collègues.
+
+- **Fiche** : nom (seul champ obligatoire), entreprise, fonction, e-mail, téléphone, lien (LinkedIn, site…), origine
+  (« salon », « ancien collègue »…), notes en Markdown. Un champ vide reste vide : rien n’est deviné.
+- **Échanges** : date, type (e-mail, téléphone, visio, rencontre, LinkedIn, autre) et résumé. Ils se lisent du plus
+  récent au plus ancien.
+- **À recontacter le** : une date de relance. Le contact apparaît alors dans l’agenda, la carte *À faire cette
+  semaine* et l’export `.ics`. Noter un échange avec *Fait* efface la date.
+- **Offres liées** : depuis la fiche du contact, ou depuis la carte *Contacts* de la page d’une offre (qui permet aussi
+  de créer un contact pré-rempli avec l’entreprise de l’offre).
+- **E-mail, téléphone et lien** se copient en un clic ; le lien s’ouvre aussi dans un nouvel onglet. OpenPiston
+  **n’écrit à personne** : il garde la trace de ce que vous avez fait ailleurs.
+
+La liste se filtre par texte et par « à reprendre ». Tout est enregistré dans **`/data/contacts.json`**, jamais dans
+le dépôt, et compris dans la sauvegarde. Ce sont des données personnelles de tiers : n’y mettez que ce qui vous sert
+pour votre recherche.
+
+## Recherche globale (`Ctrl + K`)
+
+`Ctrl + K` (`⌘ + K` sur Mac), le bouton *Rechercher…* du menu ou la loupe en haut de l’écran sur téléphone ouvrent
+une palette qui cherche dans :
+
+- les **offres** : poste, entreprise, lieu, contrat, remarques, motif d’écart, texte de l’annonce, notes de suivi,
+  entretiens (interlocuteurs, préparation, compte rendu) ;
+- les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
+- les **documents** : nom du CV ou de la lettre (ouvre l’éditeur s’il y a un `.tex`) ;
+- les **pages** de l’application.
+
+Sans accents ni casse ; tous les mots doivent apparaître, pas forcément dans le même champ. Les résultats dont le
+titre correspond passent devant ; sinon, un extrait montre où le mot a été trouvé. Flèches pour choisir, Entrée pour
+ouvrir, Échap pour fermer. La recherche se fait dans le navigateur, sur les données déjà affichées : aucune requête de
+plus. Le raccourci `/` reste celui de la recherche dans la page *Offres*.
+
+## Installer sur le téléphone
+
+OpenPiston peut s’installer comme une application (icône sur l’écran d’accueil, plein écran, sans barre
+d’adresse).
+
+- **En HTTP** (accès par VPN sur `http://IP:8080`, le cas par défaut) : utilisez *Ajouter à l’écran d’accueil* dans le
+  menu du navigateur (Safari : bouton Partager). L’icône et le plein écran fonctionnent ; le service worker, lui,
+  n’est pas activé, car les navigateurs le réservent aux connexions sécurisées.
+- **En HTTPS** (reverse proxy avec certificat, voir [l’installation](installation.md#4-accès-par-vpn-jamais-par-internet))
+  : le navigateur propose *Installer l’application*, et l’interface (pas les données) est gardée en cache pour
+  s’ouvrir plus vite.
+
+Dans les deux cas, **aucune donnée n’est gardée sur le téléphone** : le service worker ne met jamais en cache les
+réponses de `/api`. Sans réseau ou sans VPN, un écran *Serveur injoignable* le dit et propose de réessayer.
 
 ## Contrôles avant envoi
 
@@ -136,9 +208,9 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 ## Données et sauvegarde (`g b`)
 
 
-- **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `infos.json`, `entreprises.json`, les
-  CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies automatiques. Il
-  contient vos notes et coordonnées : gardez-le en lieu sûr.
+- **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
+  `entreprises.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
+  automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout
   autre chemin du zip est ignoré. L’état actuel est d’abord copié dans

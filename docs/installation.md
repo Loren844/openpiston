@@ -85,6 +85,10 @@ une sauvegarde `.zip` de `/data`.
   la box ou du NAS), puis ouvrez `http://IP-de-la-machine:8080`.
 - Le trafic est en HTTP : il circule chiffré dans le tunnel VPN. Si vous mettez un reverse proxy HTTPS devant, le cookie
   de session reste `SameSite=Strict` et l’en-tête `Origin` est vérifié.
+- **Application sur le téléphone** : en HTTP, *Ajouter à l’écran d’accueil* suffit (icône, plein écran). L’installation
+  complète, avec service worker, demande HTTPS : un reverse proxy local avec un certificat reconnu par le téléphone
+  (par exemple le HTTPS intégré de Tailscale, ou le reverse proxy du NAS), toujours sans ouvrir de port sur Internet.
+  Voir [Installer sur le téléphone](utilisation.md#installer-sur-le-téléphone).
 
 ## Mise à jour
 

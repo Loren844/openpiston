@@ -26,7 +26,7 @@ cherchent des offres et préparent les documents.
 
 OpenPiston part d’une idée simple : **tout vit dans un dépôt Git privé**, en Markdown et en LaTeX, lisible par vous,
 par vos agents et par l’historique de Git. OpenPiston le lit, le met en forme et y ajoute ce qu’un dépôt ne sait pas
-faire : statuts, relances, agenda, statistiques, vérifications avant envoi.
+faire : statuts, relances, contacts, agenda, statistiques, vérifications avant envoi.
 
 ## Principes
 
@@ -42,16 +42,19 @@ faire : statuts, relances, agenda, statistiques, vérifications avant envoi.
 
 | | |
 | --- | --- |
-| **Offres** | Lit le journal et les fiches du dépôt, fusionne une offre publiée sur plusieurs sites, signale l’expérience demandée (« 5 ans », « confirmé ») et les grands groupes. Les offres trouvées ailleurs (salon, réseau) s’ajoutent à la main. |
-| **Suivi** | Statut de chaque offre, date d’envoi, relances, notes, historique horodaté. Le statut choisi prime sur celui du dépôt. |
+| **Offres** | Lit le journal et les fiches du dépôt, fusionne une offre publiée sur plusieurs sites, signale l’expérience demandée (« 5 ans », « confirmé »), les grands groupes et vos cibles prioritaires. Les offres trouvées ailleurs (salon, réseau) s’ajoutent à la main. |
+| **Suivi** | Statut de chaque offre, date d’envoi, relances, notes, historique horodaté, en liste ou en tableau Kanban (glisser une carte change son statut). Le statut choisi prime sur celui du dépôt. |
 | **Vérification avant envoi** | Le CV et la lettre côte à côte, une checklist, et des contrôles automatiques : reste de modèle (`XXX`, `[Poste]`), lettre qui cite une autre entreprise, plus d’une page, plus de 450 mots, date trop ancienne, coordonnées absentes du CV. |
 | **Éditeur LaTeX** | Modifier un CV ou une lettre, compiler avec pdfLaTeX dans le conteneur, voir les erreurs à la ligne, relire les différences, enregistrer dans un commit local. |
-| **Entretiens et agenda** | Entretiens (préparation, compte rendu), relances, vue « à faire cette semaine », export `.ics` pour votre calendrier. |
+| **Contacts** | Recruteurs et personnes rencontrées, échanges notés, date pour reprendre contact, liens avec les offres. Rien n’est envoyé : c’est un carnet. |
+| **Entretiens et agenda** | Entretiens (préparation, compte rendu), relances, contacts à reprendre, vue « à faire cette semaine », export `.ics` pour votre calendrier. |
 | **Statistiques** | Entonnoir, taux de réponse, délais, candidatures par semaine, répartition par site, ville, type d’entreprise. Chaque graphique a sa vue tableau. |
-| **Profil** | Vos coordonnées à copier en un clic, vos CV, `profil.md` modifiable. |
+| **Profil** | Vos coordonnées à copier en un clic, vos CV, `profil.md` modifiable, vos cibles prioritaires et la liste des grands groupes. |
+| **Recherche globale** | `Ctrl + K` : offres (annonce et notes comprises), contacts, documents et pages, sans accents ni casse. |
 | **Sauvegarde** | Copie quotidienne du suivi, export `.zip` de toutes vos données, restauration vérifiée. |
 
-Interface en français, thème clair et sombre, utilisable au téléphone, raccourcis clavier (`g` puis une lettre).
+Interface en français, thème clair et sombre, utilisable au téléphone et installable sur l’écran d’accueil,
+raccourcis clavier (`g` puis une lettre).
 
 <details>
 <summary><strong>Plus de captures</strong></summary>
@@ -66,6 +69,15 @@ Interface en français, thème clair et sombre, utilisable au téléphone, racco
 
 **Éditeur** : source LaTeX à gauche, PDF à droite.
 <img src="docs/assets/captures/editeur.png" alt="Éditeur LaTeX avec le source et l’aperçu PDF">
+
+**Candidatures en tableau** : glisser une carte change son statut.
+<img src="docs/assets/captures/kanban.png" alt="Vue tableau des candidatures, une colonne par statut">
+
+**Contacts** : échanges, prochaine prise de contact, offres liées.
+<img src="docs/assets/captures/contacts.png" alt="Fiche d’un contact avec ses coordonnées, ses échanges et l’offre liée">
+
+**Recherche globale** (`Ctrl + K`) : offres, contacts, documents.
+<img src="docs/assets/captures/recherche.png" alt="Palette de recherche avec des offres, un contact et des documents">
 
 **Agenda** et **statistiques**.
 <img src="docs/assets/captures/agenda.png" alt="Agenda des entretiens et relances">
@@ -84,7 +96,7 @@ flowchart LR
     V["Vous"] -- commits --> D
     D -- "git pull" --> O["OpenPiston<br/>(Docker, réseau local)"]
     O -- "commit local<br/>(éditeur)" --> D
-    O <--> S[("/data<br/>suivi, agenda,<br/>offres à la main")]
+    O <--> S[("/data<br/>suivi, agenda, contacts,<br/>offres à la main")]
     U["Vous, par VPN"] -- navigateur --> O
 ```
 
@@ -92,7 +104,7 @@ flowchart LR
    **lettre** LaTeX par candidature, et votre **profil**. Le format est décrit dans
    [docs/format-du-depot.md](docs/format-du-depot.md).
 2. OpenPiston le clone, le relit à chaque changement et le resynchronise régulièrement.
-3. Ce que vous saisissez (statuts, relances, notes, entretiens) va dans `/data`, jamais dans le dépôt.
+3. Ce que vous saisissez (statuts, relances, notes, entretiens, contacts) va dans `/data`, jamais dans le dépôt.
 
 ## Skills pour vos agents
 
@@ -153,11 +165,8 @@ atomique.
 
 ## Feuille de route
 
-- Contacts et réseau : recruteurs, personnes rencontrées, liés aux offres.
-- Vue Kanban des candidatures.
-- Recherche globale (offres, notes, documents).
-- Installation comme application (PWA) sur le téléphone.
-- Cibles prioritaires configurables (aujourd’hui, un badge est codé en dur).
+Les idées pour la suite sont dans les [issues](https://github.com/Loren844/openpiston/issues). Proposez les vôtres ;
+elles doivent respecter les [principes](#principes) : rien envoyé, rien inventé, rien hors de chez vous.
 
 ## Licence
 

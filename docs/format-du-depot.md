@@ -163,10 +163,10 @@ Affiché en entier dans la page Profil. Les **sections de contact** (titre conte
   formulation sans durée (« expérience significative », « confirmé », « senior ») est signalée « à vérifier », avec
   l’extrait qui le justifie. Sont lus : le champ et la section `Expérience` de la fiche, le texte de l’annonce, les
   remarques, le poste et le motif d’écart.
-- **Grand groupe** : champ de la fiche, sinon la liste `/data/entreprises.json` (créée au premier démarrage, modifiable,
-  relue automatiquement ; noms et alias).
-- **Nintendo NERD** : badge particulier pour toute entreprise dont le nom contient « Nintendo » ou « NERD » (codé en
-  dur pour l’instant).
+- **Grand groupe** : champ de la fiche, sinon la liste *Grands groupes* de `/data/entreprises.json` (créée au premier
+  démarrage, modifiable dans la page *Profil* ou à la main, relue automatiquement ; noms et alias).
+- **Cible prioritaire** : badge étoilé pour toute entreprise de la liste *Cibles prioritaires* du même fichier (vide
+  sur une nouvelle installation, à remplir dans la page *Profil*).
 - **Problèmes de format** (colonne inconnue, `|` non échappée, statut inconnu, ID en double…) : signalés dans la vue
   d’ensemble, carte *Lecture du dépôt*, avec le fichier et la ligne. Un fichier mal formé ne fait jamais planter
   l’application : les données précédentes restent affichées.

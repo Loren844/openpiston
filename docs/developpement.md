@@ -43,7 +43,8 @@ server/            API Fastify (Node 22)
   suivi.ts         /data/suivi.json (statuts, relances, notes, entretiens, historique)
   manuelles.ts     offres ajoutées à la main (/data/offres.json)
   infos.ts         coordonnées et CV ajoutés dans OpenPiston (/data/infos.json, /data/cv)
-  agenda.ts        export .ics
+  contacts.ts      carnet de contacts (/data/contacts.json)
+  agenda.ts        export .ics (entretiens, relances, contacts à reprendre)
   editeur.ts       lecture et enregistrement des .tex et de profil.md (commit local)
   latex.ts         compilation pdflatex isolée
   controles.ts     contrôles avant envoi
@@ -51,9 +52,10 @@ server/            API Fastify (Node 22)
   __tests__/       tests, et fixtures/ (journaux fictifs dans les deux formats)
 shared/types.ts    types communs au serveur et à l’interface
 web/src/           interface React
+web/public/        fichiers servis tels quels : icônes, manifeste, service worker (sw.js)
   pages/           une page par écran
   components/      composants (ui/ : boutons, cartes, dialogues dans le style shadcn/ui)
-  lib/             appels API, statistiques, agenda, diff, brouillons
+  lib/             appels API, statistiques, agenda, Kanban, recherche, diff, brouillons
 exemple/depot/     dépôt fictif complet (Camille Exemple)
 scripts/           build du serveur, copie de pdf.js, génération des PDF d’exemple
 ```
