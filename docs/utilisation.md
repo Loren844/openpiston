@@ -1,0 +1,149 @@
+# Utilisation
+
+OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` puis la lettre (`?` affiche la liste).
+
+| Page | Raccourci | Ce qu’on y trouve |
+| --- | --- | --- |
+| Vue d’ensemble | `g v` | Nouvelles offres, relances dues, *À faire cette semaine*, problèmes de lecture du dépôt |
+| Offres | `g o` | Toutes les offres, recherche, filtres (statut, type d’entreprise, ville, contrat, site, dates) |
+| Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses |
+| Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
+| Agenda | `g a` | Entretiens et relances, export `.ics` |
+| Statistiques | `g s` | Taux, délais, répartition, export du suivi |
+| Profil | `g p` | Coordonnées, CV, `profil.md` |
+| Données | `g b` | Sauvegarde et restauration de `/data` |
+
+Rien de ce que vous faites ici n’est envoyé à un recruteur : OpenPiston **enregistre** ce que vous avez fait ailleurs.
+Le dépôt n’est modifié que par l’éditeur (CV, lettres, `profil.md`), avec un commit local que vous relisez avant.
+
+## Suivi des candidatures
+
+Ce que vous saisissez est enregistré dans **`/data/suivi.json`**. Le dépôt
+n’est jamais modifié, et OpenPiston **n’envoie jamais rien** : il enregistre ce que vous avez fait ailleurs.
+
+- **Statut** : nouvelle → retenue → à postuler → candidature faite → entretien → offre / refus, ou écartée. Le statut
+  choisi dans OpenPiston **prime sur celui du dépôt** ; « Revenir au statut du dépôt » efface votre choix.
+- **Candidature faite** : uniquement depuis la *Vérification avant envoi*, une fois les 7 points de la checklist cochés
+  (entreprise et poste exacts, aucune trace d’une autre candidature, compétences mises en avant, lettre datée,
+  orthographe, coordonnées, PDF). La date d’envoi est celle du jour, modifiable. Les étapes suivantes (entretien,
+  refus…) ne redemandent pas la checklist.
+- **Relance prévue le** : date libre ou raccourcis 7, 10 et 14 jours ; « Faite » l’inscrit dans l’historique. Les
+  relances dues apparaissent dans la vue d’ensemble, la page Candidatures et un compteur dans le menu.
+- **Notes** libres, enregistrées en quittant le champ ou avec Ctrl + Entrée.
+- **Historique** : chaque changement (statut, date d’envoi, relance, rattachement) est horodaté.
+- **Rattachement manuel** : *Dossier de candidature → Modifier* pour choisir un autre CV ou une autre lettre, n’en
+  rattacher aucun, ou revenir au rattachement automatique. « Confirmer ce document » valide une suggestion.
+- **Statistiques** : taux de candidature et de réponse, délais publication → candidature et candidature → réponse
+  (médianes), candidatures par semaine, répartition par site, ville, type d’entreprise et contrat. Une candidature dont
+  le statut vient du dépôt n’a pas de date d’envoi : elle compte dans les taux, pas dans les délais (rien n’est deviné).
+
+**Copies automatiques.** Chaque écriture est atomique. Avant la première modification du jour, une copie est faite dans
+`/data/sauvegardes/suivi-AAAA-MM-JJ.json` (30 jours gardés). *Statistiques → Exporter le suivi* télécharge le fichier.
+Si `suivi.json` devient illisible (modifié à la main), OpenPiston **ne l’écrase pas** : le suivi passe en lecture
+seule et l’erreur s’affiche dans la vue d’ensemble. Restaurez une copie, OpenPiston la relit tout seul.
+
+## Profil (`g p`)
+
+- **Coordonnées et liens**, chacun avec *Copier* (les liens sont copiés en adresse complète `https://…`) et un
+  crayon pour le modifier sur place.
+  - Une coordonnée **lue dans `profil.md`** est remplacée dans le fichier, à l’endroit exact où elle est écrite (le
+    reste de la ligne ne change pas), puis enregistrée dans un **commit local** comme dans l’éditeur. Si la valeur
+    apparaît plusieurs fois dans la section, ou si le fichier a changé entre-temps, rien n’est modifié.
+  - *Ajouter une coordonnée* propose deux destinations : **`profil.md`** (une ligne `- Libellé : valeur` à la fin de
+    la section de contact, commit local, lue par vos agents) ou **OpenPiston seulement** (`/data/infos.json`, le dépôt ne
+    change pas, les agents ne la voient pas).
+  - **Modifier profil.md** ouvre le fichier entier dans l’éditeur : Markdown à gauche, rendu à droite, *Différences*,
+    *Enregistrer* (`Ctrl + S`), brouillon gardé dans le navigateur. Pas de compilation.
+- **Mes CV** : le CV de base du dépôt (`cv/cv-fr-AAAA-MM.pdf` le plus récent), plus ceux que vous ajoutez :
+  - un **lien** (votre site, un Drive…) : affiché, à ouvrir dans un nouvel onglet ou à copier. **OpenPiston ne le
+    télécharge jamais** (aucun appel extérieur), donc pas d’aperçu dans la page ;
+  - un **PDF importé** (10 Mo au plus) : gardé dans `/data/cv/`, avec aperçu et téléchargement.
+
+  L’étoile désigne le **CV principal** (par défaut, celui du dépôt). Tout est enregistré dans **`/data/infos.json`**,
+  jamais dans le dépôt.
+- Sans clone Git (dossier du dépôt monté directement), `profil.md` est en lecture seule.
+
+**Si une offre change d’ID** dans le journal, son suivi est conservé mais n’est plus affiché ; un avertissement donne
+l’ancien ID dans la vue d’ensemble.
+
+## Documents et éditeur (`g d`)
+
+La page **Documents** liste tous les CV et lettres du dépôt, chacun avec *Modifier* s’il a un `.tex`. On y arrive
+aussi depuis le dossier de candidature d’une offre et depuis la vérification avant envoi (*Corriger dans l’éditeur*).
+
+- **À gauche** le source LaTeX (coloration, numéros de ligne, recherche `Ctrl + F`), **à droite** le PDF. **Compiler** :
+  bouton ou `Ctrl + S` (`⌘ + S`). Les erreurs de pdflatex s’affichent avec leur ligne (cliquable) et sont soulignées
+  dans le source ; les débordements de marge sont signalés. Sur téléphone, deux onglets *Source* / *Aperçu PDF*.
+- **Différences** : votre version comparée à la version enregistrée, ou à n’importe quel commit précédent du fichier.
+- **Enregistrer** : seulement une version qui vient de compiler sans erreur. Les différences s’affichent une dernière
+  fois, puis le `.tex` **et son PDF** partent dans **un commit local** dans le clone du dépôt (message facultatif). Le PDF montré
+  par la vérification avant envoi correspond donc toujours au source.
+- **Brouillon** : tant qu’il n’est pas enregistré, le texte est gardé dans le navigateur. Une page rechargée ou un
+  onglet fermé ne font rien perdre.
+- **Fichier modifié pendant l’édition** (synchronisation, agent) : un bandeau le signale. Vous pouvez *Comparer*,
+  *Garder ma version* (elle remplacera la nouvelle, différences affichées avant) ou *Prendre la nouvelle version*.
+  L’enregistrement d’un fichier qui a changé sans que vous l’ayez vu est refusé.
+
+**Commits locaux** (carte *Modifications enregistrées sur le serveur*, et compteur dans le menu) :
+
+- **Envoyer sur GitHub** : un `git push` après confirmation, **uniquement si** `OPENPISTON_PUSH_MANUEL: "oui"` et un
+  jeton *Contents : Read and write*. Désactivé par défaut. Il n’y a aucun envoi automatique.
+- **Télécharger le patch** : les commits au format `git format-patch`, à appliquer ailleurs avec `git am`.
+- **Abandonner** : les fichiers reviennent à la version de GitHub ; une copie des commits est gardée dans
+  `/data/sauvegardes/commits-locaux-….patch`.
+
+**Conflit** : si les agents modifient les mêmes lignes qu’un commit local pas encore envoyé, la synchronisation
+s’arrête sans rien changer et le menu affiche `!`. Téléchargez le patch si besoin, abandonnez les commits locaux,
+synchronisez, puis refaites la modification dans l’éditeur. Pour l’éviter : envoyez vos commits rapidement.
+
+Les commits ont pour auteur `OpenPiston (éditeur du dashboard) <openpiston@localhost>`, modifiable avec `OPENPISTON_GIT_NOM` et
+`OPENPISTON_GIT_EMAIL`.
+
+## Offres ajoutées à la main
+
+*Offres → Ajouter une offre* pour une offre que vos agents n’ont pas trouvée (salon,
+réseau, candidature spontanée) : poste et entreprise obligatoires ; lieu, contrat, origine, lien, date de publication
+et texte de l’annonce facultatifs. Elle est gardée dans **`/data/offres.json`**, jamais dans le dépôt, et vos agents
+ne la voient pas. Elle se suit comme les autres (statut, checklist, relances, notes, entretiens) ; le salaire et
+l’expérience demandée sont tirés du texte collé. Elle porte le badge *ajoutée à la main*, et se modifie ou se supprime
+depuis sa page (la suppression efface aussi son suivi, après confirmation). Si son lien est déjà celui d’une offre du
+dépôt, un avertissement le signale dans la vue d’ensemble.
+
+## Entretiens et agenda
+
+Carte *Entretiens* sur la page d’une offre : date, heure (facultative), type (téléphone, visio, sur
+place, technique, RH, autre), lieu ou lien, interlocuteurs, préparation et compte rendu en Markdown. Enregistrés dans
+`suivi.json` et dans l’historique. Ajouter un entretien à une offre au statut *candidature faite* la passe à
+*entretien* ; aucun autre statut ne change tout seul. Un entretien passé sans compte rendu est signalé.
+
+**Agenda** (`g a`) : entretiens et relances en retard, du jour, des 7 prochains jours et plus tard, plus les
+entretiens des 30 derniers jours. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)**
+télécharge un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée
+entière ; relances en journée entière). OpenPiston ne se connecte à aucun calendrier.
+
+## Contrôles avant envoi
+
+La page *Vérification avant envoi* affiche des contrôles automatiques, relus à chaque ouverture, à titre indicatif :
+
+- *à corriger* : pas de CV rattaché, PDF manquant, texte de modèle oublié (`XXX`, `TODO`, `[Poste]`…), lettre qui
+  cite l’entreprise d’une autre offre (sauf les entreprises citées dans `profil.md`) ;
+- *à vérifier* : `.tex` modifié après son PDF, document de plus d’une page, lettre qui ne cite pas l’entreprise,
+  lettre de plus de 450 mots, lettre datée de plus de 14 jours (`\today` est accepté), e-mail ou téléphone de
+  `profil.md` absent du CV.
+
+Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre de pages dans les PDF.
+
+## Données et sauvegarde (`g b`)
+
+
+- **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `infos.json`, `entreprises.json`, les
+  CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies automatiques. Il
+  contient vos notes et coordonnées : gardez-le en lieu sûr.
+- **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
+  (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout
+  autre chemin du zip est ignoré. L’état actuel est d’abord copié dans
+  `/data/sauvegardes/avant-restauration-AAAA-MM-JJ-HHMMSS.zip` (10 gardées) : pour annuler, téléchargez cette copie
+  depuis la même page et restaurez-la. Un fichier absent de la sauvegarde est retiré (la sauvegarde décrit un état
+  complet). 120 Mo au plus.
+- **Copies automatiques** : la liste des copies du suivi (une par jour de modification) et des copies d’avant
+  restauration, téléchargeables.
