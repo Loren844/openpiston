@@ -1,0 +1,41 @@
+# OpenPiston — construction locale : `docker compose up -d --build` (tests, données d'exemple).
+# Sans code source sur la machine, utilisez plutôt docker-compose.nas.yml : image toute prête, dépôt cloné par le conteneur.
+# Toute la configuration se fait dans le fichier .env (copie de .env.exemple).
+services:
+  openpiston:
+    build: .
+    image: openpiston:local
+    container_name: openpiston
+    restart: unless-stopped
+    init: true
+    # Utilisateur propriétaire des dossiers du dépôt et des données (commande `id`).
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      OPENPISTON_PASSWORD: ${OPENPISTON_PASSWORD:?Définissez OPENPISTON_PASSWORD dans le fichier .env}
+      OPENPISTON_SESSION_SECRET: ${OPENPISTON_SESSION_SECRET:-}
+      GIT_TOKEN: ${GIT_TOKEN:-}
+      OPENPISTON_GIT_URL: ${OPENPISTON_GIT_URL:-}
+      OPENPISTON_GIT_BRANCHE: ${OPENPISTON_GIT_BRANCHE:-main}
+      OPENPISTON_SYNCHRO_MINUTES: ${OPENPISTON_SYNCHRO_MINUTES:-0}
+      OPENPISTON_WATCH_POLLING: ${OPENPISTON_WATCH_POLLING:-0}
+      OPENPISTON_SESSION_DAYS: ${OPENPISTON_SESSION_DAYS:-30}
+      OPENPISTON_PUSH_MANUEL: ${OPENPISTON_PUSH_MANUEL:-non}
+      OPENPISTON_GIT_NOM: ${OPENPISTON_GIT_NOM:-}
+      OPENPISTON_GIT_EMAIL: ${OPENPISTON_GIT_EMAIL:-}
+      TZ: Europe/Paris
+    ports:
+      # Publié sur une seule adresse du réseau local (jamais 0.0.0.0) : pas d'exposition Internet.
+      - "${OPENPISTON_BIND_IP:-127.0.0.1}:${OPENPISTON_PORT_HOTE:-8080}:8080"
+    volumes:
+      # Clone local de votre dépôt de recherche d’emploi. Écriture nécessaire pour la synchronisation et l'éditeur (commits locaux).
+      - ${OPENPISTON_DEPOT:-./exemple/depot}:/repo
+      # Vos données à vous (suivi, offres ajoutées à la main, CV importés, sauvegardes). Jamais touché par git.
+      - ${OPENPISTON_DONNEES:-./data}:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m

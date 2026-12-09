@@ -1,0 +1,8 @@
+node_modules
+dist/
+web/public/pdfjs/
+.env
+data/
+*.log
+
+!.env.exemple

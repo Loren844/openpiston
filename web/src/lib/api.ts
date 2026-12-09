@@ -1,0 +1,321 @@
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import type {
+  ChampsOffreManuelle,
+  ControleEnvoi,
+  EtatDonnees,
+  EtatEditeur,
+  FichierTex,
+  JeuDeDonnees,
+  MetaDepot,
+  Offre,
+  PatchSuivi,
+  ProfilComplet,
+  ResultatCompilation,
+  ResultatEnregistrement,
+  ResultatRestauration,
+} from '@shared/types';
+
+export class ErreurApi extends Error {
+  constructor(
+    public statut: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function requete<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, {
+    ...init,
+    credentials: 'same-origin',
+    headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
+  });
+  if (!r.ok) {
+    let message = `Erreur ${r.status}`;
+    try {
+      message = (await r.json()).erreur ?? message;
+    } catch {
+      /* pas de JSON */
+    }
+    if (r.status === 401 && !url.endsWith('/connexion')) {
+      window.dispatchEvent(new Event('openpiston:deconnecte'));
+    }
+    throw new ErreurApi(r.status, message);
+  }
+  return r.json() as Promise<T>;
+}
+
+export const clientRequetes = new QueryClient({
+  defaultOptions: {
+    queries: { retry: (n, e) => !(e instanceof ErreurApi && e.statut === 401) && n < 2, refetchOnWindowFocus: true, staleTime: 5_000 },
+  },
+});
+
+export function useSession() {
+  return useQuery({ queryKey: ['session'], queryFn: () => requete<{ connecte: boolean }>('/api/session'), staleTime: Infinity });
+}
+
+export function useConnexion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (motDePasse: string) => requete<{ connecte: boolean }>('/api/connexion', { method: 'POST', body: JSON.stringify({ motDePasse }) }),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
+export function useDeconnexion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => requete('/api/deconnexion', { method: 'POST', body: '{}' }),
+    onSuccess: () => {
+      qc.clear();
+      qc.setQueryData(['session'], { connecte: false });
+    },
+  });
+}
+
+export function useDonnees() {
+  return useQuery({ queryKey: ['donnees'], queryFn: () => requete<JeuDeDonnees>('/api/donnees') });
+}
+
+/** Interroge la version du dépôt toutes les 5 s ; recharge les données quand elle change. */
+export function useMeta() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['meta'], queryFn: () => requete<MetaDepot>('/api/meta'), refetchInterval: 5_000 });
+  const version = useRef<string | null>(null);
+  useEffect(() => {
+    if (!q.data) return;
+    const v = `${q.data.version}.${q.data.versionSuivi}`;
+    if (version.current !== null && version.current !== v) {
+      qc.invalidateQueries({ queryKey: ['donnees'] });
+      qc.invalidateQueries({ queryKey: ['profil'] });
+    }
+    version.current = v;
+  }, [q.data, qc]);
+  return q;
+}
+
+export function useProfil() {
+  return useQuery({ queryKey: ['profil'], queryFn: () => requete<ProfilComplet>('/api/profil') });
+}
+
+/** Remplace la liste des coordonnées et liens ajoutés à la main (/data/infos.json). */
+export function useModifierLiens() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (liens: { libelle: string; valeur: string }[]) => requete<ProfilComplet>('/api/profil/liens', { method: 'PUT', body: JSON.stringify({ liens }) }),
+    onSuccess: (p) => qc.setQueryData(['profil'], p),
+  });
+}
+
+/** Modifie (`remplacer`) ou ajoute (`ajouter`) une coordonnée dans profil.md : commit local sur le serveur. */
+export function useModifierContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { action: 'remplacer'; ancien: string; nouveau: string; libelle: string; empreinte: string } | { action: 'ajouter'; libelle: string; valeur: string; empreinte: string }) =>
+      requete<ProfilComplet>('/api/profil/contact', { method: 'POST', body: JSON.stringify(p) }),
+    onSuccess: (p) => {
+      qc.setQueryData(['profil'], p);
+      qc.invalidateQueries({ queryKey: ['editeur'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
+    },
+  });
+}
+
+/** Sources de CV (lien ou PDF importé dans /data/cv) et CV principal. */
+export function useActionCv() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      a:
+        | { type: 'lien'; libelle: string; url: string }
+        | { type: 'fichier'; libelle: string; fichier: File }
+        | { type: 'modifier'; id: string; libelle?: string; url?: string }
+        | { type: 'supprimer'; id: string }
+        | { type: 'principal'; id: string },
+    ) => {
+      switch (a.type) {
+        case 'lien':
+          return requete<ProfilComplet>('/api/profil/cv', { method: 'POST', body: JSON.stringify({ libelle: a.libelle, url: a.url }) });
+        case 'fichier':
+          return requete<ProfilComplet>(`/api/profil/cv/fichier?libelle=${encodeURIComponent(a.libelle)}&nom=${encodeURIComponent(a.fichier.name)}`, {
+            method: 'POST',
+            body: a.fichier,
+            headers: { 'Content-Type': 'application/pdf' },
+          });
+        case 'modifier':
+          return requete<ProfilComplet>(`/api/profil/cv/${encodeURIComponent(a.id)}`, { method: 'PATCH', body: JSON.stringify({ libelle: a.libelle, url: a.url }) });
+        case 'supprimer':
+          return requete<ProfilComplet>(`/api/profil/cv/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
+        case 'principal':
+          return requete<ProfilComplet>('/api/profil/cv-principal', { method: 'PUT', body: JSON.stringify({ id: a.id }) });
+      }
+    },
+    onSuccess: (p) => qc.setQueryData(['profil'], p),
+  });
+}
+
+export function useSynchroniser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => requete<{ ok: boolean; message: string }>('/api/synchroniser', { method: 'POST', body: '{}' }),
+    onSettled: () => qc.invalidateQueries(),
+  });
+}
+
+// --- Éditeur --------------------------------------------------------------
+
+/** Compilateur, commits locaux, conflit éventuel. */
+export function useEtatEditeur() {
+  return useQuery({ queryKey: ['editeur', 'etat'], queryFn: () => requete<EtatEditeur>('/api/editeur/etat'), refetchInterval: 30_000 });
+}
+
+export function useFichierTex(chemin: string | null) {
+  return useQuery({
+    queryKey: ['editeur', 'fichier', chemin],
+    queryFn: () => requete<FichierTex>(`/api/editeur/fichier?chemin=${encodeURIComponent(chemin!)}`),
+    enabled: !!chemin,
+    // Le contenu ne doit pas changer sous les doigts : relu seulement à la demande.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
+export function versionAuCommit(chemin: string, commit: string) {
+  return requete<{ contenu: string }>(`/api/editeur/version?chemin=${encodeURIComponent(chemin)}&commit=${encodeURIComponent(commit)}`);
+}
+
+export function useCompiler() {
+  return useMutation({
+    mutationFn: (p: { chemin: string; source: string }) => requete<ResultatCompilation>('/api/editeur/compiler', { method: 'POST', body: JSON.stringify(p) }),
+  });
+}
+
+export function useEnregistrerTex() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { chemin: string; source: string; empreinteBase: string; apercu?: string; message: string }) =>
+      requete<ResultatEnregistrement>('/api/editeur/enregistrer', { method: 'POST', body: JSON.stringify(p) }),
+    onSuccess: (r) => {
+      qc.setQueryData(['editeur', 'fichier', r.fichier.chemin], r.fichier);
+      qc.invalidateQueries({ queryKey: ['editeur', 'etat'] });
+      qc.invalidateQueries({ queryKey: ['donnees'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
+      qc.invalidateQueries({ queryKey: ['profil'] });
+    },
+  });
+}
+
+/** Actions sur les commits locaux : abandon (copie gardée) ou envoi manuel sur GitHub. */
+export function useActionGit(action: 'abandonner' | 'pousser') {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => requete<{ ok?: boolean; message: string }>(`/api/editeur/${action}`, { method: 'POST', body: '{}' }),
+    onSettled: () => qc.invalidateQueries(),
+  });
+}
+
+export const URL_PATCH = '/api/editeur/patch';
+export const urlApercu = (id: string) => `/api/editeur/apercu/${encodeURIComponent(id)}`;
+export const urlEditeur = (chemin: string) => `/documents/editer?fichier=${encodeURIComponent(chemin)}`;
+
+/** Effet attendu d'une modification, appliqué tout de suite à l'écran (le serveur reste la référence). */
+function appliquerLocalement(o: Offre, p: PatchSuivi): Offre {
+  const suivi = { ...o.suivi, checklist: { ...o.suivi.checklist } };
+  if (p.notes !== undefined) suivi.notes = p.notes;
+  if (p.relance !== undefined) suivi.relance = p.relance;
+  if (p.relanceFaite) suivi.relance = null;
+  if (p.dateCandidature !== undefined) suivi.dateCandidature = p.dateCandidature;
+  if (p.checklist) for (const [k, v] of Object.entries(p.checklist)) suivi.checklist[k] = v;
+  if (p.statut !== undefined) suivi.statut = p.statut;
+  return { ...o, suivi, statut: p.statut !== undefined ? (p.statut ?? o.statutLu) : o.statut };
+}
+
+/** Modifie le suivi d'une offre (statut, dates, notes, checklist, rattachement). N'écrit que dans /data/suivi.json. */
+export function useModifierSuivi(id: string) {
+  const qc = useQueryClient();
+  const remplacer = (offre: Offre | ((o: Offre) => Offre)) =>
+    qc.setQueryData<JeuDeDonnees>(['donnees'], (jeu) =>
+      jeu ? { ...jeu, offres: jeu.offres.map((o) => (o.id === id ? (typeof offre === 'function' ? offre(o) : offre) : o)) } : jeu,
+    );
+  return useMutation({
+    mutationFn: (patch: PatchSuivi) =>
+      requete<{ offre: Offre; versionSuivi: number }>(`/api/suivi/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    onMutate: async (patch) => {
+      await qc.cancelQueries({ queryKey: ['donnees'] });
+      const avant = qc.getQueryData<JeuDeDonnees>(['donnees'])?.offres.find((o) => o.id === id);
+      remplacer((o) => appliquerLocalement(o, patch));
+      return { avant };
+    },
+    onError: (_e, _p, contexte) => {
+      if (contexte?.avant) remplacer(contexte.avant);
+    },
+    onSuccess: ({ offre }) => remplacer(offre),
+    // Documents non rattachés, compteurs, relances : on relit l'ensemble une fois les écritures terminées.
+    onSettled: () => {
+      if (qc.isMutating() <= 1) qc.invalidateQueries({ queryKey: ['donnees'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
+    },
+  });
+}
+
+export const URL_EXPORT_SUIVI = '/api/suivi/export';
+
+export const urlPdf = (documentId: string) => `/api/documents/${encodeURIComponent(documentId)}/pdf`;
+
+// --- v4 : offres ajoutées à la main, contrôles, agenda, sauvegarde ---------------
+
+/** Ajoute (sans id), modifie ou supprime une offre ajoutée à la main (/data/offres.json). */
+export function useOffreManuelle() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { type: 'ajouter'; champs: ChampsOffreManuelle } | { type: 'modifier'; id: string; champs: ChampsOffreManuelle } | { type: 'supprimer'; id: string }) => {
+      const url = a.type === 'ajouter' ? '/api/offres' : `/api/offres/${encodeURIComponent(a.id)}`;
+      const method = a.type === 'ajouter' ? 'POST' : a.type === 'modifier' ? 'PUT' : 'DELETE';
+      return requete<{ offre: Offre | null; versionSuivi: number }>(url, { method, body: a.type === 'supprimer' ? undefined : JSON.stringify(a.champs) });
+    },
+    // La liste à l'écran suit tout de suite (on navigue juste après) ; la relecture complète suit.
+    onSuccess: ({ offre }, a) =>
+      qc.setQueryData<JeuDeDonnees>(['donnees'], (jeu) => {
+        if (!jeu) return jeu;
+        if (a.type === 'supprimer') return { ...jeu, offres: jeu.offres.filter((o) => o.id !== a.id) };
+        if (!offre) return jeu;
+        return jeu.offres.some((o) => o.id === offre.id)
+          ? { ...jeu, offres: jeu.offres.map((o) => (o.id === offre.id ? offre : o)) }
+          : { ...jeu, offres: [offre, ...jeu.offres] };
+      }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['donnees'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
+    },
+  });
+}
+
+/** Contrôles automatiques avant envoi : relus à chaque ouverture (les fichiers changent). */
+export function useControles(id: string | undefined) {
+  return useQuery({
+    queryKey: ['controles', id],
+    queryFn: () => requete<{ controles: ControleEnvoi[] }>(`/api/offres/${encodeURIComponent(id!)}/controles`),
+    enabled: !!id,
+    staleTime: 0,
+  });
+}
+
+export const URL_AGENDA_ICS = '/api/agenda.ics';
+export const URL_SAUVEGARDE = '/api/sauvegarde';
+export const urlCopie = (nom: string) => `/api/sauvegarde/copies/${encodeURIComponent(nom)}`;
+
+export function useEtatDonnees() {
+  return useQuery({ queryKey: ['sauvegarde'], queryFn: () => requete<EtatDonnees>('/api/sauvegarde/etat') });
+}
+
+/** Remplace le contenu de /data par une sauvegarde .zip (l'état d'avant est gardé dans /data/sauvegardes). */
+export function useRestaurer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fichier: File) => requete<ResultatRestauration>('/api/restauration', { method: 'POST', body: fichier, headers: { 'Content-Type': 'application/zip' } }),
+    onSettled: () => qc.invalidateQueries(),
+  });
+}

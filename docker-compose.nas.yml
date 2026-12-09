@@ -1,0 +1,48 @@
+# OpenPiston depuis l'image publiée — sans git ni code source sur la machine (NAS, mini-PC…).
+#
+# - L'image est construite par GitHub Actions (workflow « Image Docker ») et publiée sur ghcr.io.
+# - Au premier démarrage, le conteneur clone lui-même votre dépôt dans le volume « openpiston-depot »,
+#   puis le met à jour (bouton Synchroniser + toutes les OPENPISTON_SYNCHRO_MINUTES minutes).
+#
+# Remplissez les lignes marquées ←. Une fois rempli, ce fichier contient des secrets : ne le commitez pas.
+services:
+  openpiston:
+    image: ghcr.io/loren844/openpiston:latest
+    container_name: openpiston
+    restart: unless-stopped
+    init: true
+    environment:
+      OPENPISTON_PASSWORD: ""          # ← mot de passe de l'interface (12 caractères ou plus)
+      OPENPISTON_SESSION_SECRET: ""    # ← 64 caractères au hasard (sinon reconnexion à chaque redémarrage)
+      GIT_TOKEN: ""                # ← jeton GitHub fine-grained limité à votre dépôt, Contents : Read-only
+                                   #   (Read and write seulement si OPENPISTON_PUSH_MANUEL est à "oui")
+      OPENPISTON_GIT_URL: https://github.com/VOTRE-COMPTE/VOTRE-DEPOT.git   # ←
+      OPENPISTON_GIT_BRANCHE: main
+      OPENPISTON_SYNCHRO_MINUTES: "30"
+      OPENPISTON_SESSION_DAYS: "365"   # reconnexion une fois par an et par appareil
+      # Éditeur .tex : bouton « Envoyer sur GitHub » (jamais automatique). "non" : les commits restent locaux.
+      OPENPISTON_PUSH_MANUEL: "non"
+      # Auteur des commits de l'éditeur (facultatif).
+      OPENPISTON_GIT_NOM: ""
+      OPENPISTON_GIT_EMAIL: ""
+      TZ: Europe/Paris
+    ports:
+      # ← remplacez 192.168.1.20 par l'IP locale de la machine. Jamais 0.0.0.0, aucune redirection sur la box.
+      - "192.168.1.20:8080:8080"
+    volumes:
+      - openpiston-depot:/repo   # le clone du dépôt, géré par le conteneur
+      - openpiston-data:/data    # vos données : suivi.json, offres.json, infos.json, cv/, sauvegardes/
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+
+# Installé avant le renommage (« Veille ») ? Gardez vos noms de volumes (veille-depot, veille-data) :
+# en changer crée des volumes vides, et le suivi n'apparaît plus.
+volumes:
+  openpiston-depot:
+  openpiston-data:

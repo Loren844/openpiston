@@ -1,0 +1,9 @@
+cv/_render_orbitane.py
+cv/cv-fr-2026-12.pdf
+cv/cv-orbitane-integrateur-temps-reel-2026-12-08.md
+cv/cv-orbitane-integrateur-temps-reel-2026-12-08.pdf
+cv/cv-orbitane-integrateur-temps-reel-2026-12-08.tex
+lettres/2026-12-08-orbitane-integrateur-logiciel-temps-reel.pdf
+lettres/2026-12-08-orbitane-integrateur-logiciel-temps-reel.tex
+lettres/_squelette-embarque-bas-niveau.pdf
+lettres/_squelette-embarque-bas-niveau.tex

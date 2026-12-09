@@ -1,0 +1,387 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  ClipboardCheck,
+  FileSearch,
+  Hand,
+  MessageSquareText,
+  Pencil,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { BadgesCible } from "@/components/badges";
+import { CarteEntretiens } from "@/components/entretiens";
+import {
+  DialogueOffreManuelle,
+  SupprimerOffreManuelle,
+} from "@/components/offre-manuelle";
+import { Badge } from "@/components/ui/badge";
+import { LigneDocument } from "@/components/documents";
+import { EtatVide } from "@/components/etat-vide";
+import { DetailExperience } from "@/components/experience";
+import { Markdown } from "@/components/markdown";
+import { LiensSources } from "@/components/sources";
+import { PastilleStatut } from "@/components/statut";
+import {
+  BadgeRelance,
+  CarteNotes,
+  CarteSuivi,
+  Historique,
+} from "@/components/suivi";
+import { Bouton, variantesBouton } from "@/components/ui/button";
+import {
+  Carte,
+  CorpsCarte,
+  EnteteCarte,
+  TitreCarte,
+} from "@/components/ui/card";
+import { Squelette } from "@/components/ui/skeleton";
+import { Valeur } from "@/components/valeur";
+import { useRaccourcis } from "@/hooks/raccourcis";
+import { useDonnees } from "@/lib/api";
+import { dateFr } from "@/lib/format";
+
+function Info({ libelle, children }: { libelle: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2 text-[13px]">
+      <dt className="text-muted">{libelle}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
+  );
+}
+
+function Section({
+  titre,
+  children,
+  icone,
+}: {
+  titre: string;
+  children: ReactNode;
+  icone?: ReactNode;
+}) {
+  return (
+    <Carte>
+      <EnteteCarte>
+        <TitreCarte className="flex items-center gap-1.5">
+          {icone}
+          {titre}
+        </TitreCarte>
+      </EnteteCarte>
+      <CorpsCarte>{children}</CorpsCarte>
+    </Carte>
+  );
+}
+
+export function PageOffre() {
+  const { id } = useParams();
+  const { data, isPending, error } = useDonnees();
+  const naviguer = useNavigate();
+  useRaccourcis({ Escape: () => naviguer("/offres") });
+
+  if (isPending)
+    return (
+      <div className="space-y-4">
+        <Squelette className="h-5 w-24" />
+        <Squelette className="h-8 w-2/3" />
+        <Squelette className="h-96" />
+      </div>
+    );
+  if (error)
+    return (
+      <EtatVide icone={AlertCircle} titre="Impossible de charger l’offre">
+        {error.message}
+      </EtatVide>
+    );
+
+  const o = data.offres.find((x) => x.id === id);
+  if (!o)
+    return (
+      <EtatVide
+        icone={FileSearch}
+        titre="Offre introuvable"
+        action={
+          <Link className="text-sm text-accent hover:underline" to="/offres">
+            Retour aux offres
+          </Link>
+        }
+      >
+        Elle a peut-être été renommée ou retirée du journal.
+      </EtatVide>
+    );
+
+  const doc = (r: typeof o.cv) =>
+    r ? data.documents.find((d) => d.id === r.documentId) : undefined;
+  const lectureSeule = data.etatSuivi.lectureSeule;
+  const nonRattaches = new Set(data.documentsNonRattaches);
+  const edition = (t: "cv" | "lettre") => ({
+    offreId: o.id,
+    documents: data.documents,
+    nonRattaches,
+    manuel: o.suivi.rattachements[t] !== undefined,
+    lectureSeule,
+  });
+  const f = o.fiche;
+  const texteAnnonce = f?.texteAnnonce ?? o.manuelle?.texteAnnonce ?? null;
+  // Entretien prévu ou passé : la carte remonte en haut de la page.
+  const entretiensEnTete =
+    o.suivi.entretiens.length > 0 || o.statut === "entretien";
+  const sectionsEnPlus = f
+    ? f.sections.filter(
+        (s) =>
+          ![f.texteAnnonce, f.adequation, f.angle].includes(
+            s.contenu.trim() || null,
+          ),
+      )
+    : [];
+
+  return (
+    <>
+      <Link
+        to="/offres"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] text-muted hover:text-foreground"
+      >
+        <ArrowLeft aria-hidden className="size-3.5" /> Offres
+      </Link>
+
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <PastilleStatut statut={o.statut} />
+            <BadgesCible classification={o.classification} />
+            <BadgeRelance relance={o.suivi.relance} />
+            {o.manuelle && (
+              <Badge
+                title={`Ajoutée le ${dateFr(o.manuelle.ajouteeLe.slice(0, 10))}, gardée dans OpenPiston seul`}
+              >
+                <Hand aria-hidden className="size-3" /> ajoutée à la main
+              </Badge>
+            )}
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+            {o.poste ?? "Poste non indiqué"}
+          </h1>
+          <p className="mt-1 text-muted">
+            {o.entreprise ?? "Entreprise non indiquée"}
+            {o.lieu ? ` · ${o.lieu}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {o.manuelle && (
+            <>
+              <DialogueOffreManuelle
+                offre={o}
+                declencheur={
+                  <Bouton taille="petit" variante="fantome">
+                    <Pencil aria-hidden /> Modifier
+                  </Bouton>
+                }
+              />
+              <SupprimerOffreManuelle offre={o} />
+            </>
+          )}
+          <Link
+            to={`/offres/${o.id}/verification`}
+            className={variantesBouton({ variante: "principal" })}
+            title="CV et lettre côte à côte, checklist et bouton « candidature faite »"
+          >
+            <ClipboardCheck aria-hidden />
+            Vérification avant envoi
+          </Link>
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {/* Téléphone : le suivi en premier ; grand écran : dans la colonne de droite. */}
+          <div className="lg:hidden">
+            <CarteSuivi offre={o} lectureSeule={lectureSeule} />
+          </div>
+          {o.remarques && (
+            <div className="flex gap-2.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+              <MessageSquareText
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-muted"
+              />
+              <div>
+                <p className="font-medium">Remarques de la veille</p>
+                <p className="mt-0.5 text-muted">{o.remarques}</p>
+              </div>
+            </div>
+          )}
+
+          {o.statut === "ecartee" && (
+            <div className="rounded-lg border border-border bg-surface-2 px-4 py-3 text-sm">
+              <span className="font-medium">Écartée</span> — motif :{" "}
+              <Valeur v={o.motifEcart} />
+            </div>
+          )}
+
+          {entretiensEnTete && (
+            <CarteEntretiens offre={o} lectureSeule={lectureSeule} />
+          )}
+
+          <Section titre="Texte de l’annonce">
+            {texteAnnonce ? (
+              <Markdown texte={texteAnnonce} sautsDeLigne />
+            ) : (
+              <p className="text-sm text-muted">
+                {o.manuelle
+                  ? "Texte non saisi : ajoutez-le avec « Modifier »."
+                  : f
+                    ? "La fiche ne contient pas le texte de l’annonce."
+                    : "Aucune fiche détaillée pour cette offre : le texte n’est pas dans le dépôt."}
+                {o.sources[0] && " Consultez l’annonce sur le site d’origine."}
+              </p>
+            )}
+          </Section>
+
+          {!o.manuelle && (
+            <Section titre="Adéquation avec mon profil">
+              {f?.adequation ? (
+                <Markdown texte={f.adequation} sautsDeLigne />
+              ) : (
+                <Valeur v={null} />
+              )}
+            </Section>
+          )}
+
+          {f?.angle && (
+            <Section titre="Angle proposé">
+              <Markdown texte={f.angle} sautsDeLigne />
+            </Section>
+          )}
+
+          {sectionsEnPlus.map((s) => (
+            <Section key={s.titre} titre={s.titre}>
+              {s.contenu ? (
+                <Markdown texte={s.contenu} sautsDeLigne />
+              ) : (
+                <Valeur v={null} />
+              )}
+            </Section>
+          ))}
+
+          <CarteNotes key={o.id} offre={o} lectureSeule={lectureSeule} />
+          {!entretiensEnTete && (
+            <CarteEntretiens offre={o} lectureSeule={lectureSeule} />
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <div className="hidden lg:block">
+            <CarteSuivi offre={o} lectureSeule={lectureSeule} />
+          </div>
+
+          <Carte>
+            <EnteteCarte>
+              <TitreCarte>Informations</TitreCarte>
+            </EnteteCarte>
+            <CorpsCarte>
+              <dl className="divide-y divide-border">
+                <Info libelle="Entreprise">
+                  <Valeur v={o.entreprise} />
+                </Info>
+                <Info libelle="Lieu">
+                  <Valeur v={o.lieu} />
+                </Info>
+                <Info libelle="Contrat">
+                  <Valeur v={o.contrat} />
+                </Info>
+                <Info libelle="Publiée le">
+                  <Valeur v={o.publieeBrut}>
+                    {dateFr(o.publiee) ?? o.publieeBrut}
+                    {o.publieeBrut && /\(/.test(o.publieeBrut) && (
+                      <span className="text-muted">
+                        {" "}
+                        {o.publieeBrut.slice(o.publieeBrut.indexOf("("))}
+                      </span>
+                    )}
+                  </Valeur>
+                </Info>
+                {o.manuelle ? (
+                  <>
+                    <Info libelle="Ajoutée le">
+                      {dateFr(o.manuelle.ajouteeLe.slice(0, 10))}
+                    </Info>
+                    <Info libelle="Origine">
+                      <Valeur v={o.manuelle.origine} />
+                    </Info>
+                  </>
+                ) : (
+                  <Info libelle="Vue le">
+                    <Valeur v={dateFr(o.dateDigest)} />
+                  </Info>
+                )}
+                <Info libelle="Expérience">
+                  <DetailExperience e={o.experience} />
+                </Info>
+                <Info libelle="Salaire">
+                  <Valeur v={o.salaire.texte}>
+                    {o.salaire.texte}
+                    <span className="block text-[11px] text-subtle">
+                      Source :{" "}
+                      {o.salaire.origine === "fiche"
+                        ? "fiche"
+                        : "texte de l’annonce"}
+                    </span>
+                  </Valeur>
+                </Info>
+                {o.statutDepot && (
+                  <Info libelle="Statut écrit">
+                    {o.statutDepot}{" "}
+                    <span className="text-[11px] text-subtle">
+                      (depuis le dépôt)
+                    </span>
+                  </Info>
+                )}
+              </dl>
+            </CorpsCarte>
+          </Carte>
+
+          <Carte>
+            <EnteteCarte>
+              <TitreCarte>Sites où l’offre est répertoriée</TitreCarte>
+            </EnteteCarte>
+            <CorpsCarte>
+              <LiensSources sources={o.sources} />
+            </CorpsCarte>
+          </Carte>
+
+          <Carte>
+            <EnteteCarte>
+              <TitreCarte>Dossier de candidature</TitreCarte>
+            </EnteteCarte>
+            <CorpsCarte>
+              <ul className="divide-y divide-border">
+                <LigneDocument
+                  type="cv"
+                  r={o.cv}
+                  doc={doc(o.cv)}
+                  edition={edition("cv")}
+                />
+                <LigneDocument
+                  type="lettre"
+                  r={o.lettre}
+                  doc={doc(o.lettre)}
+                  edition={edition("lettre")}
+                />
+              </ul>
+              {o.idDepot && (
+                <p className="mt-2 text-[11.5px] break-all text-subtle">
+                  ID : {o.idDepot}
+                </p>
+              )}
+              {f && (
+                <p className="mt-1 text-[11.5px] break-all text-subtle">
+                  Fiche : {f.chemin}
+                </p>
+              )}
+            </CorpsCarte>
+          </Carte>
+
+          <Historique offre={o} />
+        </aside>
+      </div>
+    </>
+  );
+}

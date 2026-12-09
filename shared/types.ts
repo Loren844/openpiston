@@ -1,0 +1,445 @@
+// Types partagés entre le serveur (parseur, API) et l'interface.
+// Règle : une valeur absente est `null`, jamais une valeur par défaut inventée.
+// L'interface affiche « non indiqué » pour tout `null`.
+
+export const STATUTS = [
+  'nouvelle',
+  'retenue',
+  'a_postuler',
+  'candidature_faite',
+  'entretien',
+  'offre',
+  'refus',
+  'ecartee',
+] as const;
+export type Statut = (typeof STATUTS)[number];
+
+export const LIBELLES_STATUT: Record<Statut, string> = {
+  nouvelle: 'Nouvelle',
+  retenue: 'Retenue',
+  a_postuler: 'À postuler',
+  candidature_faite: 'Candidature faite',
+  entretien: 'Entretien',
+  offre: 'Offre',
+  refus: 'Refus',
+  ecartee: 'Écartée',
+};
+
+/** Un site où l'offre est répertoriée. */
+export interface SourceLien {
+  /** Nom lisible du site : « LinkedIn », « Welcome to the Jungle », « Site Thales »… */
+  site: string;
+  url: string;
+  /** URL canonique (sans paramètres de suivi), clé de déduplication. */
+  canonique: string;
+  /** D'où vient ce lien. `saisie` : offre ajoutée à la main dans le dashboard. */
+  origine: 'journal' | 'fiche' | 'saisie';
+}
+
+export type NiveauExperience = 'ok' | 'alerte' | 'a_verifier' | 'non_indique';
+
+export interface InfoExperience {
+  niveau: NiveauExperience;
+  /** Nombre d'années minimum lu dans le texte, s'il est écrit. */
+  annees: number | null;
+  /** Extrait du texte qui justifie le niveau, tel qu'écrit. */
+  extrait: string | null;
+  /** Où l'extrait a été trouvé. */
+  origine: 'fiche' | 'annonce' | 'remarques' | 'motif' | 'poste' | null;
+}
+
+export interface InfoSalaire {
+  /** Texte du salaire tel qu'écrit, ou null si non indiqué. */
+  texte: string | null;
+  origine: 'fiche' | 'annonce' | null;
+}
+
+export type TypeEntreprise = 'grand_groupe' | 'non_classee';
+
+export interface Classification {
+  type: TypeEntreprise;
+  /** D'où vient la classification. */
+  origine: 'fiche' | 'liste' | null;
+  nintendo: boolean;
+}
+
+export interface DocumentCandidature {
+  id: string;
+  type: 'cv' | 'lettre';
+  /** Nom de base, sans extension (ex. `cv-thales-integrateur-temps-reel-2026-12-08`). */
+  nom: string;
+  dossier: 'cv' | 'lettres';
+  tex: string | null; // chemin relatif au dépôt
+  pdf: string | null;
+  autres: string[]; // .md, etc.
+  date: string | null; // AAAA-MM-JJ lue dans le nom
+  jetons: string[];
+}
+
+export interface Rattachement {
+  documentId: string;
+  /** Score de similarité 0..1. */
+  score: number;
+  /** `auto` : lien sûr. `suggestion` : à confirmer (score moyen ou ambigu). `manuel` : choisi dans le dashboard. */
+  confiance: 'auto' | 'suggestion' | 'manuel';
+}
+
+/** Points à vérifier avant d'envoyer une candidature. Tous cochés = bouton « candidature faite » actif. */
+export const CHECKLIST: { id: string; libelle: string; aide: string }[] = [
+  { id: 'entreprise', libelle: 'Entreprise et poste exacts', aide: 'Nom de l’entreprise et intitulé du poste identiques à l’annonce, dans le CV et la lettre.' },
+  { id: 'copier-coller', libelle: 'Aucune trace d’une autre candidature', aide: 'Pas d’autre entreprise, d’autre poste ni d’autre ville oubliés d’un envoi précédent.' },
+  { id: 'adequation', libelle: 'Compétences de l’annonce mises en avant', aide: 'Les points clés de l’annonce apparaissent dans le CV et la lettre.' },
+  { id: 'lettre', libelle: 'Lettre datée et adressée', aide: 'Date du jour, destinataire ou formule d’appel adaptés.' },
+  { id: 'relecture', libelle: 'Orthographe relue', aide: 'Relecture complète des deux documents.' },
+  { id: 'coordonnees', libelle: 'Coordonnées et liens à jour', aide: 'Téléphone, e-mail, LinkedIn, GitHub, disponibilité (septembre 2027).' },
+  { id: 'pdf', libelle: 'PDF corrects', aide: 'Mise en page intacte, CV sur une page, fichiers bien nommés.' },
+];
+
+export const TYPES_ENTRETIEN = ['telephone', 'visio', 'sur_place', 'technique', 'rh', 'autre'] as const;
+export type TypeEntretien = (typeof TYPES_ENTRETIEN)[number];
+export const LIBELLES_ENTRETIEN: Record<TypeEntretien, string> = {
+  telephone: 'Téléphone',
+  visio: 'Visio',
+  sur_place: 'Sur place',
+  technique: 'Technique',
+  rh: 'RH',
+  autre: 'Autre',
+};
+
+/** Un entretien saisi dans le dashboard. */
+export interface Entretien {
+  id: string;
+  /** AAAA-MM-JJ. */
+  date: string;
+  /** HH:MM, ou null si l'heure n'est pas connue. */
+  heure: string | null;
+  type: TypeEntretien;
+  /** Adresse, lien de visio ou numéro, tel que saisi. */
+  lieu: string;
+  interlocuteurs: string;
+  /** Préparation (Markdown). */
+  preparation: string;
+  /** Compte rendu après l'entretien (Markdown). */
+  compteRendu: string;
+}
+
+/** Un événement de l'historique d'une offre, enregistré par le dashboard. */
+export interface EvenementSuivi {
+  /** Horodatage ISO. */
+  date: string;
+  type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien';
+  de?: Statut | null;
+  vers?: Statut | null;
+  /** Détail lisible (« relance prévue le 2026-12-20 », « CV : cv-thales… »). */
+  texte?: string;
+}
+
+/** Ce que vous avez saisi dans le dashboard pour une offre (stocké dans /data/suivi.json). */
+export interface SuiviOffre {
+  /** Statut choisi dans le dashboard ; null = celui du dépôt. Il prime sur le dépôt. */
+  statut: Statut | null;
+  /** Date d'envoi de la candidature (AAAA-MM-JJ). */
+  dateCandidature: string | null;
+  /** Relance prévue le (AAAA-MM-JJ). */
+  relance: string | null;
+  notes: string;
+  checklist: Record<string, boolean>;
+  historique: EvenementSuivi[];
+  /** Rattachement choisi à la main : absent = automatique, null = aucun document, sinon l'id du document. */
+  rattachements: { cv?: string | null; lettre?: string | null };
+  /** Entretiens, du plus ancien au plus récent. */
+  entretiens: Entretien[];
+  /** Dernière modification (horodatage ISO), null si jamais modifié. */
+  misAJour: string | null;
+}
+
+export function suiviVide(): SuiviOffre {
+  return { statut: null, dateCandidature: null, relance: null, notes: '', checklist: {}, historique: [], rattachements: {}, entretiens: [], misAJour: null };
+}
+
+export interface PatchSuivi {
+  statut?: Statut | null;
+  dateCandidature?: string | null;
+  relance?: string | null;
+  /** Enregistre la relance comme faite et efface la date prévue. */
+  relanceFaite?: true;
+  notes?: string;
+  checklist?: Record<string, boolean>;
+  rattachement?: { type: 'cv' | 'lettre'; mode: 'auto' | 'aucun' | 'document'; documentId?: string };
+  /** Ajoute ou modifie un entretien (sans `id` : nouvel entretien), ou le supprime. */
+  entretien?: { action: 'enregistrer'; entretien: Omit<Entretien, 'id'> & { id?: string } } | { action: 'supprimer'; id: string };
+}
+
+/** Résultat d'un contrôle automatique avant envoi. */
+export interface ControleEnvoi {
+  /** `erreur` : à corriger ; `attention` : à vérifier ; `info` : pour information ; `ok` : contrôle passé. */
+  niveau: 'erreur' | 'attention' | 'info' | 'ok';
+  document: 'cv' | 'lettre' | null;
+  message: string;
+}
+
+/** Offre ajoutée à la main dans le dashboard (/data/offres.json), jamais écrite dans le dépôt. */
+export interface OffreManuelle {
+  /** `m-` suivi de 10 caractères hexadécimaux. */
+  id: string;
+  poste: string;
+  entreprise: string;
+  lieu: string | null;
+  contrat: string | null;
+  url: string | null;
+  /** D'où vient l'offre : « Candidature spontanée », « Salon », « Réseau »… */
+  origine: string | null;
+  /** Date de publication (AAAA-MM-JJ) si connue. */
+  publiee: string | null;
+  texteAnnonce: string | null;
+  /** Horodatage ISO de l'ajout. */
+  ajouteeLe: string;
+}
+
+/** Champs saisis pour une offre ajoutée à la main. */
+export type ChampsOffreManuelle = Omit<OffreManuelle, 'id' | 'ajouteeLe'>;
+
+/** Copie automatique gardée dans /data/sauvegardes. */
+export interface CopieAuto {
+  nom: string;
+  taille: number;
+  date: string;
+  type: 'suivi' | 'avant-restauration';
+}
+
+/** Contenu sauvegardable de /data et copies automatiques. */
+export interface EtatDonnees {
+  dossier: string;
+  fichiers: { nom: string; taille: number; modifieLe: string }[];
+  copies: CopieAuto[];
+  offresSuivies: number;
+  offresManuelles: number;
+  cvImportes: number;
+}
+
+export interface ResultatRestauration {
+  restaures: string[];
+  /** Fichiers de /data supprimés parce qu'absents de la sauvegarde. */
+  supprimes: string[];
+  /** Entrées du zip ignorées (hors de la liste des fichiers connus). */
+  ignores: string[];
+  avertissements: string[];
+  /** Copie de l'état d'avant, dans /data/sauvegardes. */
+  copieAvant: string;
+  /** Date de la sauvegarde restaurée (ISO), telle qu'écrite dans son manifeste. */
+  creeeLe: string;
+  versionSuivi?: number;
+}
+
+export interface Fiche {
+  chemin: string;
+  titre: string | null;
+  date: string | null;
+  /** Lignes « Clé : valeur » de l'en-tête, telles qu'écrites. */
+  champs: { cle: string; valeur: string }[];
+  /** Sections `## Titre` → contenu Markdown brut. */
+  sections: { titre: string; contenu: string }[];
+  texteAnnonce: string | null;
+  adequation: string | null;
+  angle: string | null;
+  missions: string | null;
+  stack: string | null;
+}
+
+export interface Offre {
+  /** Identifiant stable : l'ID du journal s'il existe, sinon le nom de la fiche, sinon un hash de l'URL. */
+  id: string;
+  /** Colonne « ID » du journal (convention `AAAA-MM-JJ_entreprise_poste`), telle qu'écrite. */
+  idDepot: string | null;
+  /** Colonne « Remarques » du journal. */
+  remarques: string | null;
+  poste: string | null;
+  entreprise: string | null;
+  lieu: string | null;
+  ville: string | null;
+  contrat: string | null;
+  /** Date du digest (AAAA-MM-JJ). */
+  dateDigest: string | null;
+  /** Date de publication telle qu'écrite (ex. « 2026-12-07 (republiée) »). */
+  publieeBrut: string | null;
+  publiee: string | null; // AAAA-MM-JJ si lisible
+  sources: SourceLien[];
+  /** Statut écrit dans `envoyees.md` (brut). */
+  statutDepot: string | null;
+  /** Statut effectif : celui du suivi s'il est défini, sinon celui du dépôt. */
+  statut: Statut;
+  /** Statut déduit du dépôt seul. */
+  statutLu: Statut;
+  /**
+   * `envoyee` : tableau principal ; `ecartee` : tableau des écartées ; `fiche` : fiche sans ligne de journal ;
+   * `manuelle` : ajoutée à la main dans le dashboard.
+   */
+  provenance: 'envoyee' | 'ecartee' | 'fiche' | 'manuelle';
+  /** Offre ajoutée à la main : ce qui a été saisi. Null pour une offre du dépôt. */
+  manuelle: OffreManuelle | null;
+  motifEcart: string | null;
+  fiche: Fiche | null;
+  classification: Classification;
+  experience: InfoExperience;
+  salaire: InfoSalaire;
+  cv: Rattachement | null;
+  lettre: Rattachement | null;
+  /** Saisies du dashboard (vides tant que rien n'a été saisi). */
+  suivi: SuiviOffre;
+}
+
+export interface Avertissement {
+  fichier: string;
+  ligne?: number;
+  message: string;
+}
+
+export interface JeuDeDonnees {
+  offres: Offre[];
+  documents: DocumentCandidature[];
+  /** Documents qu'aucune offre n'a pu rattacher automatiquement. */
+  documentsNonRattaches: string[];
+  avertissements: Avertissement[];
+  profilPresent: boolean;
+  /** État du fichier de suivi. */
+  etatSuivi: { lectureSeule: boolean; erreur: string | null; nbSuivies: number };
+  /** Horodatage ISO de la dernière lecture du dépôt. */
+  luLe: string;
+  version: number;
+}
+
+export interface MetaDepot {
+  version: number;
+  luLe: string;
+  mode: 'depot' | 'exemple';
+  dernierCommit: { hash: string; date: string; message: string } | null;
+  synchronisationPossible: boolean;
+  /** Incrémentée à chaque modification du suivi. */
+  versionSuivi: number;
+}
+
+/** Une coordonnée ou un lien personnel affiché sur la page Profil. */
+export interface InfoPerso {
+  type: 'email' | 'telephone' | 'linkedin' | 'github' | 'gitlab' | 'site' | 'autre';
+  libelle: string;
+  valeur: string;
+  /** Adresse cliquable (https:, mailto:, tel:), ou null. */
+  url: string | null;
+  /** `profil` : lu dans profil.md ; `ajout` : ajouté dans le dashboard (/data/infos.json). */
+  origine: 'profil' | 'ajout';
+  /** Texte exact trouvé dans profil.md (pour le remplacer sur place). Absent pour un ajout. */
+  brut?: string;
+}
+
+/** CV ajouté dans le dashboard : un lien (jamais téléchargé par OpenPiston) ou un PDF importé dans /data/cv. */
+export type SourceCv =
+  | { id: string; type: 'lien'; libelle: string; url: string; ajouteLe: string }
+  | { id: string; type: 'fichier'; libelle: string; nomFichier: string; taille: number; ajouteLe: string };
+
+/** Un CV de la page Profil : celui du dépôt ou une source ajoutée. */
+export interface CvProfil {
+  /** `depot:<id du document>` ou l'id d'une source ajoutée. */
+  id: string;
+  origine: 'depot' | 'lien' | 'fichier';
+  libelle: string;
+  /** Adresse du PDF servi par OpenPiston (dépôt ou fichier importé), sinon null. */
+  pdf: string | null;
+  /** Lien externe (source « lien »), ouvert seulement par vous, jamais téléchargé par OpenPiston. */
+  url: string | null;
+  detail: string | null;
+  principal: boolean;
+}
+
+export interface ProfilComplet {
+  /** Contenu de profil.md, ou null s'il est absent. */
+  markdown: string | null;
+  infos: InfoPerso[];
+  /** CV de base (fichier générique le plus récent), ou null. */
+  cvBase: { id: string; nom: string; pdf: boolean } | null;
+  /** CV du dépôt puis sources ajoutées ; un seul est principal. */
+  cvs: CvProfil[];
+  lectureSeule: boolean;
+  /** Empreinte SHA-256 de profil.md, à renvoyer pour le modifier. */
+  empreinte: string | null;
+  /** profil.md modifiable depuis le dashboard (clone Git) ? Sinon, la raison. */
+  modifiable: boolean;
+  raison: string | null;
+}
+
+// --- Éditeur .tex -----------------------------------------------------------
+
+/** Une erreur ou un avertissement lu dans le journal de pdflatex. */
+export interface MessageLatex {
+  fichier: string | null;
+  ligne: number | null;
+  message: string;
+  /** Texte de la ligne fautive tel que pdflatex l'affiche (`l.12 …`). */
+  extrait: string | null;
+}
+
+export interface ResultatCompilation {
+  ok: boolean;
+  /** Identifiant de l'aperçu PDF (GET /api/editeur/apercu/:id), si la compilation a réussi. */
+  apercu: string | null;
+  /** Empreinte SHA-256 du source compilé. */
+  empreinte: string;
+  erreurs: MessageLatex[];
+  avertissements: MessageLatex[];
+  passes: number;
+  dureeMs: number;
+  /** Fin du journal de pdflatex. */
+  journal: string;
+  /** Version de pdflatex. */
+  version: string;
+}
+
+/** Un commit du clone local. */
+export interface CommitGit {
+  hash: string;
+  date: string;
+  auteur: string;
+  message: string;
+  /** true : commit fait sur le serveur et pas encore sur GitHub. */
+  local: boolean;
+  fichiers?: string[];
+}
+
+/** Un fichier .tex ouvert dans l'éditeur. */
+export interface FichierTex {
+  /** Chemin relatif au dépôt (`cv/….tex`). */
+  chemin: string;
+  contenu: string;
+  /** Empreinte SHA-256 du contenu sur le disque, à renvoyer à l'enregistrement. */
+  empreinte: string;
+  /** Document (CV ou lettre) auquel appartient le fichier. */
+  documentId: string | null;
+  type: 'cv' | 'lettre' | 'profil';
+  /** `latex` : compilé avant d'être enregistré ; `markdown` : enregistré tel quel (profil.md). */
+  format: 'latex' | 'markdown';
+  /** PDF du dépôt, s'il existe. */
+  pdf: string | null;
+  /** Enregistrement possible ? Sinon, la raison. */
+  enregistrable: boolean;
+  raison: string | null;
+  /** Derniers commits qui ont touché ce fichier. */
+  historique: CommitGit[];
+}
+
+export interface EtatEditeur {
+  /** Version de pdflatex, ou null s'il n'est pas installé. */
+  compilateur: string | null;
+  /** Le dossier du dépôt est un clone Git (enregistrement possible). */
+  git: boolean;
+  branche: string | null;
+  /** Commits faits sur le serveur, pas encore sur GitHub. */
+  commitsLocaux: CommitGit[];
+  /** Le bouton « Envoyer sur GitHub » est autorisé (OPENPISTON_PUSH_MANUEL=oui). */
+  pushManuel: boolean;
+  /** Dernier problème de synchronisation (conflit entre vos commits et le dépôt), ou null. */
+  conflit: string | null;
+}
+
+export interface ResultatEnregistrement {
+  commit: CommitGit;
+  fichier: FichierTex;
+}

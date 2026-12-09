@@ -1,0 +1,196 @@
+import { AlertCircle, BellRing, ChevronRight, FileCheck2 } from 'lucide-react';
+import { useId } from 'react';
+import { Link } from 'react-router-dom';
+import { CHECKLIST, STATUTS, type Offre, type Statut } from '@shared/types';
+import { BadgesCible } from '@/components/badges';
+import { EtatVide } from '@/components/etat-vide';
+import { EntetePage } from '@/components/layout';
+import { BadgeRelance } from '@/components/suivi';
+import { Bouton } from '@/components/ui/button';
+import { Carte } from '@/components/ui/card';
+import { Liste } from '@/components/ui/input';
+import { Squelette } from '@/components/ui/skeleton';
+import { useDonnees, useModifierSuivi } from '@/lib/api';
+import { aujourdhui, dateFr, pluriel } from '@/lib/format';
+import { etapeAtteinte, libelleStatut } from '@/lib/statuts';
+import { candidatureBloquee, etatRelance, nbCoches, relances } from '@/lib/suivi';
+import { cn } from '@/lib/utils';
+
+function joursDepuis(iso: string): number {
+  return Math.round((Date.parse(`${aujourdhui()}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86_400_000);
+}
+
+function depuis(j: number): string {
+  if (j <= 0) return 'aujourd’hui';
+  if (j === 1) return 'hier';
+  return `il y a ${j} jours`;
+}
+
+function ChoixStatut({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) {
+  const m = useModifierSuivi(o.id);
+  const id = useId();
+  const bloque = candidatureBloquee(o);
+  return (
+    <div className="w-44 shrink-0">
+      <label htmlFor={id} className="sr-only">
+        Statut de {o.poste}
+      </label>
+      <Liste
+        id={id}
+        className="h-8 text-[12.5px]"
+        value={o.statut}
+        disabled={lectureSeule || m.isPending}
+        onChange={(e) => m.mutate({ statut: e.target.value as Statut })}
+      >
+        {STATUTS.map((s) => (
+          <option key={s} value={s} disabled={s === 'candidature_faite' && bloque && o.statut !== s}>
+            {libelleStatut(s)}
+            {s === 'candidature_faite' && bloque ? ' (checklist)' : ''}
+          </option>
+        ))}
+      </Liste>
+      {m.error && <p className="mt-1 text-[11.5px] text-danger-fg">{m.error.message}</p>}
+    </div>
+  );
+}
+
+function LigneCandidature({ o, noms, lectureSeule }: { o: Offre; noms: (id?: string) => string | undefined; lectureSeule: boolean }) {
+  const envoyee = etapeAtteinte(o.statut) >= 2;
+  const d = o.suivi.dateCandidature;
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-64">
+        <Link to={`/offres/${o.id}`} className="group flex flex-wrap items-center gap-1.5 text-sm font-medium hover:underline">
+          {o.poste ?? 'Poste non indiqué'} <BadgesCible classification={o.classification} compact />
+        </Link>
+        <p className="text-[12.5px] text-muted">
+          {o.entreprise ?? 'Entreprise non indiquée'}
+          {o.ville ? ` · ${o.ville}` : ''}
+        </p>
+      </div>
+      <div className="w-56 text-[12px] text-muted">
+        <p className="truncate">
+          CV : {o.cv ? <span className="text-foreground">{noms(o.cv.documentId)}</span> : <span className="text-subtle italic">aucun</span>}
+        </p>
+        <p className="truncate">
+          Lettre : {o.lettre ? <span className="text-foreground">{noms(o.lettre.documentId)}</span> : <span className="text-subtle italic">aucune</span>}
+        </p>
+      </div>
+      <div className="w-44 text-[12px]">
+        {envoyee ? (
+          d ? (
+            <p className="text-muted">
+              Envoyée le {dateFr(d, true)} <span className="text-subtle">· {depuis(joursDepuis(d))}</span>
+            </p>
+          ) : (
+            <p className="text-subtle italic">date d’envoi non indiquée</p>
+          )
+        ) : (
+          <Link to={`/offres/${o.id}/verification`} className="inline-flex items-center gap-0.5 text-accent hover:underline">
+            Vérifier et envoyer ({nbCoches(o.suivi)}/{CHECKLIST.length}) <ChevronRight aria-hidden className="size-3.5" />
+          </Link>
+        )}
+        <BadgeRelance relance={o.suivi.relance} className="mt-0.5 flex" />
+      </div>
+      <ChoixStatut o={o} lectureSeule={lectureSeule} />
+    </li>
+  );
+}
+
+function Groupe({ titre, description, offres, children }: { titre: string; description: string; offres: Offre[]; children: (o: Offre) => React.ReactNode }) {
+  if (offres.length === 0) return null;
+  return (
+    <section className="space-y-2">
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-sm font-semibold">{titre}</h2>
+        <span className="text-[13px] text-subtle tabular-nums">{offres.length}</span>
+      </div>
+      <p className="text-[12.5px] text-muted">{description}</p>
+      <Carte>
+        <ul className="divide-y divide-border">{offres.map(children)}</ul>
+      </Carte>
+    </section>
+  );
+}
+
+function CarteRelances({ offres, lectureSeule }: { offres: Offre[]; lectureSeule: boolean }) {
+  const liste = relances(offres);
+  if (liste.length === 0) return null;
+  return (
+    <section aria-label="Relances" className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+        <BellRing aria-hidden className="size-4" /> Relances prévues
+      </h2>
+      <ul className="divide-y divide-border">
+        {liste.map((o) => (
+          <LigneRelance key={o.id} o={o} lectureSeule={lectureSeule} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LigneRelance({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) {
+  const m = useModifierSuivi(o.id);
+  const etat = etatRelance(o.suivi.relance);
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[13px]">
+      <span className={cn('w-28 tabular-nums', etat === 'a_venir' ? 'text-muted' : 'font-medium text-warning-fg')}>
+        {etat === 'aujourdhui' ? 'Aujourd’hui' : dateFr(o.suivi.relance, true)}
+        {etat === 'en_retard' && ' · en retard'}
+      </span>
+      <Link to={`/offres/${o.id}`} className="min-w-0 flex-1 truncate hover:underline">
+        <span className="font-medium">{o.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {o.poste}</span>
+      </Link>
+      <Bouton taille="petit" className="h-7" disabled={lectureSeule || m.isPending} onClick={() => m.mutate({ relanceFaite: true })}>
+        Relance faite
+      </Bouton>
+    </li>
+  );
+}
+
+export function PageCandidatures() {
+  const { data, isPending, error } = useDonnees();
+  if (isPending) return <Squelette className="h-96" />;
+  if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les données">{error.message}</EtatVide>;
+  const noms = (id?: string) => data.documents.find((d) => d.id === id)?.nom;
+  const lectureSeule = data.etatSuivi.lectureSeule;
+  const actives = data.offres.filter((o) => o.statut !== 'ecartee');
+  const aPreparer = actives.filter((o) => etapeAtteinte(o.statut) === 1 || (o.statut === 'nouvelle' && (o.cv || o.lettre)));
+  const enAttente = actives.filter((o) => o.statut === 'candidature_faite');
+  const entretiens = actives.filter((o) => o.statut === 'entretien');
+  const terminees = actives.filter((o) => o.statut === 'offre' || o.statut === 'refus');
+  const parDateEnvoi = (a: Offre, b: Offre) => (a.suivi.dateCandidature ?? '9999').localeCompare(b.suivi.dateCandidature ?? '9999');
+  const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} />;
+
+  if (aPreparer.length + enAttente.length + entretiens.length + terminees.length === 0)
+    return (
+      <>
+        <EntetePage titre="Candidatures" />
+        <EtatVide icone={FileCheck2} titre="Aucune candidature en cours">
+          Passez une offre en « Retenue » ou « À postuler » depuis sa page : elle apparaîtra ici, jusqu’à la réponse.
+        </EtatVide>
+      </>
+    );
+
+  return (
+    <>
+      <EntetePage titre="Candidatures" description="De la préparation à la réponse. Le statut se change ici ou sur la page de l’offre ; rien n’est envoyé aux recruteurs." />
+      <div className="space-y-8">
+        <CarteRelances offres={actives} lectureSeule={lectureSeule} />
+        <Groupe titre="À préparer" description="Retenues ou à postuler, et nouvelles offres qui ont déjà un CV ou une lettre." offres={aPreparer}>
+          {ligne}
+        </Groupe>
+        <Groupe titre="Envoyées, en attente de réponse" description="Les plus anciennes d’abord : ce sont les premières à relancer." offres={[...enAttente].sort(parDateEnvoi)}>
+          {ligne}
+        </Groupe>
+        <Groupe titre="Entretiens" description="Pensez à noter les questions et impressions dans les notes de l’offre." offres={entretiens}>
+          {ligne}
+        </Groupe>
+        <Groupe titre="Réponses" description="Offres et refus." offres={terminees}>
+          {ligne}
+        </Groupe>
+      </div>
+    </>
+  );
+}

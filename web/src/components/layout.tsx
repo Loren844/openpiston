@@ -1,0 +1,277 @@
+import {
+  BarChart3,
+  Briefcase,
+  CalendarDays,
+  DatabaseBackup,
+  FileCheck2,
+  FileCode2,
+  FlaskConical,
+  Keyboard,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Sun,
+  UserRound,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useDeconnexion, useDonnees, useEtatEditeur, useMeta, useSynchroniser } from '@/lib/api';
+import { nbRelancesDues } from '@/lib/suivi';
+import { dateHeureFr } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useRaccourcis } from '@/hooks/raccourcis';
+import { useTheme, type Theme } from '@/hooks/theme';
+import { Bouton } from './ui/button';
+import { ContenuDialogue, Dialogue, PanneauLateral } from './ui/dialog';
+import { Touche } from './ui/kbd';
+
+const NAVIGATION = [
+  { to: '/', libelle: 'Vue d’ensemble', icone: LayoutDashboard, raccourci: 'v' },
+  { to: '/offres', libelle: 'Offres', icone: Briefcase, raccourci: 'o' },
+  { to: '/candidatures', libelle: 'Candidatures', icone: FileCheck2, raccourci: 'c' },
+  { to: '/agenda', libelle: 'Agenda', icone: CalendarDays, raccourci: 'a' },
+  { to: '/documents', libelle: 'Documents', icone: FileCode2, raccourci: 'd' },
+  { to: '/statistiques', libelle: 'Statistiques', icone: BarChart3, raccourci: 's' },
+  { to: '/profil', libelle: 'Profil', icone: UserRound, raccourci: 'p' },
+  { to: '/donnees', libelle: 'Données', icone: DatabaseBackup, raccourci: 'b' },
+] as const;
+
+function Navigation({ surClic }: { surClic?: () => void }) {
+  const { data } = useDonnees();
+  const dues = data ? nbRelancesDues(data.offres.filter((o) => o.statut !== 'ecartee')) : 0;
+  const editeur = useEtatEditeur();
+  const locaux = editeur.data?.commitsLocaux.length ?? 0;
+  const conflit = !!editeur.data?.conflit;
+  return (
+    <nav aria-label="Navigation principale" className="flex flex-col gap-0.5">
+      {NAVIGATION.map(({ to, libelle, icone: Icone, raccourci }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === '/'}
+          onClick={surClic}
+          className={({ isActive }) =>
+            cn(
+              'group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium transition-colors',
+              isActive ? 'bg-surface-2 text-foreground' : 'text-muted hover:bg-surface-2/70 hover:text-foreground',
+            )
+          }
+        >
+          <Icone aria-hidden className="size-4 shrink-0" />
+          <span className="flex-1">{libelle}</span>
+          {to === '/candidatures' && dues > 0 && (
+            <span className="rounded-full bg-warning-bg px-1.5 text-[11px] font-semibold text-warning-fg tabular-nums" title={`${dues} relance(s) à faire`}>
+              {dues}
+              <span className="sr-only"> relance{dues > 1 ? 's' : ''} à faire</span>
+            </span>
+          )}
+          {to === '/documents' && (conflit || locaux > 0) && (
+            <span
+              className={cn('rounded-full px-1.5 text-[11px] font-semibold tabular-nums', conflit ? 'bg-danger-bg text-danger-fg' : 'bg-accent-soft text-accent')}
+              title={conflit ? 'Synchronisation bloquée par un conflit' : `${locaux} commit(s) local(aux) pas encore sur GitHub`}
+            >
+              {conflit ? '!' : locaux}
+              <span className="sr-only">{conflit ? ' conflit de synchronisation' : ` commit${locaux > 1 ? 's' : ''} local${locaux > 1 ? 'aux' : ''}`}</span>
+            </span>
+          )}
+          <span className="hidden text-[11px] text-subtle opacity-0 transition-opacity group-hover:opacity-100 lg:inline" aria-hidden>
+            g {raccourci}
+          </span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function ChoixTheme() {
+  const { theme, setTheme } = useTheme();
+  const options: { v: Theme; libelle: string; icone: typeof Sun }[] = [
+    { v: 'clair', libelle: 'Thème clair', icone: Sun },
+    { v: 'sombre', libelle: 'Thème sombre', icone: Moon },
+    { v: 'systeme', libelle: 'Thème du système', icone: Monitor },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Thème" className="flex rounded-md border border-border bg-surface p-0.5">
+      {options.map(({ v, libelle, icone: Icone }) => (
+        <button
+          key={v}
+          role="radio"
+          aria-checked={theme === v}
+          aria-label={libelle}
+          title={libelle}
+          onClick={() => setTheme(v)}
+          className={cn('flex h-6 flex-1 items-center justify-center rounded-[5px] text-muted transition-colors', theme === v ? 'bg-surface-2 text-foreground' : 'hover:text-foreground')}
+        >
+          <Icone aria-hidden className="size-3.5" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Synchronisation() {
+  const meta = useMeta();
+  const synchro = useSynchroniser();
+  const possible = meta.data?.synchronisationPossible ?? false;
+  return (
+    <div className="space-y-1.5">
+      <Bouton
+        taille="petit"
+        className="w-full"
+        onClick={() => synchro.mutate()}
+        disabled={!possible || synchro.isPending}
+        title={possible ? 'git pull du dépôt' : 'Le dossier n’est pas un dépôt Git'}
+      >
+        <RefreshCw aria-hidden className={cn(synchro.isPending && 'animate-spin')} />
+        {synchro.isPending ? 'Synchronisation…' : 'Synchroniser'}
+      </Bouton>
+      <p className="px-0.5 text-[11px] leading-4 text-subtle" aria-live="polite">
+        {synchro.data ? (
+          <span className={synchro.data.ok ? 'text-ok-fg' : 'text-danger-fg'}>{synchro.data.ok ? 'À jour. ' : 'Échec : '}</span>
+        ) : null}
+        {synchro.error ? <span className="text-danger-fg">{synchro.error.message} </span> : null}
+        {meta.data?.dernierCommit ? (
+          <span title={meta.data.dernierCommit.message}>Dernier commit : {dateHeureFr(meta.data.dernierCommit.date)}</span>
+        ) : meta.data ? (
+          <span>Lu le {dateHeureFr(meta.data.luLe)}</span>
+        ) : null}
+      </p>
+      {synchro.data && !synchro.data.ok && <pre className="max-h-24 overflow-auto rounded bg-surface-2 p-1.5 text-[10.5px] whitespace-pre-wrap text-muted">{synchro.data.message}</pre>}
+    </div>
+  );
+}
+
+function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: boolean) => void }) {
+  const lignes: [ReactNode, string][] = [
+    [<Touche key="s">/</Touche>, 'Rechercher une offre'],
+    [<><Touche>j</Touche> <Touche>k</Touche></>, 'Offre suivante / précédente'],
+    [<Touche key="e">Entrée</Touche>, 'Ouvrir l’offre sélectionnée'],
+    [<Touche key="x">Échap</Touche>, 'Quitter la recherche / revenir'],
+    [<><Touche>g</Touche> <Touche>v</Touche></>, 'Vue d’ensemble'],
+    [<><Touche>g</Touche> <Touche>o</Touche></>, 'Offres'],
+    [<><Touche>g</Touche> <Touche>c</Touche></>, 'Candidatures'],
+    [<><Touche>g</Touche> <Touche>a</Touche></>, 'Agenda'],
+    [<><Touche>g</Touche> <Touche>d</Touche></>, 'Documents'],
+    [<><Touche>g</Touche> <Touche>s</Touche></>, 'Statistiques'],
+    [<><Touche>g</Touche> <Touche>p</Touche></>, 'Profil'],
+    [<><Touche>g</Touche> <Touche>b</Touche></>, 'Données et sauvegarde'],
+    [<><Touche>Ctrl</Touche> <Touche>S</Touche></>, 'Compiler (éditeur)'],
+    [<><Touche>Ctrl</Touche> <Touche>F</Touche></>, 'Rechercher dans le source (éditeur)'],
+    [<Touche key="q">?</Touche>, 'Afficher cette aide'],
+  ];
+  return (
+    <Dialogue open={ouvert} onOpenChange={onChange}>
+      <ContenuDialogue titre="Raccourcis clavier">
+        <dl className="divide-y divide-border text-sm">
+          {lignes.map(([touches, libelle]) => (
+            <div key={libelle} className="flex items-center justify-between py-2">
+              <dt className="text-muted">{libelle}</dt>
+              <dd className="flex gap-1">{touches}</dd>
+            </div>
+          ))}
+        </dl>
+      </ContenuDialogue>
+    </Dialogue>
+  );
+}
+
+function Barre({ surRaccourcis, surNavigation }: { surRaccourcis: () => void; surNavigation?: () => void }) {
+  const deconnexion = useDeconnexion();
+  return (
+    <div className="flex h-full flex-col gap-6 p-3">
+      <div className="flex items-center gap-2 px-1.5 pt-1">
+        <img src="/favicon.svg" alt="" className="size-6" />
+        <span className="text-[15px] font-semibold tracking-tight">OpenPiston</span>
+      </div>
+      <Navigation surClic={surNavigation} />
+      <div className="mt-auto space-y-3">
+        <Synchronisation />
+        <ChoixTheme />
+        <div className="flex gap-1">
+          <Bouton variante="fantome" taille="petit" className="flex-1 justify-start" onClick={surRaccourcis}>
+            <Keyboard aria-hidden />
+            Raccourcis
+          </Bouton>
+          <Bouton variante="fantome" taille="iconePetit" aria-label="Se déconnecter" title="Se déconnecter" onClick={() => deconnexion.mutate()}>
+            <LogOut aria-hidden />
+          </Bouton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Mise() {
+  const [aide, setAide] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const naviguer = useNavigate();
+  const lieu = useLocation();
+  const meta = useMeta();
+
+  useRaccourcis({
+    '?': () => setAide(true),
+    '/': () => {
+      if (lieu.pathname !== '/offres') naviguer('/offres?recherche=1');
+      else window.dispatchEvent(new Event('openpiston:recherche'));
+    },
+    'g v': () => naviguer('/'),
+    'g o': () => naviguer('/offres'),
+    'g c': () => naviguer('/candidatures'),
+    'g d': () => naviguer('/documents'),
+    'g s': () => naviguer('/statistiques'),
+    'g p': () => naviguer('/profil'),
+    'g a': () => naviguer('/agenda'),
+    'g b': () => naviguer('/donnees'),
+  });
+
+  const page = NAVIGATION.find((n) => (n.to === '/' ? lieu.pathname === '/' : lieu.pathname.startsWith(n.to)));
+
+  return (
+    <div className="min-h-dvh">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow">
+        Aller au contenu
+      </a>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-border bg-background lg:block">
+        <Barre surRaccourcis={() => setAide(true)} />
+      </aside>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur lg:hidden">
+        <Bouton variante="fantome" taille="iconePetit" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>
+          <Menu aria-hidden />
+        </Bouton>
+        <span className="text-sm font-semibold">{page?.libelle ?? 'OpenPiston'}</span>
+      </header>
+      <PanneauLateral ouvert={menu} onChange={setMenu}>
+        <Barre surRaccourcis={() => setAide(true)} surNavigation={() => setMenu(false)} />
+      </PanneauLateral>
+      <main id="contenu" className="lg:pl-60">
+        {meta.data?.mode === 'exemple' && (
+          <div role="status" className="flex items-center gap-2 border-b border-border bg-warning-bg px-4 py-2 text-[13px] text-warning-fg lg:px-8">
+            <FlaskConical aria-hidden className="size-4 shrink-0" />
+            <span>
+              <strong className="font-semibold">Données d’exemple</strong> : offres, CV et lettres fictifs, pour tester sans le vrai dépôt.
+            </span>
+          </div>
+        )}
+        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <Outlet />
+        </div>
+      </main>
+      <AideRaccourcis ouvert={aide} onChange={setAide} />
+    </div>
+  );
+}
+
+export function EntetePage({ titre, description, actions }: { titre: string; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-xl font-semibold tracking-tight">{titre}</h1>
+        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}

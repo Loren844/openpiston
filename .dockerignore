@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+web/public/pdfjs
+exemple
+server/__tests__
+.env
+.env.*
+*.log

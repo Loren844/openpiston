@@ -1,0 +1,131 @@
+import { AlertCircle, BellRing, CalendarDays, CalendarPlus, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { LIBELLES_ENTRETIEN } from '@shared/types';
+import { EtatVide } from '@/components/etat-vide';
+import { EntetePage } from '@/components/layout';
+import { Badge } from '@/components/ui/badge';
+import { variantesBouton } from '@/components/ui/button';
+import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
+import { Squelette } from '@/components/ui/skeleton';
+import { evenementsAgenda, parJour, sectionsAgenda, type EvenementAgenda } from '@/lib/agenda';
+import { URL_AGENDA_ICS, useDonnees } from '@/lib/api';
+import { aujourdhui, pluriel } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const jourFr = (iso: string) => FORMAT_JOUR.format(new Date(`${iso}T00:00:00Z`));
+
+/** Une ligne d'agenda : entretien ou relance, avec un lien vers l'offre. */
+export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: EvenementAgenda; jour?: string; avecDate?: boolean }) {
+  const retard = e.date < jour;
+  const entretien = e.entretien;
+  return (
+    <li className="flex items-start gap-3 py-2 text-[13px]">
+      <span className={cn('w-12 shrink-0 pt-px text-right text-[12px] tabular-nums', retard ? 'font-medium text-warning-fg' : 'text-muted')}>
+        {avecDate ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${e.date}T00:00:00Z`)) : (e.heure ?? 'journée')}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          {entretien ? (
+            <Badge ton="accent">Entretien · {LIBELLES_ENTRETIEN[entretien.type]}</Badge>
+          ) : (
+            <Badge ton={retard ? 'attention' : 'neutre'}>
+              <BellRing aria-hidden className="size-3" /> Relance{retard ? ' en retard' : ''}
+            </Badge>
+          )}
+          {entretien && retard && !entretien.compteRendu && <Badge ton="attention">compte rendu à écrire</Badge>}
+          {avecDate && e.heure && <span className="text-[12px] text-muted">{e.heure}</span>}
+        </span>
+        <Link to={`/offres/${e.offre.id}`} className="mt-0.5 block truncate hover:underline">
+          <span className="font-medium">{e.offre.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {e.offre.poste ?? 'poste non indiqué'}</span>
+        </Link>
+        {entretien?.lieu && (
+          <span className="mt-0.5 flex items-center gap-1 text-[12px] break-all text-muted">
+            <MapPin aria-hidden className="size-3 shrink-0" /> {entretien.lieu}
+          </span>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function Section({ titre, evenements, vide, tonAttention = false }: { titre: string; evenements: EvenementAgenda[]; vide?: string; tonAttention?: boolean }) {
+  if (evenements.length === 0 && !vide) return null;
+  return (
+    <Carte>
+      <EnteteCarte>
+        <TitreCarte className={cn(tonAttention && 'text-warning-fg')}>
+          {titre} <span className="font-normal text-muted tabular-nums">· {evenements.length}</span>
+        </TitreCarte>
+      </EnteteCarte>
+      <CorpsCarte>
+        {evenements.length === 0 ? (
+          <p className="text-[12.5px] text-subtle">{vide}</p>
+        ) : (
+          <div className="space-y-3">
+            {parJour(evenements).map(([jour, liste]) => (
+              <section key={jour} aria-label={jourFr(jour)}>
+                <h3 className="text-[12px] font-medium text-muted first-letter:uppercase">{jourFr(jour)}</h3>
+                <ul className="divide-y divide-border">
+                  {liste.map((e) => (
+                    <LigneAgenda key={e.cle} e={e} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </CorpsCarte>
+    </Carte>
+  );
+}
+
+export function PageAgenda() {
+  const { data, isPending, error } = useDonnees();
+  if (isPending)
+    return (
+      <div className="space-y-4">
+        <Squelette className="h-7 w-40" />
+        <Squelette className="h-48" />
+      </div>
+    );
+  if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger l’agenda">{error.message}</EtatVide>;
+
+  const tous = evenementsAgenda(data.offres);
+  const s = sectionsAgenda(tous);
+  const aVenir = s.aujourdhui.length + s.semaine.length + s.plusTard.length;
+
+  return (
+    <>
+      <EntetePage
+        titre="Agenda"
+        description={`Entretiens et relances · ${pluriel(aVenir, 'événement')} à venir`}
+        actions={
+          <a href={URL_AGENDA_ICS} download className={variantesBouton({ taille: 'petit' })} title="Fichier .ics à importer dans votre calendrier (rien n’est synchronisé en ligne)">
+            <CalendarPlus aria-hidden /> Exporter (.ics)
+          </a>
+        }
+      />
+      {tous.length === 0 ? (
+        <EtatVide icone={CalendarDays} titre="Rien de prévu">
+          Les entretiens se saisissent sur la page de l’offre, les relances dans son suivi.
+        </EtatVide>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-6">
+            <Section titre="En retard" evenements={s.enRetard} tonAttention />
+            <Section titre="Aujourd’hui" evenements={s.aujourdhui} vide="Rien aujourd’hui." />
+            <Section titre="7 prochains jours" evenements={s.semaine} vide="Rien dans les 7 prochains jours." />
+          </div>
+          <div className="space-y-6">
+            <Section titre="Plus tard" evenements={s.plusTard} />
+            <Section titre="Entretiens passés (30 derniers jours)" evenements={s.passes} />
+          </div>
+        </div>
+      )}
+      <p className="mt-6 text-[12px] text-subtle">
+        L’export .ics est un fichier téléchargé : importez-le dans votre calendrier. OpenPiston ne se connecte à aucun calendrier en ligne. Chaque événement garde le même identifiant d’un export à l’autre.
+      </p>
+    </>
+  );
+}

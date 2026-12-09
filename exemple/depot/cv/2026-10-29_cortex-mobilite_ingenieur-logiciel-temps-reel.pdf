@@ -1,0 +1,61 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 1324 >>
+stream
+BT
+/F2 8 Tf 0.75 0 0 rg 56 810 Td (EXEMPLE - DONN\311ES FICTIVES) Tj
+0 0 0 rg
+/F2 16 Tf 0 -34 Td (CV \227 Ing\351nieur\267e logiciel temps r\351el) Tj
+/F1 10.5 Tf 0 -26 Td
+(Camille Exemple \227 camille@exemple.invalid \227 06 00 00 00 00 \227 Paris) Tj 0 -13 Td
+(Ing\351nieur\267e logiciel embarqu\351, Rust et C++ temps r\351el \267 CDI \340 Paris d\350s septembre 2027) Tj 0 -13 Td
+() Tj 0 -13 Td
+(COMP\311TENCES) Tj 0 -13 Td
+(Rust, C++, C, Python \267 ARM, FreeRTOS \267 GitLab CI, Docker) Tj 0 -13 Td
+() Tj 0 -13 Td
+(EXP\311RIENCE) Tj 0 -13 Td
+(Ing\351nieur\267e logiciel embarqu\351, alternance \227 Entreprise Fictive SA \(sept. 2024 \226 aujourd\222hui\)) Tj 0 -13 Td
+(\225 D\351veloppement d\222un outil Rust en ligne de commande pour g\351n\351rer des tests.) Tj 0 -13 Td
+(\225 Mise en place de pipelines GitLab CI et bring-up sur Raspberry Pi.) Tj 0 -13 Td
+(Stage robotique \227 Laboratoire Imaginaire \(mai \226 ao\373t 2026\)) Tj 0 -13 Td
+(\225 Asservissement visuel d\222un bras 4 axes, ROS 2, MoveIt 2.) Tj 0 -13 Td
+() Tj 0 -13 Td
+(FORMATION) Tj 0 -13 Td
+(Dipl\364me d\222ing\351nieur syst\350mes embarqu\351s \227 \311cole Exemple \(2024 \226 2027\)) Tj 0 -13 Td
+() Tj 0 -13 Td
+(PROJETS) Tj 0 -13 Td
+(\225 \311mulateur CHIP-8 en Rust + SDL2.) Tj 0 -13 Td
+ET
+BT /F1 8 Tf 0.4 0.4 0.4 rg 500 30 Td (1 / 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000001695 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info << /Title (CV \227 Ing\351nieur\267e logiciel temps r\351el) /Producer (OpenPiston - exemple) >> >>
+startxref
+1831
+%%EOF
