@@ -1,6 +1,6 @@
 {
   "name": "openpiston",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "license": "MIT",
   "description": "OpenPiston : tableau de bord auto-hébergé pour suivre une recherche d'emploi tenue dans un dépôt Git.",
