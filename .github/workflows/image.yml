@@ -1,0 +1,90 @@
+# Construit l'image Docker et la publie sur ghcr.io/<propriétaire>/openpiston :
+# - push sur main : « latest » et « sha-<commit> » ;
+# - tag vX.Y.Z : « X.Y.Z », « X.Y » et « sha-<commit> ».
+# pdfLaTeX est vérifié dans l'image avant toute publication.
+name: Image Docker
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      - name: Étiquettes
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/openpiston
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=long
+          labels: |
+            org.opencontainers.image.title=OpenPiston
+            org.opencontainers.image.description=Tableau de bord auto-hébergé pour suivre une recherche d'emploi tenue dans un dépôt Git
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Construite une première fois en local, pour vérifier pdfLaTeX dans l'image avant de la publier.
+      - name: Construire l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: openpiston:verification
+          cache-to: type=gha,mode=max
+
+      - name: Vérifier la compilation LaTeX dans l'image
+        run: |
+          docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --user node \
+            -v "$PWD/exemple/depot/cv:/cv:ro" --entrypoint sh openpiston:verification -c '
+              set -e
+              cd /tmp && cp /cv/2026-12-03_cortex-mobilite_ingenieur-logiciel-embarque-automobile.tex cv.tex
+              # PDF non compressé, pour lire les polices : vectorielles (Type 1), jamais bitmap (Type 3).
+              TEXMFVAR=/tmp/texmf-var openin_any=p openout_any=p pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error \
+                -jobname=cv "\\pdfcompresslevel=0\\pdfobjcompresslevel=0\\input{cv.tex}" > /dev/null
+              grep -aq "/Subtype /Type1" cv.pdf
+              if grep -aq "/Subtype /Type3" cv.pdf; then echo "Polices bitmap (Type 3) : cm-super manquant" >&2; exit 1; fi
+              pdflatex --version | head -1'
+
+      - name: Publier l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          cache-from: type=gha
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
