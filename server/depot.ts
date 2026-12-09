@@ -9,6 +9,7 @@ import type { JeuDeDonnees, MetaDepot } from '../shared/types.ts';
 import { construireJeu, type Lecteur } from './parse/index.ts';
 import { GRANDS_GROUPES_PAR_DEFAUT, validerListes, type ListesEntreprises } from './parse/entreprises.ts';
 import { Suivi, fusionner } from './suivi.ts';
+import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -136,6 +137,8 @@ export class Depot {
   readonly suivi: Suivi;
   /** Offres ajoutées à la main (/data/offres.json). */
   readonly manuelles: OffresManuelles;
+  /** Contacts et réseau (/data/contacts.json). */
+  readonly contacts: Contacts;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -151,6 +154,7 @@ export class Depot {
     this.lecteur = new LecteurFs(racine);
     this.suivi = new Suivi(dossierDonnees);
     this.manuelles = new OffresManuelles(dossierDonnees);
+    this.contacts = new Contacts(dossierDonnees);
     this.jeu = this.lire();
   }
 

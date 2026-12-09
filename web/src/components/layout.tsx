@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Sun,
   UserRound,
+  Users,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ const NAVIGATION = [
   { to: '/offres', libelle: 'Offres', icone: Briefcase, raccourci: 'o' },
   { to: '/candidatures', libelle: 'Candidatures', icone: FileCheck2, raccourci: 'c' },
   { to: '/agenda', libelle: 'Agenda', icone: CalendarDays, raccourci: 'a' },
+  { to: '/contacts', libelle: 'Contacts', icone: Users, raccourci: 'r' },
   { to: '/documents', libelle: 'Documents', icone: FileCode2, raccourci: 'd' },
   { to: '/statistiques', libelle: 'Statistiques', icone: BarChart3, raccourci: 's' },
   { to: '/profil', libelle: 'Profil', icone: UserRound, raccourci: 'p' },
@@ -154,6 +156,7 @@ function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: b
     [<><Touche>g</Touche> <Touche>o</Touche></>, 'Offres'],
     [<><Touche>g</Touche> <Touche>c</Touche></>, 'Candidatures'],
     [<><Touche>g</Touche> <Touche>a</Touche></>, 'Agenda'],
+    [<><Touche>g</Touche> <Touche>r</Touche></>, 'Contacts (réseau)'],
     [<><Touche>g</Touche> <Touche>d</Touche></>, 'Documents'],
     [<><Touche>g</Touche> <Touche>s</Touche></>, 'Statistiques'],
     [<><Touche>g</Touche> <Touche>p</Touche></>, 'Profil'],
@@ -224,6 +227,7 @@ export function Mise() {
     'g s': () => naviguer('/statistiques'),
     'g p': () => naviguer('/profil'),
     'g a': () => naviguer('/agenda'),
+    'g r': () => naviguer('/contacts'),
     'g b': () => naviguer('/donnees'),
   });
 

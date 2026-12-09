@@ -214,6 +214,28 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       return { offre: depot.donnees.offres.find((o) => o.id === offre.id), versionSuivi: depot.suivi.version };
     });
 
+    // --- Contacts et réseau (/data/contacts.json), jamais dans le dépôt ---------------
+    const enContacts = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const contact = fn();
+        return { contact: contact ?? null, contacts: depot.contacts.contacts };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/contacts', async () => ({ contacts: depot.contacts.contacts, erreur: depot.contacts.erreur }));
+    prive.post('/api/contacts', async (req, reply) => enContacts(reply, () => depot.contacts.ajouter(req.body)));
+    prive.put<{ Params: { id: string } }>('/api/contacts/:id', async (req, reply) => enContacts(reply, () => depot.contacts.modifier(req.params.id, req.body)));
+    prive.delete<{ Params: { id: string } }>('/api/contacts/:id', async (req, reply) => enContacts(reply, () => depot.contacts.supprimer(req.params.id)));
+    prive.put<{ Params: { id: string }; Body: { offre?: unknown; lie?: unknown } | null }>('/api/contacts/:id/offres', async (req, reply) =>
+      enContacts(reply, () => depot.contacts.lier(req.params.id, req.body?.offre, req.body?.lie)),
+    );
+    prive.post<{ Params: { id: string } }>('/api/contacts/:id/echanges', async (req, reply) => enContacts(reply, () => depot.contacts.ajouterEchange(req.params.id, req.body)));
+    prive.delete<{ Params: { id: string; echange: string } }>('/api/contacts/:id/echanges/:echange', async (req, reply) =>
+      enContacts(reply, () => depot.contacts.supprimerEchange(req.params.id, req.params.echange)),
+    );
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -264,13 +286,13 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       return { controles };
     });
 
-    // Agenda : entretiens et relances au format .ics (depuis 30 jours), à importer dans un calendrier.
+    // Agenda : entretiens, relances et contacts à reprendre au format .ics (depuis 30 jours), à importer dans un calendrier.
     prive.get('/api/agenda.ics', async (_req, reply) => {
       const depuis = new Date();
       depuis.setDate(depuis.getDate() - 30);
       reply.header('Content-Type', 'text/calendar; charset=utf-8');
       reply.header('Content-Disposition', `attachment; filename="openpiston-agenda-${aujourdhui()}.ics"`);
-      return reply.send(genererIcs(depot.donnees.offres, aujourdhui(depuis)));
+      return reply.send(genererIcs(depot.donnees.offres, aujourdhui(depuis), new Date(), depot.contacts.contacts));
     });
 
     prive.get('/api/suivi/export', async (_req, reply) => {
@@ -315,6 +337,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       const relire = () => {
         depot.suivi.recharger();
         depot.manuelles.recharger();
+        depot.contacts.recharger();
         depot.relireManuelles();
       };
       try {

@@ -8,13 +8,14 @@ import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { validerListes } from './parse/entreprises.ts';
 import { DOSSIER_CV, FICHIER_INFOS, InfosPerso, TAILLE_MAX_CV } from './infos.ts';
+import { Contacts, FICHIER_CONTACTS } from './contacts.ts';
 import { FICHIER_OFFRES, OffresManuelles } from './manuelles.ts';
 import { ErreurSuivi, FICHIER_SUIVI, Suivi } from './suivi.ts';
 import type { CopieAuto, ResultatRestauration } from '../shared/types.ts';
 
 export const FORMAT_SAUVEGARDE = 'openpiston-sauvegarde';
 export const MANIFESTE = 'openpiston-sauvegarde.json';
-export const FICHIERS_JSON = [FICHIER_SUIVI, FICHIER_INFOS, 'entreprises.json', FICHIER_OFFRES] as const;
+export const FICHIERS_JSON = [FICHIER_SUIVI, FICHIER_INFOS, 'entreprises.json', FICHIER_OFFRES, FICHIER_CONTACTS] as const;
 const RE_CV = new RegExp(`^${DOSSIER_CV}/[0-9a-f]{16}\\.pdf$`);
 /** Taille maximale d'un zip envoyé pour restauration. */
 export const TAILLE_MAX_ZIP = 120 * 1024 * 1024;
@@ -281,6 +282,8 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
       if (suivi.erreur) problemes.push(`${FICHIER_SUIVI} illisible`);
       const manuelles = new OffresManuelles(prep);
       if (manuelles.erreur) problemes.push(`${FICHIER_OFFRES} illisible`);
+      const contacts = new Contacts(prep);
+      if (contacts.erreur) problemes.push(`${FICHIER_CONTACTS} illisible`);
       const infos = new InfosPerso(prep);
       const d = infos.lireTout();
       if (infos.erreur) problemes.push(`${FICHIER_INFOS} illisible`);

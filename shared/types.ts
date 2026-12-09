@@ -456,3 +456,59 @@ export interface ResultatEnregistrement {
   commit: CommitGit;
   fichier: FichierTex;
 }
+
+// --- Contacts (v5) -----------------------------------------------------------
+
+export const TYPES_ECHANGE = ['email', 'telephone', 'visio', 'rencontre', 'linkedin', 'autre'] as const;
+export type TypeEchange = (typeof TYPES_ECHANGE)[number];
+export const LIBELLES_ECHANGE: Record<TypeEchange, string> = {
+  email: 'E-mail',
+  telephone: 'Téléphone',
+  visio: 'Visio',
+  rencontre: 'Rencontre',
+  linkedin: 'LinkedIn',
+  autre: 'Autre',
+};
+
+/** Un échange noté avec un contact (fait ailleurs : OpenPiston n'envoie rien). */
+export interface Echange {
+  id: string;
+  /** AAAA-MM-JJ. */
+  date: string;
+  type: TypeEchange;
+  resume: string;
+}
+
+/** Une personne de votre réseau (recruteur, rencontre, ancien collègue…), dans /data/contacts.json. */
+export interface Contact {
+  /** `c-` suivi de 10 caractères hexadécimaux. */
+  id: string;
+  nom: string;
+  entreprise: string | null;
+  /** Fonction : « Responsable recrutement », « Ingénieure logiciel »… */
+  role: string | null;
+  email: string | null;
+  telephone: string | null;
+  /** Profil LinkedIn ou autre page, http(s). */
+  lien: string | null;
+  /** Comment vous vous êtes connus : salon, école, recommandation… */
+  origine: string | null;
+  /** Notes libres (Markdown). */
+  notes: string;
+  /** Offres liées (ID d'offre). */
+  offres: string[];
+  /** Date à laquelle reprendre contact (AAAA-MM-JJ), ou null. */
+  aRecontacter: string | null;
+  echanges: Echange[];
+  ajouteLe: string;
+  modifieLe: string;
+}
+
+/** Champs saisis pour un contact (les échanges ont leurs propres routes). */
+export type ChampsContact = Omit<Contact, 'id' | 'echanges' | 'ajouteLe' | 'modifieLe'>;
+
+export interface EtatContacts {
+  contacts: Contact[];
+  /** contacts.json illisible : contacts masqués et non modifiables. */
+  erreur: string | null;
+}

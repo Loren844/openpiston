@@ -8,7 +8,7 @@ import { PastilleStatut } from '@/components/statut';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, sectionsAgenda } from '@/lib/agenda';
-import { useDonnees } from '@/lib/api';
+import { useContacts, useDonnees } from '@/lib/api';
 import { LigneAgenda } from './Agenda';
 import { dateFr, pluriel, pourcentage } from '@/lib/format';
 import { activiteParSemaine, compteurs, entonnoir } from '@/lib/indicateurs';
@@ -32,6 +32,7 @@ function Tuile({ libelle, valeur, detail, href }: { libelle: string; valeur: num
 
 export function PageVueEnsemble() {
   const { data, isPending, error } = useDonnees();
+  const contacts = useContacts();
 
   if (isPending)
     return (
@@ -63,7 +64,7 @@ export function PageVueEnsemble() {
   const activite = activiteParSemaine(offres);
   const prioritaires = offres.filter((o) => o.classification.cible || (o.classification.type === 'grand_groupe' && o.statut !== 'ecartee'));
   const recentes = offres.filter((o) => o.statut !== 'ecartee').slice(0, 6);
-  const agenda = sectionsAgenda(evenementsAgenda(offres));
+  const agenda = sectionsAgenda(evenementsAgenda(offres, contacts.data?.contacts));
   const cetteSemaine = [...agenda.enRetard, ...agenda.aujourdhui, ...agenda.semaine];
 
   return (

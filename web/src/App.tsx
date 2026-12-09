@@ -11,6 +11,7 @@ import { PageOffre } from './pages/Offre';
 import { PageCandidatures } from './pages/Candidatures';
 import { PageStatistiques } from './pages/Statistiques';
 import { PageAgenda } from './pages/Agenda';
+import { PageContacts } from './pages/Contacts';
 import { PageDonnees } from './pages/Donnees';
 import { PageIntrouvable } from './pages/Introuvable';
 
@@ -50,6 +51,7 @@ export function Application() {
           <Route index element={<PageVueEnsemble />} />
           <Route path="offres" element={<PageOffres />} />
           <Route path="offres/:id" element={<PageOffre />} />
+          <Route path="contacts" element={<PageContacts />} />
           <Route
             path="offres/:id/verification"
             element={

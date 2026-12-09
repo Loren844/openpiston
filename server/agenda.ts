@@ -1,6 +1,6 @@
-// Export de l'agenda au format iCalendar (.ics) : entretiens et relances prévues, à importer dans un calendrier.
+// Export de l'agenda au format iCalendar (.ics) : entretiens, relances et contacts à reprendre, à importer dans un calendrier.
 // Fichier téléchargé par vous ; aucun service de calendrier n'est appelé.
-import { LIBELLES_ENTRETIEN, type Offre } from '../shared/types.ts';
+import { LIBELLES_ENTRETIEN, type Contact, type Offre } from '../shared/types.ts';
 
 /** Échappe un texte iCalendar (RFC 5545 §3.3.11). */
 export function echapperIcs(t: string): string {
@@ -42,7 +42,7 @@ const titreOffre = (o: Offre) => `${o.poste ?? 'poste non indiqué'} — ${o.ent
  * Entretiens (heure locale « flottante » si l'heure est connue, sinon toute la journée) et relances prévues
  * (journée entière), depuis `depuis` (AAAA-MM-JJ). Identifiants stables : réimporter met à jour au lieu de dupliquer.
  */
-export function genererIcs(offres: Offre[], depuis: string, maintenant = new Date()): string {
+export function genererIcs(offres: Offre[], depuis: string, maintenant = new Date(), contacts: Contact[] = []): string {
   const l: string[] = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OpenPiston//Agenda de recherche d’emploi//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:OpenPiston'];
   const stamp = horodatageUtc(maintenant);
   for (const o of offres) {
@@ -74,6 +74,19 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
         'END:VEVENT',
       );
     }
+  }
+  for (const c of contacts) {
+    if (!c.aRecontacter || c.aRecontacter < depuis) continue;
+    l.push(
+      'BEGIN:VEVENT',
+      `UID:${c.id}.recontacter@openpiston`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${compact(c.aRecontacter)}`,
+      `DTEND;VALUE=DATE:${compact(lendemain(c.aRecontacter))}`,
+      `SUMMARY:${echapperIcs(`Reprendre contact — ${c.nom}${c.entreprise ? ` (${c.entreprise})` : ''}`)}`,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+    );
   }
   l.push('END:VCALENDAR');
   return l.map(plierIcs).join('\r\n') + '\r\n';

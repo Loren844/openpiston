@@ -1,7 +1,11 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type {
+  ChampsContact,
   ChampsOffreManuelle,
+  Contact,
+  EtatContacts,
+  TypeEchange,
   ControleEnvoi,
   EtatDonnees,
   EtatEditeur,
@@ -335,5 +339,47 @@ export function useRestaurer() {
   return useMutation({
     mutationFn: (fichier: File) => requete<ResultatRestauration>('/api/restauration', { method: 'POST', body: fichier, headers: { 'Content-Type': 'application/zip' } }),
     onSettled: () => qc.invalidateQueries(),
+  });
+}
+
+// --- Contacts ----------------------------------------------------------------
+
+export function useContacts() {
+  return useQuery({ queryKey: ['contacts'], queryFn: () => requete<EtatContacts>('/api/contacts') });
+}
+
+type ReponseContact = { contact: Contact | null; contacts: Contact[] };
+
+export type ActionContact =
+  | { action: 'ajouter'; champs: ChampsContact }
+  | { action: 'modifier'; id: string; champs: ChampsContact }
+  | { action: 'supprimer'; id: string }
+  | { action: 'lier'; id: string; offre: string; lie: boolean }
+  | { action: 'echange'; id: string; echange: { date: string; type: TypeEchange; resume: string }; fait?: boolean }
+  | { action: 'supprimerEchange'; id: string; echange: string };
+
+/** Toutes les modifications de contacts ; la liste renvoyée remplace le cache. */
+export function useActionContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionContact) => {
+      const json = (methode: string, url: string, corps?: unknown) =>
+        requete<ReponseContact>(url, { method: methode, body: corps === undefined ? undefined : JSON.stringify(corps) });
+      switch (a.action) {
+        case 'ajouter':
+          return json('POST', '/api/contacts', a.champs);
+        case 'modifier':
+          return json('PUT', `/api/contacts/${a.id}`, a.champs);
+        case 'supprimer':
+          return json('DELETE', `/api/contacts/${a.id}`);
+        case 'lier':
+          return json('PUT', `/api/contacts/${a.id}/offres`, { offre: a.offre, lie: a.lie });
+        case 'echange':
+          return json('POST', `/api/contacts/${a.id}/echanges`, { ...a.echange, ...(a.fait ? { fait: true } : {}) });
+        case 'supprimerEchange':
+          return json('DELETE', `/api/contacts/${a.id}/echanges/${a.echange}`);
+      }
+    },
+    onSuccess: (r) => qc.setQueryData<EtatContacts>(['contacts'], { contacts: r.contacts, erreur: null }),
   });
 }

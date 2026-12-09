@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { BadgesCible } from "@/components/badges";
+import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
 import {
   DialogueOffreManuelle,
@@ -265,6 +266,7 @@ export function PageOffre() {
           {!entretiensEnTete && (
             <CarteEntretiens offre={o} lectureSeule={lectureSeule} />
           )}
+          <CarteContactsOffre offre={o} />
         </div>
 
         <aside className="space-y-6">

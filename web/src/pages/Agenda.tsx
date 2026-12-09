@@ -1,4 +1,4 @@
-import { AlertCircle, BellRing, CalendarDays, CalendarPlus, MapPin } from 'lucide-react';
+import { AlertCircle, BellRing, CalendarDays, CalendarPlus, MapPin, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LIBELLES_ENTRETIEN } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
@@ -8,14 +8,14 @@ import { variantesBouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, parJour, sectionsAgenda, type EvenementAgenda } from '@/lib/agenda';
-import { URL_AGENDA_ICS, useDonnees } from '@/lib/api';
+import { URL_AGENDA_ICS, useContacts, useDonnees } from '@/lib/api';
 import { aujourdhui, pluriel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const jourFr = (iso: string) => FORMAT_JOUR.format(new Date(`${iso}T00:00:00Z`));
 
-/** Une ligne d'agenda : entretien ou relance, avec un lien vers l'offre. */
+/** Une ligne d'agenda : entretien ou relance (lien vers l'offre), ou contact à reprendre (lien vers le contact). */
 export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: EvenementAgenda; jour?: string; avecDate?: boolean }) {
   const retard = e.date < jour;
   const entretien = e.entretien;
@@ -28,6 +28,10 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
         <span className="flex flex-wrap items-center gap-1.5">
           {entretien ? (
             <Badge ton="accent">Entretien · {LIBELLES_ENTRETIEN[entretien.type]}</Badge>
+          ) : e.contact ? (
+            <Badge ton={retard ? 'attention' : 'neutre'}>
+              <UserRound aria-hidden className="size-3" /> Reprendre contact{retard ? ' (en retard)' : ''}
+            </Badge>
           ) : (
             <Badge ton={retard ? 'attention' : 'neutre'}>
               <BellRing aria-hidden className="size-3" /> Relance{retard ? ' en retard' : ''}
@@ -36,9 +40,17 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
           {entretien && retard && !entretien.compteRendu && <Badge ton="attention">compte rendu à écrire</Badge>}
           {avecDate && e.heure && <span className="text-[12px] text-muted">{e.heure}</span>}
         </span>
-        <Link to={`/offres/${e.offre.id}`} className="mt-0.5 block truncate hover:underline">
-          <span className="font-medium">{e.offre.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {e.offre.poste ?? 'poste non indiqué'}</span>
-        </Link>
+        {e.offre && (
+          <Link to={`/offres/${e.offre.id}`} className="mt-0.5 block truncate hover:underline">
+            <span className="font-medium">{e.offre.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {e.offre.poste ?? 'poste non indiqué'}</span>
+          </Link>
+        )}
+        {e.contact && (
+          <Link to={`/contacts?c=${e.contact.id}`} className="mt-0.5 block truncate hover:underline">
+            <span className="font-medium">{e.contact.nom}</span>
+            {(e.contact.entreprise || e.contact.role) && <span className="text-muted"> — {[e.contact.role, e.contact.entreprise].filter(Boolean).join(', ')}</span>}
+          </Link>
+        )}
         {entretien?.lieu && (
           <span className="mt-0.5 flex items-center gap-1 text-[12px] break-all text-muted">
             <MapPin aria-hidden className="size-3 shrink-0" /> {entretien.lieu}
@@ -82,6 +94,7 @@ function Section({ titre, evenements, vide, tonAttention = false }: { titre: str
 
 export function PageAgenda() {
   const { data, isPending, error } = useDonnees();
+  const contacts = useContacts();
   if (isPending)
     return (
       <div className="space-y-4">
@@ -91,7 +104,7 @@ export function PageAgenda() {
     );
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger l’agenda">{error.message}</EtatVide>;
 
-  const tous = evenementsAgenda(data.offres);
+  const tous = evenementsAgenda(data.offres, contacts.data?.contacts);
   const s = sectionsAgenda(tous);
   const aVenir = s.aujourdhui.length + s.semaine.length + s.plusTard.length;
 
@@ -99,7 +112,7 @@ export function PageAgenda() {
     <>
       <EntetePage
         titre="Agenda"
-        description={`Entretiens et relances · ${pluriel(aVenir, 'événement')} à venir`}
+        description={`Entretiens, relances et contacts à reprendre · ${pluriel(aVenir, 'événement')} à venir`}
         actions={
           <a href={URL_AGENDA_ICS} download className={variantesBouton({ taille: 'petit' })} title="Fichier .ics à importer dans votre calendrier (rien n’est synchronisé en ligne)">
             <CalendarPlus aria-hidden /> Exporter (.ics)
@@ -108,7 +121,7 @@ export function PageAgenda() {
       />
       {tous.length === 0 ? (
         <EtatVide icone={CalendarDays} titre="Rien de prévu">
-          Les entretiens se saisissent sur la page de l’offre, les relances dans son suivi.
+          Les entretiens se saisissent sur la page de l’offre, les relances dans son suivi, les prises de contact dans la page Contacts.
         </EtatVide>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">

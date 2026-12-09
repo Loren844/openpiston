@@ -16,7 +16,8 @@ const DESCRIPTIONS: Record<string, string> = {
   'suivi.json': 'Suivi : statuts, dates, notes, checklist, entretiens',
   'offres.json': 'Offres ajoutées à la main',
   'infos.json': 'Coordonnées ajoutées dans OpenPiston et sources de CV',
-  'entreprises.json': 'Liste des grands groupes',
+  'entreprises.json': 'Grands groupes et cibles prioritaires',
+  'contacts.json': 'Contacts et échanges',
 };
 
 export function taille(octets: number): string {
@@ -122,7 +123,7 @@ export function PageDonnees() {
                   Suivi seul (.json)
                 </a>
               </div>
-              <p className="text-[11.5px] text-subtle">Contient vos notes et coordonnées : gardez-la en lieu sûr.</p>
+              <p className="text-[11.5px] text-subtle">Contient vos notes, vos contacts et vos coordonnées : gardez-la en lieu sûr.</p>
             </CorpsCarte>
           </Carte>
 
