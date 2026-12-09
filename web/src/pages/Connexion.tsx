@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { Lock, WifiOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Bouton } from '@/components/ui/button';
 import { Champ } from '@/components/ui/input';
@@ -44,6 +44,27 @@ export function PageConnexion() {
           {connexion.isPending ? 'Vérification…' : 'Se connecter'}
         </Bouton>
       </form>
+    </main>
+  );
+}
+
+/** Le serveur ne répond pas (réseau coupé, VPN déconnecté, NAS éteint). Aucune donnée n'est gardée hors ligne. */
+export function PageInjoignable({ horsLigne = false, relancer }: { horsLigne?: boolean; relancer: () => void }) {
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-background p-4">
+      <div role="alert" className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2.5">
+          <WifiOff aria-hidden className="size-6 text-muted" />
+          <h1 className="text-base font-semibold tracking-tight">{horsLigne ? 'Hors connexion' : 'Serveur injoignable'}</h1>
+        </div>
+        <p className="text-sm text-muted">
+          {horsLigne ? 'L’appareil n’a pas de réseau.' : 'OpenPiston ne répond pas.'} Vérifiez la connexion au réseau local ou au VPN,
+          puis réessayez. Les données restent sur le serveur : rien n’est gardé hors ligne.
+        </p>
+        <Bouton className="mt-5 w-full" onClick={relancer}>
+          Réessayer
+        </Bouton>
+      </div>
     </main>
   );
 }

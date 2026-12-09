@@ -12,3 +12,13 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Application installable (PWA). Les navigateurs n'acceptent un service worker qu'en contexte sécurisé :
+// HTTPS, ou localhost. En HTTP sur le réseau local, on s'en passe : l'application marche pareil.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* pas de service worker : rien ne change pour l'utilisateur */
+    });
+  });
+}

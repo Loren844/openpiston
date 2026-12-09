@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Mise } from './components/layout';
 import { Squelette } from './components/ui/skeleton';
 import { useSession } from './lib/api';
-import { PageConnexion } from './pages/Connexion';
+import { PageConnexion, PageInjoignable } from './pages/Connexion';
 import { PageVueEnsemble } from './pages/VueEnsemble';
 import { PageOffres } from './pages/Offres';
 import { PageOffre } from './pages/Offre';
@@ -41,6 +41,10 @@ export function Application() {
     return () => window.removeEventListener('openpiston:deconnecte', f);
   }, [qc]);
 
+  // Hors connexion, la requête reste en pause ; serveur injoignable, elle échoue : dans les deux cas, on le dit
+  // au lieu d'afficher une page vide ou de redemander le mot de passe.
+  if (session.fetchStatus === 'paused' && !session.data) return <PageInjoignable horsLigne relancer={() => session.refetch()} />;
+  if (session.isError && !session.data) return <PageInjoignable relancer={() => session.refetch()} />;
   if (session.isPending) return null;
   if (!session.data?.connecte) return <PageConnexion />;
 
