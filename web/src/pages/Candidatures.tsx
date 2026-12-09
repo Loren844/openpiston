@@ -1,9 +1,10 @@
-import { AlertCircle, BellRing, ChevronRight, FileCheck2 } from 'lucide-react';
+import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, List } from 'lucide-react';
 import { useId } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CHECKLIST, STATUTS, type Offre, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
+import { TableauKanban } from '@/components/kanban';
 import { EntetePage } from '@/components/layout';
 import { BadgeRelance } from '@/components/suivi';
 import { Bouton } from '@/components/ui/button';
@@ -149,8 +150,51 @@ function LigneRelance({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) 
   );
 }
 
+const CLE_VUE = 'openpiston-vue-candidatures';
+
+/** Liste ou tableau : dans l'adresse (`?vue=tableau`), sinon le dernier choix. */
+function useVue(): ['liste' | 'tableau', (v: 'liste' | 'tableau') => void] {
+  const [params, setParams] = useSearchParams();
+  const brut = params.get('vue') ?? localStorage.getItem(CLE_VUE);
+  const vue = brut === 'tableau' ? 'tableau' : 'liste';
+  return [
+    vue,
+    (v) => {
+      localStorage.setItem(CLE_VUE, v);
+      setParams((p) => {
+        const n = new URLSearchParams(p);
+        n.set('vue', v);
+        return n;
+      }, { replace: true });
+    },
+  ];
+}
+
+function ChoixVue({ vue, choisir }: { vue: 'liste' | 'tableau'; choisir: (v: 'liste' | 'tableau') => void }) {
+  const options = [
+    { v: 'liste' as const, libelle: 'Liste', icone: List },
+    { v: 'tableau' as const, libelle: 'Tableau', icone: Columns3 },
+  ];
+  return (
+    <div role="group" aria-label="Affichage" className="inline-flex rounded-md border border-border bg-surface p-0.5 shadow-xs">
+      {options.map(({ v, libelle, icone: Icone }) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={vue === v}
+          onClick={() => choisir(v)}
+          className={cn('inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[13px] text-muted hover:text-foreground', vue === v && 'bg-surface-2 font-medium text-foreground')}
+        >
+          <Icone aria-hidden className="size-4" /> {libelle}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PageCandidatures() {
   const { data, isPending, error } = useDonnees();
+  const [vue, choisirVue] = useVue();
   if (isPending) return <Squelette className="h-96" />;
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les données">{error.message}</EtatVide>;
   const noms = (id?: string) => data.documents.find((d) => d.id === id)?.nom;
@@ -175,22 +219,37 @@ export function PageCandidatures() {
 
   return (
     <>
-      <EntetePage titre="Candidatures" description="De la préparation à la réponse. Le statut se change ici ou sur la page de l’offre ; rien n’est envoyé aux recruteurs." />
-      <div className="space-y-8">
-        <CarteRelances offres={actives} lectureSeule={lectureSeule} />
-        <Groupe titre="À préparer" description="Retenues ou à postuler, et nouvelles offres qui ont déjà un CV ou une lettre." offres={aPreparer}>
-          {ligne}
-        </Groupe>
-        <Groupe titre="Envoyées, en attente de réponse" description="Les plus anciennes d’abord : ce sont les premières à relancer." offres={[...enAttente].sort(parDateEnvoi)}>
-          {ligne}
-        </Groupe>
-        <Groupe titre="Entretiens" description="Pensez à noter les questions et impressions dans les notes de l’offre." offres={entretiens}>
-          {ligne}
-        </Groupe>
-        <Groupe titre="Réponses" description="Offres et refus." offres={terminees}>
-          {ligne}
-        </Groupe>
-      </div>
+      <EntetePage
+        titre="Candidatures"
+        description={
+          vue === 'tableau'
+            ? 'Glissez une carte, ou utilisez ses flèches, pour changer son statut. « Candidature faite » passe par la vérification avant envoi. Rien n’est envoyé aux recruteurs.'
+            : 'De la préparation à la réponse. Le statut se change ici ou sur la page de l’offre ; rien n’est envoyé aux recruteurs.'
+        }
+        actions={<ChoixVue vue={vue} choisir={choisirVue} />}
+      />
+      {vue === 'tableau' ? (
+        <div className="space-y-6">
+          <CarteRelances offres={actives} lectureSeule={lectureSeule} />
+          <TableauKanban offres={actives} lectureSeule={lectureSeule} />
+        </div>
+      ) : (
+        <div className="space-y-8">
+          <CarteRelances offres={actives} lectureSeule={lectureSeule} />
+          <Groupe titre="À préparer" description="Retenues ou à postuler, et nouvelles offres qui ont déjà un CV ou une lettre." offres={aPreparer}>
+            {ligne}
+          </Groupe>
+          <Groupe titre="Envoyées, en attente de réponse" description="Les plus anciennes d’abord : ce sont les premières à relancer." offres={[...enAttente].sort(parDateEnvoi)}>
+            {ligne}
+          </Groupe>
+          <Groupe titre="Entretiens" description="Pensez à noter les questions et impressions dans les notes de l’offre." offres={entretiens}>
+            {ligne}
+          </Groupe>
+          <Groupe titre="Réponses" description="Offres et refus." offres={terminees}>
+            {ligne}
+          </Groupe>
+        </div>
+      )}
     </>
   );
 }

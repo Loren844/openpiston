@@ -256,31 +256,42 @@ function appliquerLocalement(o: Offre, p: PatchSuivi): Offre {
 }
 
 /** Modifie le suivi d'une offre (statut, dates, notes, checklist, rattachement). N'écrit que dans /data/suivi.json. */
-export function useModifierSuivi(id: string) {
+/** Modifie le suivi de n'importe quelle offre (`{ id, patch }`), avec mise à jour optimiste. */
+export function useModifierSuiviOffre() {
   const qc = useQueryClient();
-  const remplacer = (offre: Offre | ((o: Offre) => Offre)) =>
+  const remplacer = (id: string, offre: Offre | ((o: Offre) => Offre)) =>
     qc.setQueryData<JeuDeDonnees>(['donnees'], (jeu) =>
       jeu ? { ...jeu, offres: jeu.offres.map((o) => (o.id === id ? (typeof offre === 'function' ? offre(o) : offre) : o)) } : jeu,
     );
   return useMutation({
-    mutationFn: (patch: PatchSuivi) =>
+    mutationFn: ({ id, patch }: { id: string; patch: PatchSuivi }) =>
       requete<{ offre: Offre; versionSuivi: number }>(`/api/suivi/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
-    onMutate: async (patch) => {
+    onMutate: async ({ id, patch }) => {
       await qc.cancelQueries({ queryKey: ['donnees'] });
       const avant = qc.getQueryData<JeuDeDonnees>(['donnees'])?.offres.find((o) => o.id === id);
-      remplacer((o) => appliquerLocalement(o, patch));
+      remplacer(id, (o) => appliquerLocalement(o, patch));
       return { avant };
     },
-    onError: (_e, _p, contexte) => {
-      if (contexte?.avant) remplacer(contexte.avant);
+    onError: (_e, { id }, contexte) => {
+      if (contexte?.avant) remplacer(id, contexte.avant);
     },
-    onSuccess: ({ offre }) => remplacer(offre),
+    onSuccess: ({ offre }, { id }) => remplacer(id, offre),
     // Documents non rattachés, compteurs, relances : on relit l'ensemble une fois les écritures terminées.
     onSettled: () => {
       if (qc.isMutating() <= 1) qc.invalidateQueries({ queryKey: ['donnees'] });
       qc.invalidateQueries({ queryKey: ['meta'] });
     },
   });
+}
+
+/** Modifie le suivi d'une offre : `mutate(patch)`. */
+export function useModifierSuivi(id: string) {
+  const m = useModifierSuiviOffre();
+  return {
+    ...m,
+    mutate: (patch: PatchSuivi, options?: Parameters<typeof m.mutate>[1]) => m.mutate({ id, patch }, options),
+    mutateAsync: (patch: PatchSuivi, options?: Parameters<typeof m.mutateAsync>[1]) => m.mutateAsync({ id, patch }, options),
+  };
 }
 
 export const URL_EXPORT_SUIVI = '/api/suivi/export';
