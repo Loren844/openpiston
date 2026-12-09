@@ -47,6 +47,13 @@ describe('recherche globale', () => {
     expect(r[1].extrait).toMatch(/^Notes : .*Thalès au salon/);
   });
 
+  it('ne répète pas en extrait ce que le sous-titre montre déjà', () => {
+    const c = { ...contact('c-2', 'Lou Roy'), role: 'Responsable logiciel' } as Contact;
+    const r = rechercher('logiciel', { offres: [], contacts: [c], documents: [] });
+    expect(r).toHaveLength(1);
+    expect(r[0].extrait).toBeNull();
+  });
+
   it('exige tous les mots, éventuellement dans des champs différents', () => {
     expect(rechercher('safran rtos', sources).map((x) => x.cle)).toEqual(['o:o3']);
     expect(rechercher('safran valeo', sources)).toEqual([]);

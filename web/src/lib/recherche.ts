@@ -39,6 +39,8 @@ interface Champ {
   texte: string | null | undefined;
   /** Champ « titre » : un mot trouvé ici compte plus. */
   titre?: boolean;
+  /** Déjà affiché dans le sous-titre : pas d'extrait pour lui. */
+  visible?: boolean;
 }
 
 interface Element {
@@ -73,7 +75,7 @@ function elementsOffre(o: Offre): Element {
     champs: [
       { nom: 'Poste', texte: o.poste, titre: true },
       { nom: 'Entreprise', texte: o.entreprise, titre: true },
-      { nom: 'Lieu', texte: o.lieu },
+      { nom: 'Lieu', texte: o.lieu, visible: true },
       { nom: 'Contrat', texte: o.contrat },
       { nom: 'Remarques', texte: o.remarques },
       { nom: 'Notes', texte: o.suivi.notes },
@@ -95,7 +97,7 @@ function elementsContact(c: Contact): Element {
     champs: [
       { nom: 'Nom', texte: c.nom, titre: true },
       { nom: 'Entreprise', texte: c.entreprise, titre: true },
-      { nom: 'Fonction', texte: c.role },
+      { nom: 'Fonction', texte: c.role, visible: true },
       { nom: 'E-mail', texte: c.email },
       { nom: 'Origine', texte: c.origine },
       { nom: 'Notes', texte: c.notes },
@@ -152,7 +154,7 @@ export function rechercher(
       score += dansTitre ? 3 : 1;
       if (champs.some((c) => c.titre && c.n.split(' ').some((x) => x.startsWith(m)))) score += 1;
       if (!dansTitre && !extrait) {
-        const c = champs.find((x) => x.n.includes(m));
+        const c = champs.find((x) => x.n.includes(m) && !x.visible);
         if (c) extrait = `${c.nom} : ${extraire(c.texte!, m)}`;
       }
     }
