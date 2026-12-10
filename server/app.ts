@@ -458,6 +458,8 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       root: config.webDir,
       index: false,
       wildcard: false,
+      // Fichiers .gz préparés à la construction (frontières et villes de la carte).
+      preCompressed: true,
       setHeaders(reponse, chemin) {
         reponse.header('Cache-Control', chemin.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
       },

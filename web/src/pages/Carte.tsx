@@ -7,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { LieuCarte, Ville } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
-import { CERCLES, Planisphere } from '@/components/planisphere';
+import { Planisphere } from '@/components/planisphere';
 import { PastilleStatut } from '@/components/statut';
 import { Bouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
@@ -170,7 +170,7 @@ export default function PageCarte() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-medium">{depart.nom}</p>
-                    <p className="text-[12px] text-muted">Cercles à {CERCLES.map((k) => `${k}`).join(', ')} km</p>
+                    <p className="text-[12px] text-muted">Cercles de distance adaptés au zoom (5 à 2000 km)</p>
                   </div>
                   <Bouton taille="iconePetit" variante="fantome" aria-label="Retirer le point de départ" onClick={() => m.mutate({ action: 'depart', depart: null })}>
                     <X aria-hidden />
