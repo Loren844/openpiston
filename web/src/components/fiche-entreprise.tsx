@@ -1,7 +1,7 @@
 // Fiche d'une entreprise (v6) : catégorie, tags, alias, site, notes, et ce qui s'y rattache (offres, contacts).
 // Gardée dans /data/fiches-entreprises.json ; le dépôt n'est jamais modifié.
-import { Building2, ExternalLink, Loader2, Pencil, Star, Trash2, UserRound } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { Building2, ExternalLink, Loader2, Pencil, Plus, Star, Trash2, UserRound, X } from 'lucide-react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cleEntreprise } from '@shared/entreprises';
 import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, type CategorieEntreprise, type ChampsFicheEntreprise } from '@shared/types';
@@ -11,7 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
 import { ContenuDialogue, DeclencheurDialogue, Dialogue } from '@/components/ui/dialog';
 import { Champ, Liste, ZoneTexte } from '@/components/ui/input';
-import { useActionFiche } from '@/lib/api';
+import { useActionFiche, useFichesEntreprises } from '@/lib/api';
+import { normaliserRecherche } from '@/lib/recherche';
 import type { GroupeEntreprise } from '@/lib/entreprises';
 import { dateFr } from '@/lib/format';
 
@@ -36,11 +37,106 @@ function Etiquette({ htmlFor, children }: { htmlFor: string; children: ReactNode
   );
 }
 
+/** Valeur de l'option « Nouveau tag » : un tag est rogné, il ne commence jamais par une espace. */
+const NOUVEAU = ' nouveau';
+
+/**
+ * Choix des tags : une liste déroulante des tags déjà utilisés, et un nouveau tag seulement sur demande.
+ * Un nouveau tag qui ne diffère d'un existant que par la casse ou les accents reprend l'existant.
+ */
+function SelecteurTags({ id, valeur, onChange }: { id: string; valeur: string[]; onChange: (t: string[]) => void }) {
+  const fiches = useFichesEntreprises();
+  const [nouveau, setNouveau] = useState<string | null>(null);
+  const existants = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const f of fiches.data?.fiches ?? []) for (const t of f.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).map(([t]) => t);
+  }, [fiches.data]);
+  const pris = new Set(valeur.map(normaliserRecherche));
+  const proposes = existants.filter((t) => !pris.has(normaliserRecherche(t)));
+  const ajouter = (brut: string) => {
+    const t = brut.trim().slice(0, 40);
+    if (!t) return;
+    const deja = existants.find((e) => normaliserRecherche(e) === normaliserRecherche(t)) ?? t;
+    if (!pris.has(normaliserRecherche(deja)) && valeur.length < 20) onChange([...valeur, deja]);
+  };
+  const valider = () => {
+    if (nouveau !== null) ajouter(nouveau);
+    setNouveau(null);
+  };
+
+  return (
+    <div className="space-y-2">
+      {valeur.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Tags choisis">
+          {valeur.map((t) => (
+            <li key={t}>
+              <Badge ton="neutre" className="gap-1 pr-1">
+                #{t}
+                <button type="button" aria-label={`Retirer le tag ${t}`} className="rounded-sm p-0.5 hover:bg-surface-2" onClick={() => onChange(valeur.filter((x) => x !== t))}>
+                  <X aria-hidden className="size-3" />
+                </button>
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      {nouveau === null ? (
+        <Liste
+          id={id}
+          value=""
+          disabled={valeur.length >= 20}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === NOUVEAU) setNouveau('');
+            else ajouter(v);
+          }}
+        >
+          <option value="">{valeur.length >= 20 ? '20 tags au plus' : 'Ajouter un tag…'}</option>
+          {proposes.map((t) => (
+            <option key={t} value={t}>
+              #{t}
+            </option>
+          ))}
+          <option value={NOUVEAU}>+ Nouveau tag…</option>
+        </Liste>
+      ) : (
+        <div className="flex gap-2">
+          <Champ
+            id={id}
+            autoFocus
+            maxLength={40}
+            value={nouveau}
+            placeholder="Nom du nouveau tag"
+            onChange={(e) => setNouveau(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                valider();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setNouveau(null);
+              }
+            }}
+          />
+          <Bouton taille="petit" onClick={valider} disabled={!nouveau.trim()}>
+            <Plus aria-hidden /> Ajouter
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" onClick={() => setNouveau(null)}>
+            Annuler
+          </Bouton>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DialogueFicheEntreprise({ groupe, declencheur, onEnregistre }: { groupe: GroupeEntreprise | null; declencheur: ReactNode; onEnregistre?: (cle: string) => void }) {
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState('');
   const [categorie, setCategorie] = useState<CategorieEntreprise | ''>('');
-  const [tags, setTags] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const [alias, setAlias] = useState('');
   const [site, setSite] = useState('');
   const [notes, setNotes] = useState('');
@@ -56,7 +152,7 @@ export function DialogueFicheEntreprise({ groupe, declencheur, onEnregistre }: {
     if (o) {
       setNom(fiche?.nom ?? groupe?.nom ?? '');
       setCategorie(fiche?.categorie ?? '');
-      setTags((fiche?.tags ?? []).join(', '));
+      setTags(fiche?.tags ?? []);
       setAlias((fiche?.alias ?? []).join(', '));
       setSite(fiche?.site ?? '');
       setNotes(fiche?.notes ?? '');
@@ -77,7 +173,7 @@ export function DialogueFicheEntreprise({ groupe, declencheur, onEnregistre }: {
           className="grid gap-3 sm:grid-cols-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            const champs: ChampsFicheEntreprise = { nom, categorie: categorie || null, tags: versListe(tags), alias: versListe(alias), site: site.trim() || null, notes };
+            const champs: ChampsFicheEntreprise = { nom, categorie: categorie || null, tags, alias: versListe(alias), site: site.trim() || null, notes };
             try {
               await m.mutateAsync({ action: 'enregistrer', cle, champs });
               setOuvert(false);
@@ -112,8 +208,8 @@ export function DialogueFicheEntreprise({ groupe, declencheur, onEnregistre }: {
             <Champ id={`${id}-site`} maxLength={500} value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://…" />
           </div>
           <div className="sm:col-span-2">
-            <Etiquette htmlFor={`${id}-tags`}>Tags, séparés par des virgules</Etiquette>
-            <Champ id={`${id}-tags`} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="drones, défense, Rust" />
+            <Etiquette htmlFor={`${id}-tags`}>Tags</Etiquette>
+            <SelecteurTags id={`${id}-tags`} valeur={tags} onChange={setTags} />
           </div>
           <div className="sm:col-span-2">
             <Etiquette htmlFor={`${id}-alias`}>Autres noms dans les offres (alias), séparés par des virgules</Etiquette>
