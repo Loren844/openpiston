@@ -154,7 +154,7 @@ export default function PageCarte() {
             </label>
           </div>
           <p className="text-[11.5px] text-subtle">
-            Frontières : Natural Earth (domaine public). Villes : GeoNames, licence CC BY 4.0. Projection Equal Earth. Molette ou boutons pour zoomer, glisser pour se déplacer.
+            Fond de carte : Natural Earth (domaine public). Villes : GeoNames, licence CC BY 4.0. Projection Equal Earth. Molette ou boutons pour zoomer, glisser pour se déplacer.
           </p>
         </div>
 

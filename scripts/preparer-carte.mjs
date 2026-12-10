@@ -2,13 +2,14 @@
 // - web/public/carte/pays.json : frontières des pays, Natural Earth 1:50m (domaine public), via world-atlas ;
 // - web/public/carte/villes.tsv : noms de villes affichés sur la carte (plus de 10 000 habitants, plus de 2000 en
 //   France), triées par population décroissante : nom, latitude, longitude, population ;
+// - web/public/carte/{lacs,fleuves,regions,urbain,routes,pays10}.json : couches détaillées, voir carte/natural-earth ;
 // - dist/geo/villes.tsv.gz : villes de GeoNames (CC BY 4.0) de plus de 1000 habitants, via all-the-cities.
 //   Une ligne par ville : nom, pays (ISO 3166-1), département (France : 2 caractères, sinon vide),
 //   population, latitude, longitude.
 import { createRequire } from 'node:module';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 const racine = join(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -29,6 +30,15 @@ const etiquettes = villes
 writeFileSync(join(carte, 'villes.tsv'), etiquettes + '\n');
 writeFileSync(join(carte, 'villes.tsv.gz'), gzipSync(etiquettes + '\n', { level: 9 }));
 writeFileSync(join(carte, 'pays.json.gz'), gzipSync(readFileSync(join(carte, 'pays.json')), { level: 9 }));
+
+// Couches détaillées (Natural Earth 1:10m), versionnées déjà compressées dans carte/natural-earth : copiées telles
+// quelles et décompressées à côté.
+const details = join(racine, 'carte', 'natural-earth');
+for (const f of readdirSync(details).filter((f) => f.endsWith('.json.gz'))) {
+  const gz = readFileSync(join(details, f));
+  writeFileSync(join(carte, f), gz);
+  writeFileSync(join(carte, f.slice(0, -3)), gunzipSync(gz));
+}
 const lignes = [];
 for (const v of villes) {
   const [lon, lat] = v.loc.coordinates;

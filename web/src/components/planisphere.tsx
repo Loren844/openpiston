@@ -1,7 +1,8 @@
 // Planisphère en SVG (v6) : frontières Natural Earth servies par OpenPiston, projection Equal Earth.
 // Ni tuiles ni rues : les pays, les noms des villes pour se repérer, le point de départ, des cercles de distance
-// et les offres. Les villes affichées dépendent du zoom : les plus peuplées d'abord, sans chevauchement.
-import { geoCircle, geoEqualEarth, geoGraticule10, geoPath, type GeoPermissibleObjects } from 'd3-geo';
+// et les offres. En zoomant s'ajoutent des couches Natural Earth 1:10m (côtes fines, lacs, fleuves, régions,
+// zones urbaines, routes principales), chargées à la demande. Les villes affichées dépendent du zoom : les plus peuplées d'abord, sans chevauchement.
+import { geoCircle, geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { feature } from 'topojson-client';
@@ -9,6 +10,7 @@ import type { Topology } from 'topojson-specification';
 import type { PointDepart } from '@shared/types';
 import { Bouton } from '@/components/ui/button';
 import type { PointCarte } from '@/lib/carte';
+import { COULEURS, construire, dessinerCouche, type Entite, type Objet } from '@/lib/fond-carte';
 import { REMPLISSAGE_STATUT } from '@/lib/statuts';
 import { cn } from '@/lib/utils';
 
@@ -32,6 +34,8 @@ const projection = geoEqualEarth().fitExtent(
   { type: 'Sphere' },
 );
 const chemin = geoPath(projection);
+const SPHERE = new Path2D(chemin({ type: 'Sphere' }) ?? '');
+const GRATICULE = new Path2D(chemin(geoGraticule10()) ?? '');
 
 type Vue = { k: number; x: number; y: number };
 const VUE_MONDE: Vue = { k: 1, x: 0, y: 0 };
@@ -59,6 +63,36 @@ function populationMin(kmEcran: number): number {
   if (kmEcran > 0.8) return 30_000;
   if (kmEcran > 0.3) return 8_000;
   return 0;
+}
+
+/** Couches détaillées (Natural Earth 1:10m), projetées une fois ; `z` : zoom minimal conseillé. */
+type Details = Record<'pays' | 'lacs' | 'fleuves' | 'regions' | 'urbain' | 'routes', Objet[]>;
+/** Zoom à partir duquel les couches détaillées sont chargées et affichées. */
+const K_DETAILS = 4;
+
+const entites = (t: Topology, nom: string) => (feature(t, t.objects[nom]!) as unknown as { features: Entite[] }).features;
+const topo = (nom: string) =>
+  fetch(`/carte/${nom}.json`).then((r) => {
+    if (!r.ok) throw new Error(`${nom} indisponible (${r.status})`);
+    return r.json() as Promise<Topology>;
+  });
+
+let detailsEnCache: Promise<Details> | null = null;
+function chargerDetails(): Promise<Details> {
+  detailsEnCache ??= Promise.all(['pays10', 'lacs', 'fleuves', 'regions', 'urbain', 'routes'].map(topo))
+    .then(([pays, lacs, fleuves, regions, urbain, routes]) => ({
+      pays: construire(entites(pays!, 'countries'), projection),
+      lacs: construire(entites(lacs!, 'lacs'), projection),
+      fleuves: construire(entites(fleuves!, 'fleuves'), projection),
+      regions: construire(entites(regions!, 'regions'), projection),
+      urbain: construire(entites(urbain!, 'urbain'), projection),
+      routes: construire(entites(routes!, 'routes'), projection),
+    }))
+    .catch((e) => {
+      detailsEnCache = null;
+      throw e;
+    });
+  return detailsEnCache;
 }
 
 type Villes = { noms: string[]; x: Float32Array; y: Float32Array; population: Uint32Array };
@@ -99,14 +133,11 @@ function vueSur(lat: number, lon: number, k: number): Vue {
   return { k, x: L / 2 - px * k, y: H / 2 - py * k };
 }
 
-let paysEnCache: Promise<GeoPermissibleObjects> | null = null;
-function chargerPays(): Promise<GeoPermissibleObjects> {
-  paysEnCache ??= fetch('/carte/pays.json')
-    .then((r) => {
-      if (!r.ok) throw new Error(`frontières indisponibles (${r.status})`);
-      return r.json() as Promise<Topology>;
-    })
-    .then((t) => feature(t, t.objects.countries) as unknown as GeoPermissibleObjects)
+let paysEnCache: Promise<Objet[]> | null = null;
+/** Pays au 1:50m, pour la vue du monde. */
+function chargerPays(): Promise<Objet[]> {
+  paysEnCache ??= topo('pays')
+    .then((t) => construire(entites(t, 'countries'), projection))
     .catch((e) => {
       paysEnCache = null;
       throw e;
@@ -136,11 +167,32 @@ export function Planisphere({
   /** Demande de recentrage sur un point (choix dans une liste) ; `n` change à chaque demande. */
   recentrage?: { cle: string; n: number };
 }) {
-  const [pays, setPays] = useState<GeoPermissibleObjects | null>(null);
+  const [pays, setPays] = useState<Objet[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const vueDepart = (d: PointDepart) => vueSur(d.lat, d.lon, zoomPour(d.lat, d.lon, LARGEUR_DEPART_KM));
   const [vue, setVue] = useState<Vue>(() => (depart ? vueDepart(depart) : VUE_MONDE));
   const [villes, setVilles] = useState<Villes | null>(null);
+  const [details, setDetails] = useState<Details | null>(null);
+  const toile = useRef<HTMLCanvasElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
+  const [taille, setTaille] = useState({ l: 0, h: 0 });
+  const [sombre, setSombre] = useState(() => document.documentElement.classList.contains('dark'));
+
+  useEffect(() => {
+    const el = cadre.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const r = svg.current?.getBoundingClientRect();
+      if (r) setTaille({ l: r.width, h: r.height });
+    });
+    ro.observe(el);
+    const mo = new MutationObserver(() => setSombre(document.documentElement.classList.contains('dark')));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<{ x: number; y: number; vue: Vue; bouge: boolean } | null>(null);
 
@@ -163,9 +215,12 @@ export function Planisphere({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentrage?.n]);
 
-  const fond = useMemo(() => (pays ? chemin(pays) : null), [pays]);
-  const graticule = useMemo(() => chemin(geoGraticule10()), []);
-  const sphere = useMemo(() => chemin({ type: 'Sphere' }), []);
+  // Couches détaillées : chargées au premier zoom suffisant ; sans elles, la carte reste celle au 1:50m.
+  const veutDetails = vue.k >= K_DETAILS;
+  useEffect(() => {
+    if (veutDetails && !details) chargerDetails().then(setDetails, () => undefined);
+  }, [veutDetails, details]);
+  const avecDetails = veutDetails && details !== null;
   const cercles = useMemo(
     () => (depart ? CERCLES.map((km) => ({ km, d: chemin(geoCircle().center([depart.lon, depart.lat]).radius((km / 6371) * (180 / Math.PI)).precision(1)()) })) : []),
     [depart],
@@ -239,6 +294,7 @@ export function Planisphere({
   const zoomer = (facteur: number, cx = L / 2, cy = H / 2) =>
     setVue((v) => {
       const k = Math.min(K_MAX, Math.max(1, v.k * facteur));
+      if (k === 1) return VUE_MONDE;
       const f = k / v.k;
       return { k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f };
     });
@@ -255,15 +311,64 @@ export function Planisphere({
     return () => el.removeEventListener('wheel', roue);
   }, []);
 
+  // Fond dessiné sur le canvas à chaque changement de vue, de taille, de thème ou de données.
+  useEffect(() => {
+    const c = toile.current;
+    if (!c || !taille.l) return;
+    const id = requestAnimationFrame(() => {
+      const dpr = window.devicePixelRatio || 1;
+      const lp = Math.round(taille.l * dpr), hp = Math.round(taille.h * dpr);
+      if (c.width !== lp || c.height !== hp) {
+        c.width = lp;
+        c.height = hp;
+      }
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      const coul = COULEURS[sombre ? 'sombre' : 'clair'];
+      const s = taille.l / L; // pixels CSS par unité du viewBox
+      const echelle = s * vue.k;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, lp, hp);
+      ctx.setTransform(dpr * echelle, 0, 0, dpr * echelle, dpr * s * vue.x, dpr * s * vue.y);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      const fenetre = { x0: -vue.x / vue.k, y0: -vue.y / vue.k, x1: (L - vue.x) / vue.k, y1: (H - vue.y) / vue.k };
+      ctx.fillStyle = coul.mer;
+      ctx.fill(SPHERE);
+      if (vue.k < K_DETAILS) {
+        ctx.strokeStyle = coul.graticule;
+        ctx.lineWidth = 0.6 / echelle;
+        ctx.stroke(GRATICULE);
+      }
+      const terre = avecDetails ? details!.pays : pays;
+      if (terre) dessinerCouche(ctx, terre, fenetre, echelle, { remplissage: coul.terre });
+      if (avecDetails) {
+        const d = details!;
+        // Niveau de zoom « Natural Earth » (≈ zoom web) correspondant, avec un peu d'avance.
+        const niveau = 1.9 + Math.log2(vue.k) + 0.8;
+        const visible = (o: Objet) => o.z <= niveau;
+        dessinerCouche(ctx, d.urbain, fenetre, echelle, { remplissage: coul.urbain }, visible);
+        dessinerCouche(ctx, d.regions, fenetre, echelle, { trait: coul.regions, epaisseur: 0.7, tirets: [3, 2] }, visible);
+        dessinerCouche(ctx, d.routes, fenetre, echelle, { trait: coul.routes, epaisseur: 0.8 }, (o) => !o.a && o.z <= niveau - 0.5);
+        dessinerCouche(ctx, d.routes, fenetre, echelle, { trait: coul.autoroutes, epaisseur: 1.4 }, (o) => o.a === 1 && o.z <= niveau);
+        dessinerCouche(ctx, d.fleuves, fenetre, echelle, { trait: coul.eau, epaisseur: 1 }, visible);
+        dessinerCouche(ctx, d.lacs, fenetre, echelle, { remplissage: coul.mer, trait: coul.eau, epaisseur: 0.6 }, visible);
+      }
+      if (terre) dessinerCouche(ctx, terre, fenetre, echelle, { trait: coul.frontieres, epaisseur: avecDetails ? 0.9 : 0.6 });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [vue, taille, sombre, pays, details, avecDetails]);
+
   const pointChoisi = points.find((p) => p.cle === choisi);
   const posBulle = pointChoisi ? ecran(pointChoisi.position.lat, pointChoisi.position.lon) : null;
 
   return (
-    <div className="relative rounded-xl border border-border bg-[#e9f0f8] dark:bg-[#0d1520]">
+    <div ref={cadre} className="relative rounded-xl border border-border bg-[#e9f0f8] dark:bg-[#0d1520]">
+      <canvas ref={toile} aria-hidden className="pointer-events-none absolute inset-0 size-full rounded-xl" />
       <svg
         ref={svg}
         viewBox={`0 0 ${L} ${H}`}
-        className={cn('block h-auto w-full touch-none overflow-hidden rounded-xl select-none', modeClic ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
+        className={cn('relative block h-auto w-full touch-none overflow-hidden rounded-xl select-none', modeClic ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
         role="img"
         aria-label="Carte du monde : point de départ et offres placées au centre de leur ville"
         onPointerDown={(e) => {
@@ -293,9 +398,6 @@ export function Planisphere({
         }}
       >
         <g transform={`translate(${vue.x} ${vue.y}) scale(${vue.k})`}>
-          <path d={sphere ?? ''} className="fill-[#dde8f4] dark:fill-[#101c2b]" />
-          <path d={graticule ?? ''} fill="none" vectorEffect="non-scaling-stroke" className="stroke-[#c9d7e6] dark:stroke-[#1a2a3d]" strokeWidth={0.6} />
-          {fond && <path d={fond} vectorEffect="non-scaling-stroke" className="fill-[#fbfaf7] stroke-[#b9c4d0] dark:fill-[#222b37] dark:stroke-[#4a5a70]" strokeWidth={0.6} />}
           {cerclesVisibles.map((c) => (
             <path key={c.km} d={c.d ?? ''} vectorEffect="non-scaling-stroke" className="fill-accent/[0.04] stroke-accent/60" strokeWidth={1.2} strokeDasharray="5 4" />
           ))}
