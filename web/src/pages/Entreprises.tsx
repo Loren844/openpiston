@@ -1,13 +1,12 @@
 // Entreprises (v6) : une fiche par entreprise, catégorie et tags, avec ses offres et ses contacts.
-// Liste à gauche, fiche à droite (`?e=<clé>`) ; filtres par catégorie (`?cat=`) et par tag (`?tag=`).
-import { AlertCircle, ArrowLeft, Building2, Plus, Search, Star } from 'lucide-react';
+// Liste déroulante filtrable en haut, fiche en dessous (`?e=<clé>`) ; filtres par catégorie (`?cat=`) et par tag (`?tag=`).
+import { AlertCircle, Building2, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { CATEGORIES_ENTREPRISE, COURTS_CATEGORIE, LIBELLES_CATEGORIE, type TypeEntreprise } from '@shared/types';
+import { useSearchParams } from 'react-router-dom';
+import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE } from '@shared/types';
 import { DetailEntreprise, DialogueFicheEntreprise } from '@/components/fiche-entreprise';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
-import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
 import { Carte, CorpsCarte } from '@/components/ui/card';
 import { Champ, Liste } from '@/components/ui/input';
@@ -16,7 +15,6 @@ import { useContacts, useDonnees, useFichesEntreprises } from '@/lib/api';
 import { regrouperEntreprises, tagsUtilises, type GroupeEntreprise } from '@/lib/entreprises';
 import { pluriel } from '@/lib/format';
 import { correspond, motsRecherche, normaliserRecherche } from '@/lib/recherche';
-import { cn } from '@/lib/utils';
 
 /** Texte dans lequel on cherche une entreprise. */
 export const texteEntreprise = (g: GroupeEntreprise) =>
@@ -67,6 +65,13 @@ export function PageEntreprises() {
   if (erreur) return <EtatVide icone={AlertCircle} titre="Entreprises indisponibles">{erreur.message}</EtatVide>;
 
   const groupe = groupes.find((g) => g.cle === choisi);
+  /** Passe à l'entreprise précédente ou suivante de la liste filtrée (en boucle). */
+  const voisine = (sens: 1 | -1) => {
+    if (!liste.length) return;
+    const i = groupe ? liste.indexOf(groupe) : -1;
+    const j = i < 0 ? (sens > 0 ? 0 : liste.length - 1) : (i + sens + liste.length) % liste.length;
+    maj('e', liste[j]!.cle);
+  };
   const classees = groupes.filter((g) => g.type !== 'non_classee').length;
   const ajouter = (
     <DialogueFicheEntreprise
@@ -94,99 +99,86 @@ export function PageEntreprises() {
           Les entreprises apparaissent avec les offres. Vous pouvez aussi en ajouter une que vous suivez.
         </EtatVide>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-          <div className={cn('space-y-3', groupe && 'hidden lg:block')}>
-            <div className="relative">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" />
-              <Champ
-                type="search"
-                aria-label="Rechercher une entreprise (nom, alias, tags, notes)"
-                placeholder="Rechercher…"
-                value={q}
-                onChange={(e) => maj('q', e.target.value)}
-                className="pl-8"
-              />
-            </div>
-            <div className="flex gap-2">
-              <Liste aria-label="Catégorie" value={cat} onChange={(e) => maj('cat', e.target.value || null)} className="flex-1">
-                <option value="">Toutes les catégories</option>
-                <option value="cible">Cibles prioritaires</option>
-                {[...CATEGORIES_ENTREPRISE, 'non_classee' as const].map((c) => (
-                  <option key={c} value={c}>
-                    {LIBELLES_CATEGORIE[c]} ({groupes.filter((g) => g.type === c).length})
-                  </option>
-                ))}
-              </Liste>
-              {tags.length > 0 && (
-                <Liste aria-label="Tag" value={tag} onChange={(e) => maj('tag', e.target.value || null)} className="flex-1">
-                  <option value="">Tous les tags</option>
+        <div className="space-y-4">
+          <Carte>
+            <CorpsCarte className="space-y-3 pt-4">
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="relative">
+                  <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" />
+                  <Champ
+                    type="search"
+                    aria-label="Filtrer les entreprises (nom, alias, tags, notes)"
+                    placeholder="Filtrer…"
+                    value={q}
+                    onChange={(e) => maj('q', e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+                <Liste aria-label="Catégorie" value={cat} onChange={(e) => maj('cat', e.target.value || null)}>
+                  <option value="">Toutes les catégories</option>
+                  <option value="cible">Cibles prioritaires</option>
+                  {[...CATEGORIES_ENTREPRISE, 'non_classee' as const].map((c) => (
+                    <option key={c} value={c}>
+                      {LIBELLES_CATEGORIE[c]} ({groupes.filter((g) => g.type === c).length})
+                    </option>
+                  ))}
+                </Liste>
+                <Liste aria-label="Tag" value={tag} onChange={(e) => maj('tag', e.target.value || null)} disabled={tags.length === 0}>
+                  <option value="">{tags.length ? 'Tous les tags' : 'Aucun tag'}</option>
                   {tags.map((t) => (
                     <option key={t} value={t}>
                       #{t}
                     </option>
                   ))}
                 </Liste>
-              )}
-            </div>
-            <Carte>
-              {liste.length === 0 ? (
-                <p className="px-4 py-6 text-center text-[13px] text-muted">Aucune entreprise ne correspond.</p>
-              ) : (
-                <ul className="divide-y divide-border">
+              </div>
+              <div className="flex items-center gap-2">
+                <Building2 aria-hidden className="size-4 shrink-0 text-subtle" />
+                <Liste aria-label="Entreprise" value={groupe ? groupe.cle : ''} onChange={(e) => maj('e', e.target.value || null)} className="min-w-0 flex-1">
+                  <option value="">
+                    {liste.length === 0 ? 'Aucune entreprise ne correspond' : `Choisir une entreprise (${liste.length}${liste.length < groupes.length ? ` sur ${groupes.length}` : ''})`}
+                  </option>
+                  {groupe && !liste.includes(groupe) && <option value={groupe.cle}>{libelleOption(groupe)}</option>}
                   {liste.map((g) => (
-                    <li key={g.cle}>
-                      <Link
-                        to={`/entreprises?${new URLSearchParams({ ...Object.fromEntries(params), e: g.cle })}`}
-                        aria-current={g.cle === choisi ? 'true' : undefined}
-                        className={cn('flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2', g.cle === choisi && 'bg-accent-soft hover:bg-accent-soft')}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium">
-                            {g.nom}
-                            {g.cible && <Star aria-label="Cible prioritaire" className="size-3.5 shrink-0 fill-current text-accent" />}
-                          </span>
-                          <span className="block truncate text-[12px] text-muted">
-                            {pluriel(g.offres.length, 'offre')}
-                            {g.contacts.length > 0 && ` · ${pluriel(g.contacts.length, 'contact')}`}
-                            {g.tags.length > 0 && ` · ${g.tags.map((t) => `#${t}`).join(' ')}`}
-                          </span>
-                        </span>
-                        <BadgeCategorie type={g.type} />
-                      </Link>
-                    </li>
+                    <option key={g.cle} value={g.cle}>
+                      {libelleOption(g)}
+                    </option>
                   ))}
-                </ul>
-              )}
-            </Carte>
-          </div>
+                </Liste>
+                <Bouton taille="iconePetit" variante="fantome" aria-label="Entreprise précédente" disabled={liste.length === 0} onClick={() => voisine(-1)}>
+                  <ChevronLeft aria-hidden />
+                </Bouton>
+                <Bouton taille="iconePetit" variante="fantome" aria-label="Entreprise suivante" disabled={liste.length === 0} onClick={() => voisine(1)}>
+                  <ChevronRight aria-hidden />
+                </Bouton>
+              </div>
+            </CorpsCarte>
+          </Carte>
 
-          <div className={cn(!groupe && 'hidden lg:block')}>
-            {groupe ? (
-              <Carte>
-                <CorpsCarte className="pt-4">
-                  <Bouton variante="fantome" taille="petit" className="mb-2 -ml-2 lg:hidden" onClick={() => maj('e', null)}>
-                    <ArrowLeft aria-hidden /> Toutes les entreprises
-                  </Bouton>
-                  <DetailEntreprise groupe={groupe} onSupprime={() => maj('e', null)} />
-                </CorpsCarte>
-              </Carte>
-            ) : (
-              <EtatVide icone={Building2} titre={choisi ? 'Entreprise introuvable' : 'Choisissez une entreprise'}>
-                {choisi ? 'Sa fiche a peut-être été supprimée.' : 'Sa fiche s’affiche ici : catégorie, tags, offres, contacts et notes.'}
-              </EtatVide>
-            )}
-          </div>
+          {groupe ? (
+            <Carte>
+              <CorpsCarte className="pt-4">
+                <DetailEntreprise groupe={groupe} onSupprime={() => maj('e', null)} />
+              </CorpsCarte>
+            </Carte>
+          ) : (
+            <EtatVide icone={Building2} titre={choisi ? 'Entreprise introuvable' : 'Choisissez une entreprise'}>
+              {choisi
+                ? 'Sa fiche a peut-être été supprimée.'
+                : 'Dans la liste déroulante ci-dessus, filtrée par texte, catégorie et tag. Sa fiche s’affiche ici : catégorie, tags, offres, contacts et notes.'}
+            </EtatVide>
+          )}
         </div>
       )}
     </>
   );
 }
 
-function BadgeCategorie({ type }: { type: TypeEntreprise }) {
-  if (type === 'non_classee') return <span className="text-[11.5px] text-subtle">non classée</span>;
-  return (
-    <Badge ton="neutre" title={LIBELLES_CATEGORIE[type]}>
-      {COURTS_CATEGORIE[type]}
-    </Badge>
-  );
+/** Une ligne de la liste déroulante : nom, cible, nombre d'offres, catégorie, tags. */
+function libelleOption(g: GroupeEntreprise): string {
+  const morceaux = [pluriel(g.offres.length, 'offre')];
+  if (g.contacts.length) morceaux.push(pluriel(g.contacts.length, 'contact'));
+  if (g.type !== 'non_classee') morceaux.push(LIBELLES_CATEGORIE[g.type]);
+  if (g.tags.length) morceaux.push(g.tags.map((t) => `#${t}`).join(' '));
+  return `${g.cible ? '★ ' : ''}${g.nom} · ${morceaux.join(' · ')}`;
 }
