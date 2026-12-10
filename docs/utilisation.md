@@ -205,7 +205,11 @@ déménagement.
 - Page *Offres* : filtre *À N km au plus* et tri par distance, une fois le point de départ choisi. Une offre non placée
   est exclue de ce filtre, jamais supposée proche.
 
-Tout est local : les frontières ([Natural Earth](https://www.naturalearthdata.com/), domaine public) et les villes de
+En zoomant, le fond se précise : côtes et frontières fines, zones urbaines, limites des régions et départements,
+fleuves, lacs et routes principales (Natural Earth au 1:10m, chargé à la demande). Ce n’est pas un plan : au-delà
+d’une vingtaine de kilomètres de large, les tracés restent simplifiés et les rues n’y sont pas.
+
+Tout est local : le fond de carte ([Natural Earth](https://www.naturalearthdata.com/), domaine public) et les villes de
 plus de 1000 habitants ([GeoNames](https://www.geonames.org/), CC BY 4.0) sont embarquées dans l’image (les noms
 affichés sur la carte : villes de plus de 10 000 habitants, plus de 2000 en France). Aucune requête
 vers un service de cartes ou de géocodage. Le départ et les lieux placés à la main sont dans **`/data/carte.json`**,

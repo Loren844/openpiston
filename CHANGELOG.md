@@ -10,6 +10,9 @@ Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). 
 - **Carte** : noms des villes pour se repérer (les plus peuplées d’abord, sans chevauchement, plus nombreux en
   zoomant), zoom jusqu’à quelques kilomètres, ouverture sur une région d’environ 900 km autour du départ, cercles de
   5 à 2000 km choisis selon le zoom, échelle, nom du point de départ.
+- **Carte** : fond détaillé en zoomant (Natural Earth 1:10m, domaine public, environ 2,8 Mo compressés chargés à la
+  demande) : côtes fines, zones urbaines, limites des régions et départements, fleuves, lacs, routes principales et
+  autoroutes. Le fond est dessiné sur un canvas, seulement ce qui est visible : le déplacement reste fluide.
 - Les fichiers de la carte sont servis compressés (gzip préparé à la construction).
 
 ### Modifié

@@ -39,7 +39,7 @@ un réseau local.
   `/data/carte.json`, mêmes règles (droits `0600`, écriture atomique, lecture seule si un fichier devient illisible,
   champs vérifiés, liens `http(s)://` sans identifiant). Le site d’une entreprise n’est jamais chargé, seulement
   affiché en lien.
-- **Carte sans service extérieur** : les frontières (Natural Earth) sont servies par le conteneur et les villes
+- **Carte sans service extérieur** : le fond de carte (Natural Earth) est servi par le conteneur et les villes
   (GeoNames) sont lues sur place, dans un fichier préparé à la construction de l’image. Aucune tuile, aucun géocodeur
   en ligne : le lieu des offres et votre point de départ ne quittent jamais le serveur.
 - Les PDF importés sont vérifiés (`%PDF-`), limités à 10 Mo, rangés sous un identifiant aléatoire dans `/data/cv/`

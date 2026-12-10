@@ -185,7 +185,7 @@ elles doivent respecter les [principes](#principes) : rien envoyé, rien invent�
 
 [MIT](LICENSE).
 
-Données embarquées pour la carte : frontières [Natural Earth](https://www.naturalearthdata.com/) (domaine public, via
-`world-atlas`) ; villes [GeoNames](https://www.geonames.org/) sous licence
+Données embarquées pour la carte : fond [Natural Earth](https://www.naturalearthdata.com/) (domaine public : pays via
+`world-atlas` ; lacs, fleuves, régions, zones urbaines et routes au 1:10m dans [`carte/natural-earth`](carte/natural-earth)) ; villes [GeoNames](https://www.geonames.org/) sous licence
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (via `all-the-cities`), réduites aux champs utiles (nom,
 pays, département, population, coordonnées).
