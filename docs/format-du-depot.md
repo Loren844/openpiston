@@ -77,6 +77,9 @@ Deux tableaux Markdown. Le premier liste les offres retenues par la veille, le s
 - Les colonnes sont reconnues **quel que soit leur ordre**, sans tenir compte des accents ni de la casse.
 - Une cellule vide, « non indiqué », « N/A » ou « — » s’affiche « non indiqué ».
 - Une barre `|` dans une cellule s’écrit `\|`.
+- `Lieu` sert à placer l’offre sur la carte, au centre de la ville. Le département ou le pays lève les homonymes :
+  `Valence (26)`, `Munich, Allemagne`. Plusieurs villes (`Paris / Lyon`), un lieu vague (`Télétravail`,
+  `Île-de-France`) ou une ville ambiguë restent « à placer » : on les place à la main dans la page *Carte*.
 - L’ancien format (colonnes `Source` et `URL`, sans `ID`) reste lu : l’offre reçoit alors un identifiant court
   calculé à partir de son URL (ou, sans URL, de l’entreprise, du poste et de la date). Une fiche sans ligne dans le
   journal prend le nom de son fichier comme ID.

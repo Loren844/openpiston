@@ -49,6 +49,11 @@ Deux tableaux Markdown, dans cet ordre. Ne change ni les en-têtes ni l'ordre de
 - **Date digest** et **Publiée le** : `AAAA-MM-JJ`. Une précision va entre parenthèses :
   `2026-11-15 (republiée le 2026-12-07)`. Date de publication inconnue : `non indiqué`.
 - **Poste, Entreprise, Lieu, Contrat** : tels qu'écrits dans l'annonce.
+- **Lieu** : OpenPiston place l'offre sur sa carte à partir de ce champ. Garde la ville de l'annonce et, si
+  l'annonce les donne (adresse, code postal), ajoute le département ou le pays : `Valence (26)`, `Saint-Denis (93)`,
+  `Munich, Allemagne`. Sans eux, une ville qui a des homonymes reste « à placer » et l'utilisateur la choisit à la
+  main. Ne déduis pas un département que l'annonce ne donne pas. Plusieurs villes : sépare-les par ` / `
+  (`Paris / Lyon`). Télétravail complet ou région seule : écris-le tel quel (`Télétravail`, `Île-de-France`).
 - **Sources** : toutes les pages où l'offre est publiée, au format `Site : URL`, séparées par ` ; `, la plus fiable
   en premier (site de l'entreprise, puis job boards). Copie les URL complètes ; OpenPiston retire lui-même les
   paramètres de suivi.
