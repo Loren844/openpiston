@@ -177,7 +177,9 @@ ajoutez un **alias**.
 - **Tags** (« drones », « défense », « Rust »…) choisis dans une liste déroulante des tags déjà utilisés ; *Nouveau
   tag…* en crée un. Un tag qui ne diffère d’un existant que par la casse ou les accents reprend l’existant : la liste
   ne se remplit pas de doublons. Plus un **site** et des **notes** en Markdown.
-- La liste se filtre par texte, catégorie, cible prioritaire et tag. La page *Offres* a aussi des filtres catégorie et
+- On choisit l’entreprise dans une **liste déroulante** (nom, nombre d’offres, catégorie, tags ; ★ pour une cible
+  prioritaire), filtrée par texte, catégorie, cible prioritaire et tag ; les flèches ‹ › passent à la suivante. Sa
+  fiche s’affiche en dessous, sur toute la largeur. La page *Offres* a aussi des filtres catégorie et
   tag ; le nom de l’entreprise sur la page d’une offre mène à sa fiche.
 
 Les fiches sont dans **`/data/fiches-entreprises.json`**, jamais dans le dépôt, et comprises dans la sauvegarde.

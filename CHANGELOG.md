@@ -14,6 +14,10 @@ Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). 
 
 ### Modifié
 
+- **Entreprises** : une liste déroulante filtrable remplace la longue liste de gauche ; flèches pour passer d’une
+  entreprise à l’autre, fiche sur toute la largeur.
+- **Connexion** : aide *Mot de passe oublié ?* (où se trouve `OPENPISTON_PASSWORD`, comment le changer), aussi dans
+  le guide d’installation.
 - **Entreprises** : les tags se choisissent dans une liste déroulante des tags existants ; un nouveau tag se crée
   sur demande et reprend l’existant s’il n’en diffère que par la casse ou les accents.
 - **Déconnexion** : confirmation dans une fenêtre, puis retour direct à l’écran de connexion (il fallait recharger la
