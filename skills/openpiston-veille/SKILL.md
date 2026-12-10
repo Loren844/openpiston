@@ -95,7 +95,10 @@ Facultative, mais utile pour toute offre retenue : elle garde le texte de l'anno
   pas de ligne `Salaire` si l'annonce ne donne pas de salaire.
 - `Expérience` : la phrase exacte de l'annonce (« 3 à 5 ans », « débutant accepté »). OpenPiston signale lui-même
   ce qui dépasse 2 ans ou reste flou (« confirmé », « expérience significative »).
-- `Type d'entreprise : grand groupe` affiche le badge correspondant.
+- `Type d'entreprise` : la catégorie, si l'annonce ou le site de l'entreprise la donne clairement. Écris l'un de
+  ces mots : `startup`, `PME`, `ETI`, `grand groupe`, `ESN`, `cabinet de conseil`. OpenPiston l'applique à toutes
+  les offres de l'entreprise (la fiche la plus récente l'emporte). Dans le doute, n'écris pas la ligne : la
+  catégorie se choisit aussi dans la page *Entreprises*.
 - `## Adéquation` et `## Angle` sont ton analyse : appuie-la sur `profil.md` et le texte de l'annonce, sans
   exagérer.
 

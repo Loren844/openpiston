@@ -46,11 +46,14 @@ faire : statuts, relances, contacts, agenda, statistiques, vérifications avant 
 | **Suivi** | Statut de chaque offre, date d’envoi, relances, notes, historique horodaté, en liste ou en tableau Kanban (glisser une carte change son statut). Le statut choisi prime sur celui du dépôt. |
 | **Vérification avant envoi** | Le CV et la lettre côte à côte, une checklist, et des contrôles automatiques : reste de modèle (`XXX`, `[Poste]`), lettre qui cite une autre entreprise, plus d’une page, plus de 450 mots, date trop ancienne, coordonnées absentes du CV. |
 | **Éditeur LaTeX** | Modifier un CV ou une lettre, compiler avec pdfLaTeX dans le conteneur, voir les erreurs à la ligne, relire les différences, enregistrer dans un commit local. |
+| **Entreprises** | Une fiche par entreprise : catégorie (startup, PME, ETI, grand groupe, ESN, cabinet), tags, notes, alias, avec ses offres et ses contacts. La catégorie vient de vous ou des fiches du dépôt, jamais devinée. |
+| **Carte** | Planisphère sans rues ni tuiles : votre point de départ, les offres au centre de leur ville, des cercles à 50, 200 et 1000 km, la distance à vol d’oiseau. Un lieu vague ou ambigu reste à placer. Données embarquées, aucun service en ligne. |
+| **Questions d’entretien** | Une banque de questions et de réponses préparées, proposées dans chaque entretien selon l’entreprise et le type, à cocher une fois posées. |
 | **Contacts** | Recruteurs et personnes rencontrées, échanges notés, date pour reprendre contact, liens avec les offres. Rien n’est envoyé : c’est un carnet. |
 | **Entretiens et agenda** | Entretiens (préparation, compte rendu), relances, contacts à reprendre, vue « à faire cette semaine », export `.ics` pour votre calendrier. |
 | **Statistiques** | Entonnoir, taux de réponse, délais, candidatures par semaine, répartition par site, ville, type d’entreprise. Chaque graphique a sa vue tableau. |
 | **Profil** | Vos coordonnées à copier en un clic, vos CV, `profil.md` modifiable, vos cibles prioritaires et la liste des grands groupes. |
-| **Recherche globale** | `Ctrl + K` : offres (annonce et notes comprises), contacts, documents et pages, sans accents ni casse. |
+| **Recherche globale** | `Ctrl + K` : offres (annonce et notes comprises), entreprises, contacts, questions, documents et pages, sans accents ni casse. |
 | **Sauvegarde** | Copie quotidienne du suivi, export `.zip` de toutes vos données, restauration vérifiée. |
 
 Interface en français, thème clair et sombre, utilisable au téléphone et installable sur l’écran d’accueil,
@@ -72,6 +75,15 @@ raccourcis clavier (`g` puis une lettre).
 
 **Candidatures en tableau** : glisser une carte change son statut.
 <img src="docs/assets/captures/kanban.png" alt="Vue tableau des candidatures, une colonne par statut">
+
+**Carte** : point de départ, cercles de distance, offres par statut.
+<img src="docs/assets/captures/carte.png" alt="Carte de l’Europe centrée sur Paris avec les cercles de distance et les offres">
+
+**Entreprises** : catégorie, tags, offres et notes.
+<img src="docs/assets/captures/entreprises.png" alt="Page Entreprises avec la liste et la fiche d’une entreprise">
+
+**Questions d’entretien** : réponses préparées par thème.
+<img src="docs/assets/captures/questions.png" alt="Banque de questions d’entretien classées par thème">
 
 **Contacts** : échanges, prochaine prise de contact, offres liées.
 <img src="docs/assets/captures/contacts.png" alt="Fiche d’un contact avec ses coordonnées, ses échanges et l’offre liée">
@@ -96,7 +108,7 @@ flowchart LR
     V["Vous"] -- commits --> D
     D -- "git pull" --> O["OpenPiston<br/>(Docker, réseau local)"]
     O -- "commit local<br/>(éditeur)" --> D
-    O <--> S[("/data<br/>suivi, agenda, contacts,<br/>offres à la main")]
+    O <--> S[("/data<br/>suivi, agenda, contacts, entreprises,<br/>questions, carte, offres à la main")]
     U["Vous, par VPN"] -- navigateur --> O
 ```
 
@@ -159,7 +171,8 @@ complet (jetons, VPN, mises à jour, exemple pas à pas) est dans [docs/installa
 
 ## Pile technique
 
-Node 22, Fastify, TypeScript · React 19, Vite, Tailwind CSS 4, Radix, TanStack Query, CodeMirror 6, pdf.js, Recharts ·
+Node 22, Fastify, TypeScript · React 19, Vite, Tailwind CSS 4, Radix, TanStack Query, CodeMirror 6, pdf.js, Recharts,
+d3-geo ·
 Vitest · Docker avec TeX Live (pdfLaTeX). Aucune base de données : des fichiers JSON dans `/data`, écrits de façon
 atomique.
 
@@ -171,3 +184,8 @@ elles doivent respecter les [principes](#principes) : rien envoyé, rien invent�
 ## Licence
 
 [MIT](LICENSE).
+
+Données embarquées pour la carte : frontières [Natural Earth](https://www.naturalearthdata.com/) (domaine public, via
+`world-atlas`) ; villes [GeoNames](https://www.geonames.org/) sous licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (via `all-the-cities`), réduites aux champs utiles (nom,
+pays, département, population, coordonnées).

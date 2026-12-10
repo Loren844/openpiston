@@ -112,7 +112,11 @@ Facultative. Elle enrichit l’offre : texte de l’annonce, analyse, liens supp
 - **Champs** : lignes `- Clé : valeur` avant la première section. Tous les liens trouvés dans les champs deviennent
   des sources ; le libellé entre parenthèses nomme le site (`Candidature (site Cortex)` → « Site Cortex »).
 - `Salaire` est repris tel quel. Sinon, OpenPiston cherche une ligne de l’annonce qui affiche un montant.
-- `Type d'entreprise : grand groupe` donne le badge *grand groupe* (sinon, la liste `entreprises.json` décide).
+- `Type d'entreprise` donne la catégorie de l’entreprise si le texte contient l’un de ces mots : *startup* (ou
+  *start-up*, *scale-up*), *PME* (ou *TPE*), *ETI*, *grand groupe* (ou *grande entreprise*, *multinationale*), *ESN*
+  (ou *SSII*), *cabinet* ou *conseil*. Sinon, rien n’est deviné. La fiche la plus récente d’une entreprise vaut pour
+  toutes ses offres ; une catégorie choisie dans la page *Entreprises* l’emporte, et sans fiche ni choix, la liste
+  des grands groupes (`/data/entreprises.json`) décide.
 - **Sections** : `## Texte de l'offre`, `## Adéquation` et `## Angle` ont leur place dans la page de l’offre ; toute
   autre section `## …` est affichée à la suite.
 - Une fiche sans ligne de journal apparaît quand même (provenance « fiche ») : rien n’est perdu.

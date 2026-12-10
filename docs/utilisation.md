@@ -6,10 +6,13 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Page | Raccourci | Ce qu’on y trouve |
 | --- | --- | --- |
 | Vue d’ensemble | `g v` | Nouvelles offres, relances dues, *À faire cette semaine*, problèmes de lecture du dépôt |
-| Offres | `g o` | Toutes les offres, recherche, filtres (statut, type d’entreprise, ville, contrat, site, dates) |
+| Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, ville, distance, contrat, site, dates) |
 | Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
 | Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
+| Questions | `g q` | Banque de questions d’entretien et réponses préparées |
+| Entreprises | `g e` | Une fiche par entreprise : catégorie, tags, notes, offres et contacts |
+| Carte | `g m` | Planisphère : point de départ, offres placées, distances à vol d’oiseau |
 | Contacts | `g r` | Recruteurs et personnes rencontrées, échanges, liens avec les offres |
 | Statistiques | `g s` | Taux, délais, répartition, export du suivi |
 | Profil | `g p` | Coordonnées, CV, `profil.md`, entreprises suivies (cibles prioritaires, grands groupes) |
@@ -143,6 +146,63 @@ entretiens des 30 derniers jours. La vue d’ensemble montre la carte *À faire 
 télécharge un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée
 entière ; relances en journée entière). OpenPiston ne se connecte à aucun calendrier.
 
+## Questions d’entretien (`g q`)
+
+Une banque de questions et de **réponses préparées** (Markdown), classées par thème : présentation, motivation,
+technique, projets et expériences, mises en situation, entreprise et poste, salaire et conditions, *à poser au
+recruteur*, autre. Une question peut viser une entreprise et certains types d’entretien ; sans précision, elle vaut
+pour tous.
+
+- Banque vide : **Ajouter les questions courantes** en crée une dizaine, **sans réponse**. Rien n’est rédigé à votre
+  place : la réponse, c’est vous qui l’écrivez.
+- Filtre *Sans réponse* pour voir ce qui reste à préparer ; recherche dans les questions et les réponses.
+- Sur la page d’une offre, chaque entretien a un bouton **Questions** : celles de l’entreprise d’abord, puis celles du
+  type d’entretien, puis les générales, vos questions *à poser* en dernier. Cliquez une question pour relire votre
+  réponse ; cochez **posée** après l’entretien. *Noter une question pour cette entreprise* ajoute celle qu’on vient
+  de vous poser.
+
+Tout est dans **`/data/questions.json`**, jamais dans le dépôt, et compris dans la sauvegarde.
+
+## Entreprises (`g e`)
+
+Une fiche par entreprise, avec ses offres (statut, date) et ses contacts. Les offres d’une même entreprise sont
+regroupées sans tenir compte de la casse, des accents, de ce qui est entre parenthèses ni de la forme juridique :
+« Cortex Mobilité SAS » et « cortex mobilite » sont la même entreprise. Pour un autre nom (filiale, ancien nom),
+ajoutez un **alias**.
+
+- **Catégorie** : startup, PME, ETI, grand groupe, ESN ou cabinet de conseil. Elle vient, dans cet ordre, de votre
+  choix sur la fiche, du champ `Type d'entreprise` de la fiche d’offre la plus récente du dépôt, puis de la liste des
+  grands groupes (*Profil → Entreprises suivies*). Sinon l’entreprise reste *non classée* : rien n’est deviné. La
+  page indique d’où vient la catégorie.
+- **Tags** libres (« drones », « défense », « Rust »…), **site** et **notes** en Markdown.
+- La liste se filtre par texte, catégorie, cible prioritaire et tag. La page *Offres* a aussi des filtres catégorie et
+  tag ; le nom de l’entreprise sur la page d’une offre mène à sa fiche.
+
+Les fiches sont dans **`/data/fiches-entreprises.json`**, jamais dans le dépôt, et comprises dans la sauvegarde.
+
+## Carte (`g m`)
+
+Un planisphère simple, sans rues ni tuiles, pour voir à quelle distance sont les offres : utile pour un VIE ou un
+déménagement.
+
+- **Point de départ** : cherchez une ville ou cliquez sur la carte. Les cercles marquent 50, 200 et 1000 km.
+- Chaque offre est placée **au centre de sa ville**, jamais à l’adresse exacte. Les points prennent la couleur du
+  statut le plus avancé ; un chiffre indique plusieurs offres. Un clic ouvre une bulle avec la distance et le lien
+  vers chaque offre. La liste *Du plus proche au plus loin* fait de même.
+- **Rien n’est deviné** : un lieu vague (« Télétravail », « Île-de-France »), introuvable, ou ambigu (plusieurs villes
+  de ce nom, comme Saint-Denis ou Brest ; plusieurs lieux, comme « Paris / Lyon ») reste **à placer**. Choisissez parmi
+  les villes proposées, cherchez-en une ou cliquez sur la carte. Un département ou un pays écrit dans le lieu
+  (« Valence (26) », « Munich, Allemagne ») sert à départager. Une ville au moins vingt fois plus peuplée que tous ses
+  homonymes est retenue (Paris plutôt que Paris, Texas).
+- Les distances sont **à vol d’oiseau** (formule de haversine), pas des trajets.
+- Page *Offres* : filtre *À N km au plus* et tri par distance, une fois le point de départ choisi. Une offre non placée
+  est exclue de ce filtre, jamais supposée proche.
+
+Tout est local : les frontières ([Natural Earth](https://www.naturalearthdata.com/), domaine public) et les villes de
+plus de 1000 habitants ([GeoNames](https://www.geonames.org/), CC BY 4.0) sont embarquées dans l’image. Aucune requête
+vers un service de cartes ou de géocodage. Le départ et les lieux placés à la main sont dans **`/data/carte.json`**,
+compris dans la sauvegarde.
+
 ## Contacts et réseau (`g r`)
 
 Un carnet pour les recruteurs, les personnes rencontrées en salon ou par le réseau, les anciens collègues.
@@ -169,7 +229,9 @@ une palette qui cherche dans :
 
 - les **offres** : poste, entreprise, lieu, contrat, remarques, motif d’écart, texte de l’annonce, notes de suivi,
   entretiens (interlocuteurs, préparation, compte rendu) ;
+- les **entreprises** : nom, alias, catégorie, tags, notes ;
 - les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
+- les **questions d’entretien** : question, réponse préparée, entreprise ;
 - les **documents** : nom du CV ou de la lettre (ouvre l’éditeur s’il y a un `.tex`) ;
 - les **pages** de l’application.
 
@@ -209,7 +271,7 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 
 
 - **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
-  `entreprises.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
+  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `carte.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
   automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout

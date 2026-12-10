@@ -26,7 +26,7 @@ tout essayer, copiez-le ailleurs et faites-en un dépôt git (`git init && git a
 | `npm run dev` | API (tsx watch) et interface (Vite) ensemble |
 | `npm test` | Tests Vitest : parseur, API, suivi, synchronisation git, éditeur, sauvegarde |
 | `npm run typecheck` | `tsc --noEmit` sur le serveur, l’interface et les types partagés |
-| `npm run build` | Interface dans `dist/web`, serveur en un fichier `dist/server.mjs` (esbuild) |
+| `npm run build` | Interface dans `dist/web`, serveur en un fichier `dist/server.mjs` (esbuild), villes de la carte dans `dist/geo` (`scripts/preparer-carte.mjs`, depuis `all-the-cities` ; frontières depuis `world-atlas`) |
 | `npm start` | Lance la version construite |
 | `npm run exemple:pdf` | Recompile les CV et lettres de `exemple/depot` |
 
