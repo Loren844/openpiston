@@ -19,6 +19,7 @@ import { Compilateur, empreinte } from './latex.ts';
 import { genererIcs } from './agenda.ts';
 import { aujourdhui } from './suivi.ts';
 import { controler } from './controles.ts';
+import { FICHIER_VILLES, Villes } from './geo.ts';
 import { readFileSync, statSync } from 'node:fs';
 
 const CSP = [
@@ -268,6 +269,25 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     prive.delete<{ Params: { id: string } }>('/api/questions/:id', async (req, reply) => enQuestions(reply, () => depot.questions.supprimer(req.params.id)));
     prive.put<{ Params: { id: string } }>('/api/questions/:id/posee', async (req, reply) => enQuestions(reply, () => depot.questions.marquer(req.params.id, req.body)));
 
+    // --- Carte (/data/carte.json) : villes embarquées, aucun service externe ----------
+    // Les villes ne sont lues qu'à la première ouverture de la carte (environ 135 000 lignes).
+    let villes: Villes | null = null;
+    const lesVilles = () => (villes ??= new Villes(join(config.geoDir, FICHIER_VILLES)));
+    const etatCarte = () => depot.carte.etat(depot.donnees.offres, lesVilles());
+    const enCarte = async (reply: FastifyReply, fn: () => void) => {
+      try {
+        fn();
+        return etatCarte();
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/carte', async () => etatCarte());
+    prive.get<{ Querystring: { q?: string } }>('/api/carte/villes', async (req) => ({ villes: lesVilles().chercher(String(req.query.q ?? '').slice(0, 100)) }));
+    prive.put('/api/carte/depart', async (req, reply) => enCarte(reply, () => depot.carte.definirDepart(req.body ?? null)));
+    prive.put('/api/carte/placement', async (req, reply) => enCarte(reply, () => depot.carte.placer(req.body)));
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -372,6 +392,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.contacts.recharger();
         depot.fichesEntreprises.recharger();
         depot.questions.recharger();
+        depot.carte.recharger();
         depot.relireManuelles();
       };
       try {

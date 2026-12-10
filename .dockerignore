@@ -2,6 +2,7 @@ node_modules
 dist
 data
 web/public/pdfjs
+web/public/carte
 exemple
 server/__tests__
 .env

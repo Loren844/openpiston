@@ -20,6 +20,8 @@ import { PageIntrouvable } from './pages/Introuvable';
 // Pages qui chargent des bibliothèques lourdes (pdf.js, rendu Markdown) : chargées à la demande.
 const PageVerification = lazy(() => import('./pages/Verification'));
 const PageProfil = lazy(() => import('./pages/Profil'));
+// d3-geo et les frontières ne sont chargés qu'à l'ouverture de la carte.
+const PageCarte = lazy(() => import('./pages/Carte'));
 // L'éditeur charge CodeMirror, seulement quand on l'ouvre.
 const PageDocuments = lazy(() => import('./pages/Documents'));
 const PageEditeur = lazy(() => import('./pages/Editeur'));
@@ -60,6 +62,14 @@ export function Application() {
           <Route path="contacts" element={<PageContacts />} />
           <Route path="entreprises" element={<PageEntreprises />} />
           <Route path="questions" element={<PageQuestions />} />
+          <Route
+            path="carte"
+            element={
+              <Suspense fallback={<Chargement />}>
+                <PageCarte />
+              </Suspense>
+            }
+          />
           <Route
             path="offres/:id/verification"
             element={

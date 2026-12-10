@@ -200,6 +200,54 @@ export interface EtatQuestions {
   erreur: string | null;
 }
 
+/** Une ville de GeoNames (embarquée, CC BY 4.0). `pays` : code ISO 3166-1 alpha-2. */
+export interface Ville {
+  nom: string;
+  pays: string;
+  lat: number;
+  lon: number;
+  population: number;
+}
+
+/**
+ * Où une offre est placée sur la carte. `ville` : centre de la ville trouvée dans le lieu de l'offre ;
+ * `manuel` : placée par vous (ville choisie ou clic sur la carte). Jamais l'adresse exacte.
+ */
+export interface Position {
+  nom: string;
+  pays: string | null;
+  lat: number;
+  lon: number;
+  origine: 'ville' | 'manuel';
+}
+
+/** Point de départ choisi pour mesurer les distances. */
+export interface PointDepart {
+  nom: string;
+  lat: number;
+  lon: number;
+}
+
+/** Un lieu tel qu'écrit dans les offres, et où il est placé. */
+export interface LieuCarte {
+  /** Texte du lieu (champ « lieu » de l'offre), null si absent. */
+  lieu: string | null;
+  offres: string[];
+  position: Position | null;
+  /** Pourquoi le lieu n'est pas placé automatiquement. */
+  motif: 'absent' | 'vague' | 'inconnu' | 'ambigu' | null;
+  candidats: Ville[];
+}
+
+export interface EtatCarte {
+  /** Données de villes embarquées présentes (sinon : placement manuel seulement). */
+  villesDisponibles: boolean;
+  depart: PointDepart | null;
+  lieux: LieuCarte[];
+  /** carte.json illisible : réglages masqués et non modifiables. */
+  erreur: string | null;
+}
+
 /** Un entretien saisi dans le dashboard. */
 export interface Entretien {
   id: string;

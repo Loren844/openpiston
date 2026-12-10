@@ -15,16 +15,20 @@ import { Champ, Liste } from '@/components/ui/input';
 import { Touche } from '@/components/ui/kbd';
 import { Squelette } from '@/components/ui/skeleton';
 import { useRaccourcis } from '@/hooks/raccourcis';
-import { useDonnees } from '@/lib/api';
+import { useCarte, useDonnees } from '@/lib/api';
+import { distancesParOffre, formatDistance } from '@/lib/carte';
 import { dateFr } from '@/lib/format';
 import { libelleStatut, ORDRE_STATUT } from '@/lib/statuts';
 import { cn } from '@/lib/utils';
 
-type CleTri = 'poste' | 'entreprise' | 'ville' | 'contrat' | 'publiee' | 'digest' | 'statut';
+type CleTri = 'poste' | 'entreprise' | 'ville' | 'distance' | 'contrat' | 'publiee' | 'digest' | 'statut';
+
+/** Rayons proposés pour le filtre par distance, en km. */
+const DISTANCES = [10, 25, 50, 100, 200, 500, 1000];
 
 const sansAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-function valeurTri(o: Offre, cle: CleTri): string | number {
+function valeurTri(o: Offre, cle: CleTri, distances: Map<string, number>): string | number {
   switch (cle) {
     case 'poste':
       return sansAccents(o.poste ?? '');
@@ -32,6 +36,8 @@ function valeurTri(o: Offre, cle: CleTri): string | number {
       return sansAccents(o.entreprise ?? '');
     case 'ville':
       return sansAccents(o.ville ?? '');
+    case 'distance':
+      return distances.get(o.id) ?? '';
     case 'contrat':
       return sansAccents(o.contrat ?? '');
     case 'publiee':
@@ -72,6 +78,9 @@ function Documents({ o }: { o: Offre }) {
 
 export function PageOffres() {
   const { data, isPending, error } = useDonnees();
+  const carte = useCarte();
+  const distances = useMemo(() => distancesParOffre(carte.data), [carte.data]);
+  const depart = carte.data?.depart ?? null;
   const [params, setParams] = useSearchParams();
   const naviguer = useNavigate();
   const recherche = useRef<HTMLInputElement>(null);
@@ -91,6 +100,7 @@ export function PageOffres() {
   const prioritaires = params.get('prioritaires') === '1';
   const categorie = params.get('categorie') ?? '';
   const tag = params.get('tag') ?? '';
+  const distanceMax = Number(params.get('distance')) || 0;
   const tri = (params.get('tri') ?? 'digest') as CleTri;
   const ordre = (params.get('ordre') ?? (tri === 'digest' || tri === 'publiee' ? 'desc' : 'asc')) as 'asc' | 'desc';
 
@@ -147,6 +157,8 @@ export function PageOffres() {
       if (prioritaires && !o.classification.cible && o.classification.type !== 'grand_groupe') return false;
       if (categorie && o.classification.type !== categorie) return false;
       if (tag && !o.classification.tags.includes(tag)) return false;
+      // Une offre non placée sur la carte n'a pas de distance : exclue du filtre, jamais supposée proche.
+      if (distanceMax && depart && !((distances.get(o.id) ?? Infinity) <= distanceMax)) return false;
       if (termes.length) {
         const texte = sansAccents([o.poste, o.entreprise, o.lieu, o.contrat, o.motifEcart, o.remarques, ...o.sources.map((s) => s.site)].filter(Boolean).join(' '));
         if (!termes.every((t) => texte.includes(t))) return false;
@@ -155,14 +167,14 @@ export function PageOffres() {
     });
     const sens = ordre === 'asc' ? 1 : -1;
     return res.sort((a, b) => {
-      const va = valeurTri(a, tri);
-      const vb = valeurTri(b, tri);
+      const va = valeurTri(a, tri, distances);
+      const vb = valeurTri(b, tri, distances);
       // Les valeurs absentes vont toujours en dernier.
       if (va === '' && vb !== '') return 1;
       if (vb === '' && va !== '') return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sens;
     });
-  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, categorie, tag, tri, ordre]);
+  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, categorie, tag, distanceMax, depart, distances, tri, ordre]);
 
   useEffect(() => {
     if (selection < 0) return;
@@ -179,8 +191,8 @@ export function PageOffres() {
     Escape: () => setSelection(-1),
   });
 
-  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, categorie, tag, prioritaires ? '1' : ''].some(Boolean);
-  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au, categorie, tag].filter(Boolean).length;
+  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, categorie, tag, distanceMax, prioritaires ? '1' : ''].some(Boolean);
+  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au, categorie, tag, distanceMax].filter(Boolean).length;
 
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les offres">{error.message}</EtatVide>;
 
@@ -278,6 +290,20 @@ export function PageOffres() {
               </option>
             ))}
           </Liste>
+          <Liste
+            aria-label="Filtrer par distance au point de départ"
+            value={depart ? String(distanceMax || '') : ''}
+            onChange={(e) => maj('distance', e.target.value)}
+            disabled={!depart}
+            title={depart ? `Distance à vol d’oiseau depuis ${depart.nom} ; les offres non placées sont exclues` : 'Choisissez un point de départ dans la page Carte'}
+          >
+            <option value="">{depart ? 'Toutes distances' : 'Distance : départ à choisir'}</option>
+            {DISTANCES.map((d) => (
+              <option key={d} value={d}>
+                À {d} km au plus
+              </option>
+            ))}
+          </Liste>
           <Champ type="date" aria-label="Vue à partir du" title="Vue à partir du" value={du} max={au || undefined} onChange={(e) => maj('du', e.target.value)} />
           <Champ type="date" aria-label="Vue jusqu’au" title="Vue jusqu’au" value={au} min={du || undefined} onChange={(e) => maj('au', e.target.value)} />
         </div>
@@ -336,7 +362,7 @@ export function PageOffres() {
                   <tr>
                     <EnTeteTri cle="poste" libelle="Poste" {...{ tri, ordre, surTri }} className="min-w-60" />
                     <EnTeteTri cle="entreprise" libelle="Entreprise" {...{ tri, ordre, surTri }} />
-                    <EnTeteTri cle="ville" libelle="Ville" {...{ tri, ordre, surTri }} className="hidden lg:table-cell" />
+                    <EnTeteTri cle={depart ? 'distance' : 'ville'} libelle={depart ? 'Ville et distance' : 'Ville'} {...{ tri, ordre, surTri }} className="hidden lg:table-cell" />
                     <EnTeteTri cle="contrat" libelle="Contrat" {...{ tri, ordre, surTri }} className="hidden xl:table-cell" />
                     <th scope="col" className="px-3 py-2 font-medium">
                       Sites
@@ -369,7 +395,10 @@ export function PageOffres() {
                         {o.statut === 'ecartee' && o.motifEcart && <p className="mt-0.5 text-[12px] text-subtle">Motif : {o.motifEcart}</p>}
                       </td>
                       <td className="max-w-48 px-3 py-2.5">{o.entreprise ?? <span className="text-subtle italic">non indiqué</span>}</td>
-                      <td className="hidden px-3 py-2.5 whitespace-nowrap lg:table-cell">{o.ville ?? <span className="text-subtle italic">non indiqué</span>}</td>
+                      <td className="hidden px-3 py-2.5 whitespace-nowrap lg:table-cell">
+                        {o.ville ?? <span className="text-subtle italic">non indiqué</span>}
+                        {depart && distances.has(o.id) && <span className="block text-[11.5px] text-subtle tabular-nums">{formatDistance(distances.get(o.id)!)}</span>}
+                      </td>
                       <td className="hidden px-3 py-2.5 whitespace-nowrap xl:table-cell">{o.contrat ?? <span className="text-subtle italic">non indiqué</span>}</td>
                       <td className="px-3 py-2.5">
                         <LiensSources sources={o.sources} compact />

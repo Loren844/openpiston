@@ -11,6 +11,8 @@ export interface Config {
   hote: string;
   port: number;
   webDir: string;
+  /** Données géographiques préparées à la construction (villes de GeoNames). */
+  geoDir: string;
   surveillancePolling: boolean;
   dureeSessionJours: number;
   /** Adresse HTTPS du dépôt à cloner si le dossier est vide (aucun identifiant dans l'URL). */
@@ -82,6 +84,8 @@ export function lireConfig(brut: NodeJS.ProcessEnv = process.env): Config {
     hote: env.OPENPISTON_HOST ?? '0.0.0.0',
     port: Number(env.OPENPISTON_PORT ?? 8080),
     webDir: env.OPENPISTON_WEB_DIR ?? new URL('./web', import.meta.url).pathname,
+    // dist/geo à côté de dist/server.mjs ; depuis les sources (server/config.ts), le même dossier.
+    geoDir: env.OPENPISTON_GEO_DIR ?? new URL('../dist/geo', import.meta.url).pathname,
     surveillancePolling: env.OPENPISTON_WATCH_POLLING === '1',
     dureeSessionJours: Number(env.OPENPISTON_SESSION_DAYS ?? 30),
     urlGit,

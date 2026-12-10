@@ -59,6 +59,7 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
   { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens relances calendrier ics' },
   { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
+  { titre: 'Carte', lien: '/carte', motsCles: 'map monde distance km lieu depart vie expatriation' },
   { titre: 'Questions d’entretien', lien: '/questions', motsCles: 'banque reponses preparer entretiens' },
   { titre: 'Contacts', lien: '/contacts', motsCles: 'reseau recruteurs personnes' },
   { titre: 'Documents', lien: '/documents', motsCles: 'cv lettres latex editeur' },

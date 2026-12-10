@@ -12,6 +12,7 @@ import { Suivi, fusionner } from './suivi.ts';
 import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
 import { Questions } from './questions.ts';
+import { Carte } from './carte.ts';
 import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -145,6 +146,8 @@ export class Depot {
   readonly fichesEntreprises: FichesEntreprises;
   /** Banque de questions d'entretien (/data/questions.json). */
   readonly questions: Questions;
+  /** Point de départ et lieux placés à la main (/data/carte.json). */
+  readonly carte: Carte;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -163,6 +166,7 @@ export class Depot {
     this.contacts = new Contacts(dossierDonnees);
     this.fichesEntreprises = new FichesEntreprises(dossierDonnees);
     this.questions = new Questions(dossierDonnees);
+    this.carte = new Carte(dossierDonnees);
     this.jeu = this.lire();
   }
 

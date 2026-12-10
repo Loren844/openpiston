@@ -9,6 +9,29 @@ import { lireConfig } from '../config.ts';
 import { Depot } from '../depot.ts';
 import { cleEntreprise } from '../../shared/entreprises.ts';
 import { validerFicheEntreprise } from '../fiches-entreprises.ts';
+import { Villes } from '../geo.ts';
+import { distanceKm } from '../../shared/geo.ts';
+import { gzipSync } from 'node:zlib';
+
+/** Extrait de villes au format de dist/geo/villes.tsv.gz (nom, pays, département, population, lat, lon). */
+const VILLES = [
+  ['Paris', 'FR', '', 2138551, 48.8534, 2.3488],
+  ['Paris', 'US', '', 24782, 33.6609, -95.5555],
+  ['Saint-Denis', 'FR', '93', 96128, 48.9356, 2.3539],
+  ['Saint-Denis', 'RE', '', 137195, -20.8823, 55.4504],
+  ['Massy', 'FR', '91', 38768, 48.7269, 2.283],
+  ['Gennevilliers', 'FR', '92', 42294, 48.9335, 2.2933],
+  ['Guyancourt', 'FR', '78', 31989, 48.7734, 2.0739],
+  ['Toulouse', 'FR', '31', 433055, 43.6043, 1.4437],
+  ['Munich', 'DE', '', 1260391, 48.1374, 11.5755],
+  ['London', 'GB', '', 7556900, 51.5085, -0.1257],
+  ['Valence', 'FR', '26', 63148, 44.9256, 4.9236],
+  ['Valence', 'FR', '82', 5144, 44.1067, 0.8904],
+].map((v) => v.join('\t')).join('\n');
+const ecrireVilles = (dossier: string) => {
+  mkdirSync(dossier, { recursive: true });
+  writeFileSync(join(dossier, 'villes.tsv.gz'), gzipSync(VILLES + '\n'));
+};
 
 const EXEMPLE = join(import.meta.dirname, '..', '..', 'exemple', 'depot');
 const MDP = 'mot-de-passe-de-test';
@@ -29,7 +52,11 @@ beforeAll(async () => {
   cpSync(EXEMPLE, join(tmp, 'depot'), { recursive: true });
   depot = new Depot(join(tmp, 'depot'), join(tmp, 'data'));
   await depot.recharger();
-  app = creerApp(lireConfig({ OPENPISTON_PASSWORD: MDP, OPENPISTON_REPO: join(tmp, 'depot'), OPENPISTON_DATA: join(tmp, 'data'), OPENPISTON_WEB_DIR: join(tmp, 'web') }), depot);
+  ecrireVilles(join(tmp, 'geo'));
+  app = creerApp(
+    lireConfig({ OPENPISTON_PASSWORD: MDP, OPENPISTON_REPO: join(tmp, 'depot'), OPENPISTON_DATA: join(tmp, 'data'), OPENPISTON_WEB_DIR: join(tmp, 'web'), OPENPISTON_GEO_DIR: join(tmp, 'geo') }),
+    depot,
+  );
   await app.ready();
   const r = await app.inject({ method: 'POST', url: '/api/connexion', payload: { motDePasse: MDP } });
   cookie = `openpiston_session=${r.cookies[0].value}`;
@@ -204,5 +231,103 @@ describe('banque de questions', () => {
     expect(fichier.questions[0].texte).toBe('Un bug difficile ?');
     expect((await api('DELETE', `/api/questions/${idQ}`)).corps.questions).toEqual([]);
     expect((await api('DELETE', `/api/questions/${idQ}`)).code).toBe(404);
+  });
+});
+
+describe('géocodage hors ligne', () => {
+  let v: Villes;
+  beforeAll(() => {
+    ecrireVilles(join(tmp, 'geo-unitaire'));
+    v = new Villes(join(tmp, 'geo-unitaire', 'villes.tsv.gz'));
+  });
+  const place = (lieu: string | null) => v.localiser(lieu).position?.nom ?? null;
+
+  it('place une ville au centre, arrondissement, département ou pays compris', () => {
+    expect(v.localiser('Massy').position).toMatchObject({ nom: 'Massy', pays: 'FR', lat: 48.7269, origine: 'ville' });
+    expect(place('Paris 13e')).toBe('Paris');
+    expect(place('Gennevilliers (92)')).toBe('Gennevilliers');
+    expect(place('Paris (75)')).toBe('Paris');
+    expect(place('Massy (92)')).toBeNull();
+    expect(place('Saint-Denis (93)')).toBe('Saint-Denis');
+    expect(v.localiser('Saint-Denis, France').position?.pays).toBe('FR');
+    expect(place('Toulouse - hybride')).toBe('Toulouse');
+    expect(place('Londres, Royaume-Uni')).toBe('London');
+    expect(place('Munich')).toBe('Munich');
+  });
+
+  it('une ville bien plus peuplée que ses homonymes l’emporte (Paris), sinon le lieu reste à placer', () => {
+    expect(v.localiser('Paris').position?.pays).toBe('FR');
+    const sd = v.localiser('Saint-Denis');
+    expect(sd).toMatchObject({ position: null, motif: 'ambigu' });
+    expect(sd.candidats.map((c) => c.pays)).toEqual(['RE', 'FR']);
+    expect(v.localiser('Valence').motif).toBe('ambigu');
+    expect(place('Valence (26)')).toBe('Valence');
+  });
+
+  it('ne devine rien : vague, plusieurs lieux, inconnu, absent', () => {
+    expect(v.localiser('Télétravail').motif).toBe('vague');
+    expect(v.localiser('Île-de-France').motif).toBe('vague');
+    expect(v.localiser('Full remote (France)').motif).toBe('vague');
+    expect(v.localiser('Paris ou Toulouse').motif).toBe('ambigu');
+    expect(v.localiser('Sophia Antipolis').motif).toBe('inconnu');
+    expect(v.localiser('').motif).toBe('absent');
+    expect(v.localiser(null).motif).toBe('absent');
+  });
+
+  it('cherche par début de nom, la plus peuplée d’abord', () => {
+    expect(v.chercher('sain').map((x) => x.pays)).toEqual(['RE', 'FR']);
+    expect(v.chercher('PARIS')[0].pays).toBe('FR');
+    expect(v.chercher('p')).toEqual([]);
+  });
+
+  it('distance à vol d’oiseau (haversine)', () => {
+    expect(Math.round(distanceKm({ lat: 48.8534, lon: 2.3488 }, { lat: 43.6043, lon: 1.4437 }))).toBe(588);
+    expect(distanceKm({ lat: 10, lon: 10 }, { lat: 10, lon: 10 })).toBe(0);
+  });
+
+  it('sans fichier de villes : rien n’est placé automatiquement', () => {
+    const sans = new Villes(join(tmp, 'absent.tsv.gz'));
+    expect(sans.disponible).toBe(false);
+    expect(sans.localiser('Paris').position).toBeNull();
+  });
+});
+
+let lieuMassy = '';
+describe('carte', () => {
+  it('liste les lieux des offres, placés ou non, sans point de départ au début', async () => {
+    const { code, corps } = await api('GET', '/api/carte');
+    expect(code).toBe(200);
+    expect(corps.villesDisponibles).toBe(true);
+    expect(corps.depart).toBeNull();
+    const massy = corps.lieux.find((l: { position: { nom: string } | null }) => l.position?.nom === 'Massy');
+    expect(massy.position).toMatchObject({ nom: 'Massy', origine: 'ville' });
+    expect(massy.offres.length).toBeGreaterThan(0);
+    lieuMassy = massy.lieu;
+  });
+
+  it('enregistre le point de départ et refuse des coordonnées invalides', async () => {
+    const r = await api('PUT', '/api/carte/depart', { nom: 'Paris', lat: 48.8534, lon: 2.3488 });
+    expect(r.code).toBe(200);
+    expect(r.corps.depart).toEqual({ nom: 'Paris', lat: 48.8534, lon: 2.3488 });
+    expect((await api('PUT', '/api/carte/depart', { nom: 'X', lat: 91, lon: 0 })).code).toBe(400);
+    expect((await api('PUT', '/api/carte/depart', { nom: 'X', lat: '48', lon: 0 })).code).toBe(400);
+  });
+
+  it('place un lieu à la main, puis revient au placement automatique', async () => {
+    let r = await api('PUT', '/api/carte/placement', { lieu: lieuMassy.toUpperCase(), position: { nom: 'Massy (bureaux)', pays: 'FR', lat: 48.73, lon: 2.27 } });
+    expect(r.code).toBe(200);
+    let massy = r.corps.lieux.find((l: { lieu: string }) => l.lieu === lieuMassy);
+    expect(massy.position).toMatchObject({ nom: 'Massy (bureaux)', origine: 'manuel' });
+    r = await api('PUT', '/api/carte/placement', { lieu: lieuMassy, position: null });
+    massy = r.corps.lieux.find((l: { lieu: string }) => l.lieu === lieuMassy);
+    expect(massy.position.origine).toBe('ville');
+    expect((await api('PUT', '/api/carte/placement', { lieu: 'Massy', position: { nom: 'X', pays: 'France', lat: 1, lon: 1 } })).code).toBe(400);
+    const fichier = JSON.parse(readFileSync(join(tmp, 'data', 'carte.json'), 'utf8'));
+    expect(fichier.carte.depart.nom).toBe('Paris');
+  });
+
+  it('recherche de villes pour le point de départ', async () => {
+    const r = await api('GET', '/api/carte/villes?q=toul');
+    expect(r.corps.villes[0]).toMatchObject({ nom: 'Toulouse', pays: 'FR' });
   });
 });

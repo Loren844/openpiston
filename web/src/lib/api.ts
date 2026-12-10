@@ -4,6 +4,9 @@ import type {
   ChampsContact,
   ChampsFicheEntreprise,
   ChampsQuestion,
+  EtatCarte,
+  PointDepart,
+  Ville,
   EtatQuestions,
   Question,
   EtatFichesEntreprises,
@@ -457,5 +460,37 @@ export function useActionQuestion() {
       }
     },
     onSuccess: (r) => qc.setQueryData<EtatQuestions>(['questions'], { questions: r.questions, erreur: null }),
+  });
+}
+
+// --- Carte ---------------------------------------------------------------------
+
+export function useCarte() {
+  return useQuery({ queryKey: ['carte'], queryFn: () => requete<EtatCarte>('/api/carte') });
+}
+
+/** Villes embarquées dont le nom commence par `q` (pour le point de départ et le placement à la main). */
+export function useVillesCarte(q: string) {
+  const t = q.trim();
+  return useQuery({
+    queryKey: ['carte', 'villes', t],
+    queryFn: () => requete<{ villes: Ville[] }>(`/api/carte/villes?q=${encodeURIComponent(t)}`),
+    enabled: t.length >= 2,
+    staleTime: Infinity,
+  });
+}
+
+export type ActionCarte =
+  | { action: 'depart'; depart: PointDepart | null }
+  | { action: 'placer'; lieu: string; position: { nom: string; pays: string | null; lat: number; lon: number } | null };
+
+export function useActionCarte() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionCarte) =>
+      a.action === 'depart'
+        ? requete<EtatCarte>('/api/carte/depart', { method: 'PUT', body: JSON.stringify(a.depart) })
+        : requete<EtatCarte>('/api/carte/placement', { method: 'PUT', body: JSON.stringify({ lieu: a.lieu, position: a.position }) }),
+    onSuccess: (r) => qc.setQueryData<EtatCarte>(['carte'], r),
   });
 }
