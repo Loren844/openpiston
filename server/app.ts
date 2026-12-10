@@ -252,6 +252,22 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     );
     prive.delete<{ Params: { cle: string } }>('/api/fiches-entreprises/:cle', async (req, reply) => enFiches(reply, () => depot.fichesEntreprises.supprimer(req.params.cle)));
 
+    // --- Banque de questions d'entretien (/data/questions.json), jamais dans le dépôt --
+    const enQuestions = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const question = fn();
+        return { question: question ?? null, questions: depot.questions.questions };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/questions', async () => ({ questions: depot.questions.questions, erreur: depot.questions.erreur }));
+    prive.post('/api/questions', async (req, reply) => enQuestions(reply, () => depot.questions.ajouter(req.body)));
+    prive.put<{ Params: { id: string } }>('/api/questions/:id', async (req, reply) => enQuestions(reply, () => depot.questions.modifier(req.params.id, req.body)));
+    prive.delete<{ Params: { id: string } }>('/api/questions/:id', async (req, reply) => enQuestions(reply, () => depot.questions.supprimer(req.params.id)));
+    prive.put<{ Params: { id: string } }>('/api/questions/:id/posee', async (req, reply) => enQuestions(reply, () => depot.questions.marquer(req.params.id, req.body)));
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -355,6 +371,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.manuelles.recharger();
         depot.contacts.recharger();
         depot.fichesEntreprises.recharger();
+        depot.questions.recharger();
         depot.relireManuelles();
       };
       try {

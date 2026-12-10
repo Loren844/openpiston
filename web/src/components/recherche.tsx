@@ -1,8 +1,8 @@
 import * as D from '@radix-ui/react-dialog';
-import { Briefcase, Building2, FileCode2, LayoutDashboard, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building2, FileCode2, LayoutDashboard, MessageCircleQuestion, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useContacts, useDonnees, useFichesEntreprises } from '@/lib/api';
+import { useContacts, useDonnees, useFichesEntreprises, useQuestions } from '@/lib/api';
 import { regrouperEntreprises } from '@/lib/entreprises';
 import { rechercher, type Resultat, type TypeResultat } from '@/lib/recherche';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ const GROUPES: Record<TypeResultat, { libelle: string; icone: LucideIcon }> = {
   offre: { libelle: 'Offres', icone: Briefcase },
   entreprise: { libelle: 'Entreprises', icone: Building2 },
   contact: { libelle: 'Contacts', icone: UserRound },
+  question: { libelle: 'Questions d’entretien', icone: MessageCircleQuestion },
   document: { libelle: 'Documents', icone: FileCode2 },
 };
 
@@ -54,6 +55,7 @@ function Palette({ fermer }: { fermer: () => void }) {
   const donnees = useDonnees();
   const contacts = useContacts();
   const fiches = useFichesEntreprises();
+  const questions = useQuestions();
   const naviguer = useNavigate();
   const id = useId();
   const liste = useRef<HTMLUListElement>(null);
@@ -69,8 +71,9 @@ function Palette({ fermer }: { fermer: () => void }) {
         contacts: contacts.data?.contacts ?? [],
         documents: donnees.data?.documents ?? [],
         entreprises,
+        questions: questions.data?.questions ?? [],
       }),
-    [q, donnees.data, contacts.data, entreprises],
+    [q, donnees.data, contacts.data, entreprises, questions.data],
   );
 
   useEffect(() => setActif(0), [q]);
@@ -161,7 +164,7 @@ function Palette({ fermer }: { fermer: () => void }) {
 
       <p className="border-t border-border px-3 py-2 text-xs text-muted" aria-live="polite">
         {!q.trim()
-          ? 'Cherche dans les offres (annonce et notes comprises), les entreprises, les contacts, les documents et les pages.'
+          ? 'Cherche dans les offres (annonce et notes comprises), les entreprises, les contacts, les questions, les documents et les pages.'
           : chargement
             ? 'Chargement des données…'
             : resultats.length

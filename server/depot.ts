@@ -11,6 +11,7 @@ import { GRANDS_GROUPES_PAR_DEFAUT, validerListes, type ListesEntreprises } from
 import { Suivi, fusionner } from './suivi.ts';
 import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
+import { Questions } from './questions.ts';
 import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -142,6 +143,8 @@ export class Depot {
   readonly contacts: Contacts;
   /** Catégories, tags et notes par entreprise (/data/fiches-entreprises.json). */
   readonly fichesEntreprises: FichesEntreprises;
+  /** Banque de questions d'entretien (/data/questions.json). */
+  readonly questions: Questions;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -159,6 +162,7 @@ export class Depot {
     this.manuelles = new OffresManuelles(dossierDonnees);
     this.contacts = new Contacts(dossierDonnees);
     this.fichesEntreprises = new FichesEntreprises(dossierDonnees);
+    this.questions = new Questions(dossierDonnees);
     this.jeu = this.lire();
   }
 

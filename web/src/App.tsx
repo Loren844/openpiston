@@ -13,6 +13,7 @@ import { PageStatistiques } from './pages/Statistiques';
 import { PageAgenda } from './pages/Agenda';
 import { PageContacts } from './pages/Contacts';
 import { PageEntreprises } from './pages/Entreprises';
+import { PageQuestions } from './pages/Questions';
 import { PageDonnees } from './pages/Donnees';
 import { PageIntrouvable } from './pages/Introuvable';
 
@@ -58,6 +59,7 @@ export function Application() {
           <Route path="offres/:id" element={<PageOffre />} />
           <Route path="contacts" element={<PageContacts />} />
           <Route path="entreprises" element={<PageEntreprises />} />
+          <Route path="questions" element={<PageQuestions />} />
           <Route
             path="offres/:id/verification"
             element={

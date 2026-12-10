@@ -3,6 +3,9 @@ import { useEffect, useRef } from 'react';
 import type {
   ChampsContact,
   ChampsFicheEntreprise,
+  ChampsQuestion,
+  EtatQuestions,
+  Question,
   EtatFichesEntreprises,
   FicheEntreprise,
   ChampsOffreManuelle,
@@ -419,5 +422,40 @@ export function useActionFiche() {
       qc.setQueryData<EtatFichesEntreprises>(['fiches-entreprises'], { fiches: r.fiches, erreur: null });
       void qc.invalidateQueries({ queryKey: ['donnees'] });
     },
+  });
+}
+
+// --- Banque de questions d'entretien --------------------------------------------
+
+export function useQuestions() {
+  return useQuery({ queryKey: ['questions'], queryFn: () => requete<EtatQuestions>('/api/questions') });
+}
+
+type ReponseQuestion = { question: Question | null; questions: Question[] };
+
+export type ActionQuestion =
+  | { action: 'ajouter'; champs: ChampsQuestion }
+  | { action: 'modifier'; id: string; champs: ChampsQuestion }
+  | { action: 'supprimer'; id: string }
+  | { action: 'posee'; id: string; offre: string; entretien: string; posee: boolean };
+
+export function useActionQuestion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionQuestion) => {
+      const json = (methode: string, url: string, corps?: unknown) =>
+        requete<ReponseQuestion>(url, { method: methode, body: corps === undefined ? undefined : JSON.stringify(corps) });
+      switch (a.action) {
+        case 'ajouter':
+          return json('POST', '/api/questions', a.champs);
+        case 'modifier':
+          return json('PUT', `/api/questions/${a.id}`, a.champs);
+        case 'supprimer':
+          return json('DELETE', `/api/questions/${a.id}`);
+        case 'posee':
+          return json('PUT', `/api/questions/${a.id}/posee`, { offre: a.offre, entretien: a.entretien, posee: a.posee });
+      }
+    },
+    onSuccess: (r) => qc.setQueryData<EtatQuestions>(['questions'], { questions: r.questions, erreur: null }),
   });
 }

@@ -161,6 +161,45 @@ export const LIBELLES_ENTRETIEN: Record<TypeEntretien, string> = {
   autre: 'Autre',
 };
 
+/** Thèmes de la banque de questions d'entretien (v6). `a_poser` : vos questions au recruteur. */
+export const CATEGORIES_QUESTION = ['presentation', 'motivation', 'technique', 'projets', 'comportement', 'entreprise', 'salaire', 'a_poser', 'autre'] as const;
+export type CategorieQuestion = (typeof CATEGORIES_QUESTION)[number];
+export const LIBELLES_QUESTION: Record<CategorieQuestion, string> = {
+  presentation: 'Présentation',
+  motivation: 'Motivation',
+  technique: 'Technique',
+  projets: 'Projets et expériences',
+  comportement: 'Mises en situation',
+  entreprise: 'Entreprise et poste',
+  salaire: 'Salaire et conditions',
+  a_poser: 'À poser au recruteur',
+  autre: 'Autre',
+};
+
+/** Une question de la banque (/data/questions.json) et la réponse que vous avez préparée. */
+export interface Question {
+  id: string;
+  texte: string;
+  /** Réponse préparée (Markdown) ; vide si pas encore écrite. */
+  reponse: string;
+  categorie: CategorieQuestion;
+  /** Question propre à une entreprise (son nom) ; null : vaut pour toutes. */
+  entreprise: string | null;
+  /** Types d'entretien où elle est utile ; vide : tous. */
+  typesEntretien: TypeEntretien[];
+  /** Entretiens où elle a été posée (ou que vous avez posée, pour `a_poser`). */
+  posees: { offre: string; entretien: string }[];
+  ajouteeLe: string;
+  modifieeLe: string;
+}
+export type ChampsQuestion = Pick<Question, 'texte' | 'reponse' | 'categorie' | 'entreprise' | 'typesEntretien'>;
+
+export interface EtatQuestions {
+  questions: Question[];
+  /** questions.json illisible : banque masquée et non modifiable. */
+  erreur: string | null;
+}
+
 /** Un entretien saisi dans le dashboard. */
 export interface Entretien {
   id: string;

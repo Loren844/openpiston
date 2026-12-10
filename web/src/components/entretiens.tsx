@@ -1,9 +1,12 @@
 // Entretiens d'une offre (v4) : date, heure, type, lieu, interlocuteurs, préparation, compte rendu.
 // Enregistrés dans /data/suivi.json, comme le reste du suivi.
-import { CalendarClock, ChevronDown, Loader2, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, Loader2, MapPin, MessageCircleQuestion, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LIBELLES_ENTRETIEN, TYPES_ENTRETIEN, type Entretien, type Offre, type TypeEntretien } from '@shared/types';
-import { useModifierSuivi } from '@/lib/api';
+import { useActionQuestion, useModifierSuivi, useQuestions } from '@/lib/api';
+import { estPosee, suggestions } from '@/lib/questions';
+import { DialogueQuestion } from '@/pages/Questions';
 import { aujourdhui } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Markdown } from './markdown';
@@ -97,8 +100,71 @@ function Formulaire({ base, enCours, surAnnuler, surEnregistrer }: { base: Broui
   );
 }
 
-function LigneEntretien({ e, lectureSeule, modifier, supprimer }: { e: Entretien; lectureSeule: boolean; modifier: () => void; supprimer: () => void }) {
+/** Questions de la banque utiles pour cet entretien, avec la case « posée ». */
+function QuestionsEntretien({ offre, e, lectureSeule }: { offre: Offre; e: Entretien; lectureSeule: boolean }) {
+  const { data } = useQuestions();
+  const m = useActionQuestion();
+  const [reponse, setReponse] = useState<string | null>(null);
+  const liste = suggestions(data?.questions ?? [], offre, e);
+  return (
+    <div className="mt-2 space-y-2 rounded-md bg-surface-2/60 p-3 text-[13px]">
+      {liste.length === 0 ? (
+        <p className="text-subtle">
+          Aucune question pour cet entretien dans la <Link to="/questions" className="text-accent hover:underline">banque de questions</Link>.
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {liste.map((q) => {
+            const posee = estPosee(q, offre.id, e.id);
+            return (
+              <li key={q.id}>
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
+                    aria-label={`Posée : ${q.texte}`}
+                    title={q.categorie === 'a_poser' ? 'Cochez quand vous l’avez posée' : 'Cochez si on vous l’a posée'}
+                    checked={posee}
+                    disabled={lectureSeule || m.isPending}
+                    onChange={() => m.mutate({ action: 'posee', id: q.id, offre: offre.id, entretien: e.id, posee: !posee })}
+                  />
+                  <button type="button" className={cn('min-w-0 flex-1 text-left hover:underline', posee && 'text-muted')} onClick={() => setReponse((r) => (r === q.id ? null : q.id))} aria-expanded={reponse === q.id}>
+                    {q.texte}
+                    {q.categorie === 'a_poser' && <span className="ml-1 text-[11.5px] text-subtle">(à poser)</span>}
+                    {q.entreprise && <span className="ml-1 text-[11.5px] text-accent">· {q.entreprise}</span>}
+                  </button>
+                </div>
+                {reponse === q.id && (
+                  <div className="mt-1 ml-6 border-l-2 border-border pl-3">
+                    {q.reponse ? <Markdown texte={q.reponse} sautsDeLigne /> : <p className="text-subtle italic">Pas encore de réponse préparée.</p>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!lectureSeule && (
+        <DialogueQuestion
+          prerempli={{ entreprise: offre.entreprise, typesEntretien: [e.type] }}
+          declencheur={
+            <button type="button" className="inline-flex items-center gap-1 text-[12px] text-accent hover:underline">
+              <Plus aria-hidden className="size-3.5" /> Noter une question pour cette entreprise
+            </button>
+          }
+        />
+      )}
+      {m.error && <p className="text-[12px] text-danger-fg">{m.error.message}</p>}
+    </div>
+  );
+}
+
+function LigneEntretien({ offre, e, lectureSeule, modifier, supprimer }: { offre: Offre; e: Entretien; lectureSeule: boolean; modifier: () => void; supprimer: () => void }) {
   const [details, setDetails] = useState(false);
+  const [questions, setQuestions] = useState(false);
+  const { data } = useQuestions();
+  const nbQuestions = suggestions(data?.questions ?? [], offre, e).length;
+  const nbPosees = (data?.questions ?? []).filter((q) => estPosee(q, offre.id, e.id)).length;
   const [confirmer, setConfirmer] = useState(false);
   const passe = e.date < aujourdhui();
   const contenu = !!(e.preparation || e.compteRendu);
@@ -147,12 +213,19 @@ function LigneEntretien({ e, lectureSeule, modifier, supprimer }: { e: Entretien
           </div>
         )}
       </div>
-      {contenu && (
-        <button type="button" className="mt-1 inline-flex items-center gap-1 text-[12px] text-accent hover:underline" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-          <ChevronDown aria-hidden className={cn('size-3.5 transition-transform', details && 'rotate-180')} />
-          {details ? 'Masquer' : 'Afficher'} préparation et compte rendu
+      <div className="mt-1 flex flex-wrap gap-x-4">
+        {contenu && (
+          <button type="button" className="inline-flex items-center gap-1 text-[12px] text-accent hover:underline" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+            <ChevronDown aria-hidden className={cn('size-3.5 transition-transform', details && 'rotate-180')} />
+            {details ? 'Masquer' : 'Afficher'} préparation et compte rendu
+          </button>
+        )}
+        <button type="button" className="inline-flex items-center gap-1 text-[12px] text-accent hover:underline" aria-expanded={questions} onClick={() => setQuestions((d) => !d)}>
+          <MessageCircleQuestion aria-hidden className="size-3.5" />
+          Questions ({nbQuestions}){nbPosees > 0 && `, ${nbPosees} posée${nbPosees > 1 ? 's' : ''}`}
         </button>
-      )}
+      </div>
+      {questions && <QuestionsEntretien offre={offre} e={e} lectureSeule={lectureSeule} />}
       {details && (
         <div className="mt-2 space-y-3 rounded-md bg-surface-2/60 p-3 text-[13px]">
           <div>
@@ -204,6 +277,7 @@ export function CarteEntretiens({ offre, lectureSeule }: { offre: Offre; lecture
               ) : (
                 <LigneEntretien
                   key={e.id}
+                  offre={offre}
                   e={e}
                   lectureSeule={lectureSeule}
                   modifier={() => setEdition(e.id)}

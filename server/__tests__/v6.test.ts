@@ -148,3 +148,61 @@ describe('catégories', () => {
     expect(r.r.rawPayload.includes(Buffer.from('fiches-entreprises.json'))).toBe(true);
   });
 });
+
+describe('banque de questions', () => {
+  const ID_OFFRE = '2026-10-29_cortex-mobilite_ingenieur-logiciel-temps-reel';
+  let idQ = '';
+  let idEntretien = '';
+
+  it('ajoute une question avec sa réponse préparée', async () => {
+    const { code, corps } = await api('POST', '/api/questions', {
+      texte: 'Parlez-moi d’un bug difficile que vous avez corrigé.',
+      reponse: '**Contexte** : course critique sous FreeRTOS…',
+      categorie: 'technique',
+      entreprise: null,
+      typesEntretien: ['rh', 'technique', 'technique'],
+    });
+    expect(code).toBe(200);
+    idQ = corps.question.id;
+    expect(idQ).toMatch(/^q-[0-9a-f]{8}$/);
+    // Ordre canonique, sans doublon.
+    expect(corps.question.typesEntretien).toEqual(['technique', 'rh']);
+    expect(corps.questions).toHaveLength(1);
+  });
+
+  it('refuse une question vide, une catégorie ou un type inconnu, un champ inconnu', async () => {
+    for (const corps of [
+      { texte: ' ', categorie: 'technique' },
+      { texte: 'Q', categorie: 'piege' },
+      { texte: 'Q', categorie: 'technique', typesEntretien: ['dejeuner'] },
+      { texte: 'Q', categorie: 'technique', posees: [] },
+    ]) {
+      expect((await api('POST', '/api/questions', corps)).code).toBe(400);
+    }
+  });
+
+  it('coche « posée » pour un entretien, puis la décoche', async () => {
+    const r = await api('PATCH', `/api/suivi/${ID_OFFRE}`, { entretien: { action: 'enregistrer', entretien: { date: '2026-12-15', heure: null, type: 'technique', lieu: '', interlocuteurs: '', preparation: '', compteRendu: '' } } });
+    expect(r.code).toBe(200);
+    idEntretien = depot.donnees.offres.find((o) => o.id === ID_OFFRE)!.suivi.entretiens[0].id;
+    let m = await api('PUT', `/api/questions/${idQ}/posee`, { offre: ID_OFFRE, entretien: idEntretien, posee: true });
+    expect(m.code).toBe(200);
+    expect(m.corps.question.posees).toEqual([{ offre: ID_OFFRE, entretien: idEntretien }]);
+    m = await api('PUT', `/api/questions/${idQ}/posee`, { offre: ID_OFFRE, entretien: idEntretien, posee: true });
+    expect(m.corps.question.posees).toHaveLength(1);
+    m = await api('PUT', `/api/questions/${idQ}/posee`, { offre: ID_OFFRE, entretien: idEntretien, posee: false });
+    expect(m.corps.question.posees).toEqual([]);
+    expect((await api('PUT', `/api/questions/${idQ}/posee`, { offre: '../x', entretien: idEntretien, posee: true })).code).toBe(400);
+  });
+
+  it('modifie et supprime ; garde les entretiens cochés à la modification', async () => {
+    await api('PUT', `/api/questions/${idQ}/posee`, { offre: ID_OFFRE, entretien: idEntretien, posee: true });
+    const m = await api('PUT', `/api/questions/${idQ}`, { texte: 'Un bug difficile ?', reponse: '', categorie: 'projets', entreprise: 'Cortex Mobilité', typesEntretien: [] });
+    expect(m.code).toBe(200);
+    expect(m.corps.question).toMatchObject({ texte: 'Un bug difficile ?', categorie: 'projets', entreprise: 'Cortex Mobilité', posees: [{ offre: ID_OFFRE }] });
+    const fichier = JSON.parse(readFileSync(join(tmp, 'data', 'questions.json'), 'utf8'));
+    expect(fichier.questions[0].texte).toBe('Un bug difficile ?');
+    expect((await api('DELETE', `/api/questions/${idQ}`)).corps.questions).toEqual([]);
+    expect((await api('DELETE', `/api/questions/${idQ}`)).code).toBe(404);
+  });
+});
