@@ -74,9 +74,13 @@ describe('zip', () => {
   });
 });
 
+// Toujours la même offre du dépôt : `offres[0]` dépend de la date du jour (une offre ajoutée à la main aujourd'hui
+// passe devant les fiches quand elles sont plus anciennes).
+const offreDuDepot = () => depot.donnees.offres.filter((o) => o.provenance !== 'manuelle').map((o) => o.id).sort()[0];
+
 describe('sauvegarde et restauration', () => {
   it('l’export contient le manifeste, le suivi, les offres à la main, les infos et les CV importés', async () => {
-    const id = depot.donnees.offres[0].id;
+    const id = offreDuDepot();
     expect((await api('PATCH', `/api/suivi/${id}`, { notes: 'Note à sauvegarder' })).code).toBe(200);
     expect((await api('POST', '/api/offres', { poste: 'Ingé firmware', entreprise: 'Acme' })).code).toBe(200);
     expect((await api('POST', '/api/profil/cv/fichier?libelle=CV%20salon&nom=cv.pdf', PDF, { 'content-type': 'application/pdf' })).code).toBe(200);
@@ -100,7 +104,7 @@ describe('sauvegarde et restauration', () => {
 
   it('restaure l’état sauvegardé, supprime ce qui n’y était pas et garde une copie de l’état d’avant', async () => {
     const zip = (await api<Buffer>('GET', '/api/sauvegarde')).corps;
-    const id = depot.donnees.offres[0].id;
+    const id = offreDuDepot();
     // Changements après la sauvegarde.
     await api('PATCH', `/api/suivi/${id}`, { notes: 'Note écrite après' });
     await api('POST', '/api/offres', { poste: 'Deuxième', entreprise: 'Beta' });
