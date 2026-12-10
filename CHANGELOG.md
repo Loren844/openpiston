@@ -3,6 +3,36 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 6.0.0 — 2026-12-10
+
+### Ajouté
+
+- **Entreprises** (page *Entreprises*, `g e`) : une fiche par entreprise avec ses offres, ses contacts, une
+  catégorie (startup, PME, ETI, grand groupe, ESN, cabinet de conseil), des tags libres, des alias, un site et des
+  notes. Les offres d’une même entreprise sont regroupées sans tenir compte de la casse, des accents ni de la forme
+  juridique. Filtres catégorie et tag sur *Offres*, badge de catégorie sur chaque offre, lien vers la fiche depuis
+  la page d’une offre. Gardées dans `/data/fiches-entreprises.json`.
+- **Questions d’entretien** (page *Questions*, `g q`) : banque de questions et de réponses préparées en Markdown,
+  par thème, entreprise et type d’entretien. Proposées dans la carte *Entretiens* de chaque offre, à cocher une fois
+  posées. Questions courantes à ajouter d’un clic, sans réponse. Gardées dans `/data/questions.json`.
+- **Carte** (page *Carte*, `g m`) : planisphère en projection Equal Earth, sans rues ni tuiles. Point de départ (ville
+  ou clic), cercles à 50, 200 et 1000 km, offres au centre de leur ville colorées par statut, bulle avec les liens,
+  liste du plus proche au plus loin. Un lieu vague, introuvable ou ambigu n’est jamais deviné : il reste *à placer*.
+  Filtre et tri par distance à vol d’oiseau sur *Offres*. Gardée dans `/data/carte.json`.
+- Frontières Natural Earth (domaine public) et villes GeoNames de plus de 1000 habitants (CC BY 4.0) embarquées dans
+  l’image, préparées à la construction : aucun appel à un service de cartes ou de géocodage.
+- Entreprises et questions dans la recherche globale. Les trois nouveaux fichiers de `/data` sont dans la sauvegarde.
+
+### Modifié
+
+- Le champ `Type d'entreprise` d’une fiche reconnaît toutes les catégories (« ETI », « start-up », « ESN »…), plus
+  seulement « grand groupe ». La fiche la plus récente d’une entreprise vaut pour toutes ses offres.
+- Dans les données de l’API, `classification.type` peut valoir `startup`, `pme`, `eti`, `esn` ou `cabinet` en plus de
+  `grand_groupe` et `non_classee` ; `classification.origine` gagne `saisie` et `classification.tags` apparaît ; chaque
+  offre a un `cleEntreprise`. Changement incompatible pour un outil qui lirait l’API, d’où la version majeure. Les
+  fichiers du dépôt et de `/data` existants se lisent sans migration.
+- La statistique *Type* répartit les offres par catégorie.
+
 ## 5.0.1 — 2026-12-10
 
 ### Modifié
