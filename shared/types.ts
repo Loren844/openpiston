@@ -27,7 +27,7 @@ export const LIBELLES_STATUT: Record<Statut, string> = {
 
 /** Un site où l'offre est répertoriée. */
 export interface SourceLien {
-  /** Nom lisible du site : « LinkedIn », « Welcome to the Jungle », « Site Thales »… */
+  /** Nom lisible du site : « LinkedIn », « Welcome to the Jungle », « Site Orbitane »… */
   site: string;
   url: string;
   /** URL canonique (sans paramètres de suivi), clé de déduplication. */
@@ -79,7 +79,7 @@ export interface Classification {
 export interface DocumentCandidature {
   id: string;
   type: 'cv' | 'lettre';
-  /** Nom de base, sans extension (ex. `cv-thales-integrateur-temps-reel-2026-12-08`). */
+  /** Nom de base, sans extension (ex. `cv-orbitane-integrateur-temps-reel-2026-12-08`). */
   nom: string;
   dossier: 'cv' | 'lettres';
   tex: string | null; // chemin relatif au dépôt
@@ -143,7 +143,7 @@ export interface EvenementSuivi {
   type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien';
   de?: Statut | null;
   vers?: Statut | null;
-  /** Détail lisible (« relance prévue le 2026-12-20 », « CV : cv-thales… »). */
+  /** Détail lisible (« relance prévue le 2026-12-20 », « CV : cv-orbitane… »). */
   texte?: string;
 }
 

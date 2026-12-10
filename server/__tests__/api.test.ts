@@ -186,7 +186,7 @@ describe('API', () => {
     writeFileSync(chemin, JSON.stringify({ grandsGroupes: ['Voltane'] }));
     await depot.recharger();
     expect(depot.donnees.offres.find((o) => o.entreprise === 'Voltane')?.classification.type).toBe('grand_groupe');
-    expect(depot.donnees.offres.find((o) => o.entreprise === 'Safran')?.classification.type).toBe('non_classee');
+    expect(depot.donnees.offres.find((o) => o.entreprise === 'Avelor Aéronautique')?.classification.type).toBe('non_classee');
     writeFileSync(chemin, '{ pas du json');
     await depot.recharger();
     expect(depot.donnees.avertissements[0].message).toMatch(/entreprises.json illisible/);
@@ -204,16 +204,16 @@ describe('jeu d’exemple', () => {
     const auto = jeu.offres.find((o) => o.poste === 'Ingénieur logiciel embarqué automobile')!;
     expect(nom(auto.cv?.documentId)).toBe('2026-12-03_cortex-mobilite_ingenieur-logiciel-embarque-automobile');
     expect(nom(auto.lettre?.documentId)).toBe('2026-12-03_cortex-mobilite_ingenieur-logiciel-embarque-automobile');
-    const safran = jeu.offres.find((o) => o.entreprise === 'Safran')!;
-    expect(nom(safran.lettre?.documentId)).toBe('2026-10-22_safran_ingenieur-systemes-embarques-junior');
-    expect(safran.lettre?.score).toBe(1);
+    const avelor = jeu.offres.find((o) => o.entreprise === 'Avelor Aéronautique')!;
+    expect(nom(avelor.lettre?.documentId)).toBe('2026-10-22_avelor_ingenieur-systemes-embarques-junior');
+    expect(avelor.lettre?.score).toBe(1);
     // CV à l'ancien nommage : rattaché par rapprochement, pas par nom exact.
-    expect(nom(safran.cv?.documentId)).toBe('cv-safran-systemes-embarques-2026-10-22');
-    expect(safran.cv?.confiance).toBe('auto');
-    expect(safran.salaire).toEqual({ texte: 'Rémunération : 42 000 € brut annuel, selon profil.', origine: 'annonce' });
-    const nerd = jeu.offres.find((o) => o.entreprise?.startsWith('Nintendo'))!;
-    expect(nerd.classification.cible).toBeNull(); // nouvelle installation : aucune cible prioritaire
-    expect(nerd.experience).toMatchObject({ niveau: 'alerte', annees: 3 });
+    expect(nom(avelor.cv?.documentId)).toBe('cv-avelor-systemes-embarques-2026-10-22');
+    expect(avelor.cv?.confiance).toBe('auto');
+    expect(avelor.salaire).toEqual({ texte: 'Rémunération : 42 000 € brut annuel, selon profil.', origine: 'annonce' });
+    const pixelune = jeu.offres.find((o) => o.entreprise === 'Pixelune Studio')!;
+    expect(pixelune.classification.cible).toBeNull(); // nouvelle installation : aucune cible prioritaire
+    expect(pixelune.experience).toMatchObject({ niveau: 'alerte', annees: 3 });
     expect(jeu.documentsNonRattaches.map(nom)).toContain('2026-11-30_globex_candidature-spontanee');
     const quartz = jeu.offres.find((o) => o.entreprise === 'Atelier Quartz')!;
     expect(quartz).toMatchObject({ provenance: 'fiche', classification: { type: 'grand_groupe', origine: 'fiche' } });

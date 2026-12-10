@@ -34,9 +34,9 @@ describe('colonnes du nouveau format', () => {
 
   it('lit « Site : URL ; Site : URL » avec le nom de chaque site', () => {
     expect(
-      extraireLiens('Thales Careers : https://careers.thalesgroup.com/fr/fr/apply?jobSeqNo=X ; Welcome to the Jungle : https://www.welcometothejungle.com/fr/a'),
+      extraireLiens('Orbitane Carrières : https://carrieres.orbitane.example/fr/fr/apply?jobSeqNo=X ; Welcome to the Jungle : https://www.welcometothejungle.com/fr/a'),
     ).toEqual([
-      { site: 'Thales Careers', url: 'https://careers.thalesgroup.com/fr/fr/apply?jobSeqNo=X' },
+      { site: 'Orbitane Carrières', url: 'https://carrieres.orbitane.example/fr/fr/apply?jobSeqNo=X' },
       { site: 'Welcome to the Jungle', url: 'https://www.welcometothejungle.com/fr/a' },
     ]);
   });

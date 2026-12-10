@@ -11,7 +11,7 @@ import { Depot } from '../depot.ts';
 
 const EXEMPLE = join(import.meta.dirname, '..', '..', 'exemple', 'depot');
 const MDP = 'mot-de-passe-de-test';
-const ID_NERD = '2026-11-05_nintendo-nerd_software-engineer-low-level';
+const ID_PIXELUNE = '2026-11-05_pixelune_software-engineer-low-level';
 
 let tmp: string;
 let depot: Depot;
@@ -46,41 +46,42 @@ describe('cibles prioritaires', () => {
     const { corps } = await api('GET', '/api/entreprises');
     expect(corps.listes.ciblesPrioritaires).toEqual([]);
     expect(corps.listes.grandsGroupes.length).toBeGreaterThan(5);
-    expect(offre(ID_NERD).classification.cible).toBeNull();
+    expect(offre(ID_PIXELUNE).classification.cible).toBeNull();
     const fichier = JSON.parse(readFileSync(join(tmp, 'data', 'entreprises.json'), 'utf8'));
     expect(fichier.ciblesPrioritaires).toEqual([]);
   });
 
   it('enregistre les listes de la page Profil et reclasse les offres', async () => {
     const { code, corps } = await api('PUT', '/api/entreprises', {
-      grandsGroupes: [{ nom: 'Safran' }],
-      ciblesPrioritaires: [{ nom: 'Nintendo NERD', alias: ['Nintendo European Research & Development'] }],
+      grandsGroupes: [{ nom: 'Avelor' }],
+      ciblesPrioritaires: [{ nom: 'Pixelune', alias: ['Pixelune Studio'] }],
     });
     expect(code).toBe(200);
-    expect(corps.listes.ciblesPrioritaires[0].nom).toBe('Nintendo NERD');
-    expect(offre(ID_NERD).classification.cible).toBe('Nintendo NERD');
-    expect(offre('2026-10-22_safran_ingenieur-systemes-embarques-junior').classification.type).toBe('grand_groupe');
+    expect(corps.listes.ciblesPrioritaires[0].nom).toBe('Pixelune');
+    expect(offre(ID_PIXELUNE).classification.cible).toBe('Pixelune');
+    expect(offre('2026-10-22_avelor_ingenieur-systemes-embarques-junior').classification.type).toBe('grand_groupe');
     const fichier = JSON.parse(readFileSync(join(tmp, 'data', 'entreprises.json'), 'utf8'));
-    expect(fichier.grandsGroupes).toEqual([{ nom: 'Safran', alias: [] }]);
+    expect(fichier.grandsGroupes).toEqual([{ nom: 'Avelor', alias: [] }]);
   });
 
   it('refuse une saisie mal formée sans rien changer', async () => {
     const avant = readFileSync(join(tmp, 'data', 'entreprises.json'), 'utf8');
-    const { code, corps } = await api('PUT', '/api/entreprises', { grandsGroupes: 'Safran' });
+    const { code, corps } = await api('PUT', '/api/entreprises', { grandsGroupes: 'Avelor' });
     expect(code).toBe(400);
     expect(corps.erreur).toMatch(/grandsGroupes/);
     expect(readFileSync(join(tmp, 'data', 'entreprises.json'), 'utf8')).toBe(avant);
   });
 
-  it('un entreprises.json d’avant la 5.0 garde la cible Nintendo NERD, et la clé est ajoutée', async () => {
+  it('un entreprises.json d’avant la 5.0 garde ses grands groupes et reçoit une liste de cibles vide', async () => {
     const data = join(tmp, 'data-ancienne');
     mkdirSync(data, { recursive: true });
-    writeFileSync(join(data, 'entreprises.json'), JSON.stringify({ _aide: 'ancien', grandsGroupes: ['Thales'], perso: 1 }));
+    writeFileSync(join(data, 'entreprises.json'), JSON.stringify({ _aide: 'ancien', grandsGroupes: ['Pixelune'], perso: 1 }));
     const ancien = new Depot(join(tmp, 'depot'), data);
     await ancien.recharger();
-    expect(ancien.donnees.offres.find((o) => o.id === ID_NERD)!.classification.cible).toBe('Nintendo NERD');
+    const o = ancien.donnees.offres.find((x) => x.id === ID_PIXELUNE)!;
+    expect(o.classification).toMatchObject({ type: 'grand_groupe', cible: null });
     const fichier = JSON.parse(readFileSync(join(data, 'entreprises.json'), 'utf8'));
-    expect(fichier).toMatchObject({ grandsGroupes: [{ nom: 'Thales', alias: [] }], ciblesPrioritaires: [{ nom: 'Nintendo NERD', alias: ['Nintendo'] }], perso: 1 });
+    expect(fichier).toMatchObject({ grandsGroupes: [{ nom: 'Pixelune', alias: [] }], ciblesPrioritaires: [], perso: 1 });
     await ancien.fermer();
   });
 
@@ -128,10 +129,10 @@ describe('contacts', () => {
     const m = await api('PUT', `/api/contacts/${id}`, { nom: 'Alex Martin', entreprise: 'Cortex Mobilité', notes: 'Rencontré au salon.', aRecontacter: '2026-12-20' });
     expect(m.corps.contact).toMatchObject({ notes: 'Rencontré au salon.', role: null });
 
-    const l = await api('PUT', `/api/contacts/${id}/offres`, { offre: ID_NERD, lie: true });
-    expect(l.corps.contact.offres).toEqual([ID_NERD]);
-    await api('PUT', `/api/contacts/${id}/offres`, { offre: ID_NERD, lie: true });
-    expect((await api('GET', '/api/contacts')).corps.contacts[0].offres).toEqual([ID_NERD]);
+    const l = await api('PUT', `/api/contacts/${id}/offres`, { offre: ID_PIXELUNE, lie: true });
+    expect(l.corps.contact.offres).toEqual([ID_PIXELUNE]);
+    await api('PUT', `/api/contacts/${id}/offres`, { offre: ID_PIXELUNE, lie: true });
+    expect((await api('GET', '/api/contacts')).corps.contacts[0].offres).toEqual([ID_PIXELUNE]);
 
     const e1 = await api('POST', `/api/contacts/${id}/echanges`, { date: '2026-12-01', type: 'rencontre', resume: 'Salon' });
     const e2 = await api('POST', `/api/contacts/${id}/echanges`, { date: '2026-12-05', type: 'email', resume: 'Merci', fait: true });

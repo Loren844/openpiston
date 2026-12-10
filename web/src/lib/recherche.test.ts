@@ -26,25 +26,25 @@ const doc = (nom: string, tex: string | null): DocumentCandidature =>
 
 const sources = {
   offres: [
-    offre('o1', { poste: 'Ingénieur logiciel embarqué', entreprise: 'Thalès', ville: 'Massy' }),
-    offre('o2', { poste: 'Développeur C++', entreprise: 'Valeo' }, 'Contact pris avec l’équipe Thalès au salon'),
-    offre('o3', { poste: 'Firmware', entreprise: 'Safran', fiche: { texteAnnonce: 'Vous travaillerez sur un RTOS temps réel.' } as Offre['fiche'] }),
+    offre('o1', { poste: 'Ingénieur logiciel embarqué', entreprise: 'Élara', ville: 'Massy' }),
+    offre('o2', { poste: 'Développeur C++', entreprise: 'Brisebois' }, 'Contact pris avec l’équipe Élara au salon'),
+    offre('o3', { poste: 'Firmware', entreprise: 'Avelor', fiche: { texteAnnonce: 'Vous travaillerez sur un RTOS temps réel.' } as Offre['fiche'] }),
   ],
-  contacts: [contact('c-1', 'Camille Martin', 'Thales', 'Rencontrée au forum')],
-  documents: [doc('cv-thales-embarque-2026-12-01', 'cv/cv-thales-embarque-2026-12-01.tex'), doc('lettre-valeo', null)],
+  contacts: [contact('c-1', 'Camille Martin', 'Elara', 'Rencontrée au forum')],
+  documents: [doc('cv-elara-embarque-2026-12-01', 'cv/cv-elara-embarque-2026-12-01.tex'), doc('lettre-brisebois', null)],
 };
 
 describe('recherche globale', () => {
   it('ignore les accents et la casse, et cherche partout', () => {
-    const r = rechercher('THALES', sources);
-    expect(r.map((x) => x.cle)).toEqual(['o:o1', 'o:o2', 'c:c-1', 'd:cv-thales-embarque-2026-12-01']);
+    const r = rechercher('ELARA', sources);
+    expect(r.map((x) => x.cle)).toEqual(['o:o1', 'o:o2', 'c:c-1', 'd:cv-elara-embarque-2026-12-01']);
   });
 
   it('classe d’abord ce qui correspond au titre et donne un extrait sinon', () => {
-    const r = rechercher('thales', sources).filter((x) => x.type === 'offre');
+    const r = rechercher('elara', sources).filter((x) => x.type === 'offre');
     expect(r[0].cle).toBe('o:o1');
     expect(r[0].extrait).toBeNull();
-    expect(r[1].extrait).toMatch(/^Notes : .*Thalès au salon/);
+    expect(r[1].extrait).toMatch(/^Notes : .*Élara au salon/);
   });
 
   it('ne répète pas en extrait ce que le sous-titre montre déjà', () => {
@@ -55,17 +55,17 @@ describe('recherche globale', () => {
   });
 
   it('exige tous les mots, éventuellement dans des champs différents', () => {
-    expect(rechercher('safran rtos', sources).map((x) => x.cle)).toEqual(['o:o3']);
-    expect(rechercher('safran valeo', sources)).toEqual([]);
+    expect(rechercher('avelor rtos', sources).map((x) => x.cle)).toEqual(['o:o3']);
+    expect(rechercher('avelor brisebois', sources)).toEqual([]);
     expect(rechercher('   ', sources)).toEqual([]);
   });
 
   it('donne les bons liens', () => {
-    const r = rechercher('thales', sources);
+    const r = rechercher('elara', sources);
     expect(r.find((x) => x.type === 'offre')!.lien).toBe('/offres/o1');
     expect(r.find((x) => x.type === 'contact')!.lien).toBe('/contacts?c=c-1');
-    expect(r.find((x) => x.type === 'document')!.lien).toBe('/documents/editer?fichier=cv%2Fcv-thales-embarque-2026-12-01.tex');
-    expect(rechercher('lettre valeo', sources).find((x) => x.type === 'document')!.lien).toBe('/documents');
+    expect(r.find((x) => x.type === 'document')!.lien).toBe('/documents/editer?fichier=cv%2Fcv-elara-embarque-2026-12-01.tex');
+    expect(rechercher('lettre brisebois', sources).find((x) => x.type === 'document')!.lien).toBe('/documents');
   });
 
   it('trouve les pages par leurs mots-clés', () => {

@@ -161,19 +161,19 @@ const DOCUMENTS = [
   },
   {
     // Ancien nommage, volontairement : montre le rattachement approximatif (« à confirmer » ou sûr selon le score).
-    chemin: 'cv/cv-safran-systemes-embarques-2026-10-22',
+    chemin: 'cv/cv-avelor-systemes-embarques-2026-10-22',
     titre: 'CV — Ingénieur·e systèmes embarqués',
     lignes: CV_BASE('Ingénieur·e systèmes embarqués junior · CDI dès septembre 2027', 'C, Python · STM32, Zephyr · bancs de test'),
     tex: false,
   },
   {
-    chemin: 'lettres/2026-10-22_safran_ingenieur-systemes-embarques-junior',
-    titre: 'Lettre — Safran (exemple)',
-    lignes: LETTRE('Safran — Éragny', 'candidature au poste d’ingénieur systèmes embarqués junior', ['Lettre fictive pour tester le rattachement avec un nommage à tirets bas.']),
+    chemin: 'lettres/2026-10-22_avelor_ingenieur-systemes-embarques-junior',
+    titre: 'Lettre — Avelor Aéronautique (exemple)',
+    lignes: LETTRE('Avelor Aéronautique — Éragny', 'candidature au poste d’ingénieur systèmes embarqués junior', ['Lettre fictive pour tester le rattachement avec un nommage à tirets bas.']),
     tex: true,
   },
   {
-    chemin: 'cv/2026-11-05_nintendo-nerd_software-engineer-low-level',
+    chemin: 'cv/2026-11-05_pixelune_software-engineer-low-level',
     titre: 'CV — Software Engineer, low-level',
     lignes: CV_BASE('Embedded / low-level software engineer · Paris · September 2027', 'C, C++, Rust · SIMD, emulation · Git'),
     tex: true,

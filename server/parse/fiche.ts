@@ -61,7 +61,7 @@ export function lireFiche(chemin: string, md: string): FicheLue {
   }
   if (section) sections.push({ titre: section.titre, contenu: section.lignes.join('\n').trim() });
 
-  // Liens : chaque URL des champs d'en-tête. « Candidature (site Thales) » → « Site Thales ».
+  // Liens : chaque URL des champs d'en-tête. « Candidature (site Orbitane) » → « Site Orbitane ».
   const liens: LienFiche[] = [];
   for (const c of champs) {
     for (const url of extraireUrls(c.valeur)) {

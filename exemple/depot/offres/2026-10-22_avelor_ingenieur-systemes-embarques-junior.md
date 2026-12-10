@@ -1,4 +1,4 @@
-# Offre — Safran, Ingénieur systèmes embarqués junior, Éragny
+# Offre — Avelor Aéronautique, Ingénieur systèmes embarqués junior, Éragny
 
 > **EXEMPLE — données fictives.** Offre inventée.
 

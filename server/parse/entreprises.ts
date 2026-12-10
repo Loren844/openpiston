@@ -28,12 +28,6 @@ export const GRANDS_GROUPES_PAR_DEFAUT: EntreeGrandGroupe[] = [
 
 export type { ListesEntreprises };
 
-/**
- * Cible des versions d'avant la 5.0 (codée en dur à l'époque). Reprise une seule fois dans un
- * `entreprises.json` existant qui n'a pas encore la clé `ciblesPrioritaires`, pour que rien ne change
- * à la mise à jour. Une nouvelle installation commence avec une liste vide.
- */
-export const CIBLES_AVANT_V5: EntreeGrandGroupe[] = [{ nom: 'Nintendo NERD', alias: ['Nintendo'] }];
 
 function contientMots(texte: string, mots: string): boolean {
   const t = ` ${normaliser(texte).replace(/[^a-z0-9]+/g, ' ')} `;
@@ -86,12 +80,12 @@ export function validerListe(donnees: unknown): EntreeGrandGroupe[] {
 
 /**
  * Valide tout `entreprises.json`. `ciblesPrioritaires` absente (fichier d'avant la 5.0) : `migrer` est vrai
- * et la liste vaut CIBLES_AVANT_V5.
+ * et la liste est vide, comme sur une nouvelle installation.
  */
 export function validerListes(donnees: unknown): { listes: ListesEntreprises; migrer: boolean } {
   const grandsGroupes = validerListe(donnees);
   const brut = (donnees as { ciblesPrioritaires?: unknown })?.ciblesPrioritaires;
-  if (brut === undefined) return { listes: { grandsGroupes, ciblesPrioritaires: CIBLES_AVANT_V5 }, migrer: true };
+  if (brut === undefined) return { listes: { grandsGroupes, ciblesPrioritaires: [] }, migrer: true };
   return { listes: { grandsGroupes, ciblesPrioritaires: validerEntrees(brut, 'ciblesPrioritaires') }, migrer: false };
 }
 

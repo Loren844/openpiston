@@ -96,7 +96,7 @@ export function EntreprisesSuivies() {
           >
             <p className="text-[12.5px] text-muted">
               Une entreprise par ligne. Pour d’autres façons de l’écrire, ajoutez-les après deux-points, séparées par des virgules :{' '}
-              <code className="text-[12px]">Nintendo NERD : Nintendo, Nintendo European Research &amp; Development</code>. Un nom est
+              <code className="text-[12px]">Orbitane : Orbitane Group, Orbitane Avionique</code>. Un nom est
               reconnu comme mot entier, sans tenir compte des accents ni des majuscules.
             </p>
             <label className="block space-y-1.5">

@@ -217,7 +217,7 @@ export class Depot {
 
   /**
    * Grands groupes et cibles prioritaires : `/data/entreprises.json`, créé au premier démarrage (grands groupes
-   * par défaut, aucune cible). Un fichier d'avant la 5.0 reçoit la clé `ciblesPrioritaires` (voir CIBLES_AVANT_V5).
+   * par défaut, aucune cible). Un fichier d'avant la 5.0 reçoit la clé `ciblesPrioritaires`, vide.
    */
   listesEntreprises(): { listes: ListesEntreprises; erreur: string | null } {
     const chemin = join(this.dossierDonnees, 'entreprises.json');

@@ -60,9 +60,10 @@ describe('offres ajoutées à la main', () => {
 
   it('ajoute une offre, suivie et analysée comme celles du dépôt, sans toucher au dépôt', async () => {
     const avant = readFileSync(join(tmp, 'depot', 'offres', 'envoyees.md'), 'utf8');
+    expect((await api('PUT', '/api/entreprises', { grandsGroupes: [{ nom: 'Orbitane' }], ciblesPrioritaires: [] })).code).toBe(200);
     const r = await api<{ offre: Offre }>('POST', '/api/offres', {
       poste: 'Ingénieur firmware',
-      entreprise: 'Thales',
+      entreprise: 'Orbitane',
       lieu: 'Vélizy (78)',
       contrat: 'CDI',
       origine: 'Salon',
@@ -84,9 +85,9 @@ describe('offres ajoutées à la main', () => {
 
   it('modifie et supprime ; le suivi part avec l’offre', async () => {
     const id = depot.manuelles.offres[0].id;
-    const m = await api<{ offre: Offre }>('PUT', `/api/offres/${id}`, { poste: 'Ingénieur firmware senior', entreprise: 'Thales', url: 'https://thales.example.com/o/1' });
+    const m = await api<{ offre: Offre }>('PUT', `/api/offres/${id}`, { poste: 'Ingénieur firmware senior', entreprise: 'Orbitane', url: 'https://orbitane.example.com/o/1' });
     expect(m.code).toBe(200);
-    expect(m.corps.offre).toMatchObject({ poste: 'Ingénieur firmware senior', lieu: null, sources: [{ origine: 'saisie', url: 'https://thales.example.com/o/1' }] });
+    expect(m.corps.offre).toMatchObject({ poste: 'Ingénieur firmware senior', lieu: null, sources: [{ origine: 'saisie', url: 'https://orbitane.example.com/o/1' }] });
     expect((await api('PUT', '/api/offres/m-0000000000', { poste: 'x', entreprise: 'y' })).code).toBe(404);
     // Une offre du dépôt ne se supprime pas ici.
     const duDepot = depot.donnees.offres.find((o) => o.provenance === 'envoyee')!;
@@ -218,7 +219,7 @@ describe('agenda .ics', () => {
 describe('contrôles avant envoi', () => {
   const PROFIL = '# P\n## Identité et contact\n- E-mail : camille@exemple.fr. Téléphone : 06 11 22 33 44.\n## Expériences\n- Stage chez Brisebois Électronique.';
   const doc = (id: string, type: 'cv' | 'lettre', tex = true) => ({ id, type, nom: id, dossier: type === 'cv' ? 'cv' : 'lettres', tex: tex ? `${id}.tex` : null, pdf: `${id}.pdf`, autres: [], date: null, jetons: [] }) as const;
-  const LETTRE_OK = '\\documentclass{letter}\\begin{document}Paris, le 5 décembre 2026\\\\Madame, Monsieur, je souhaite rejoindre Thales Avionics.\\end{document}';
+  const LETTRE_OK = '\\documentclass{letter}\\begin{document}Paris, le 5 décembre 2026\\\\Madame, Monsieur, je souhaite rejoindre Orbitane Avionique.\\end{document}';
   const CV_OK = '\\documentclass{article}\\begin{document}Camille — camille@exemple.fr — 06.11.22.33.44 % commentaire XXX\\end{document}';
   const PDF_1 = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Pages /Count 1 >> endobj 2 0 obj << /Type /Page >> endobj');
   const source = (fichiers: Record<string, string | Buffer>, dates: Record<string, string> = {}): SourceControles => ({
@@ -226,23 +227,23 @@ describe('contrôles avant envoi', () => {
     lireBinaire: (c) => (fichiers[c] instanceof Buffer ? (fichiers[c] as Buffer) : null),
     dateFichier: async (c) => dates[c] ?? '2026-12-01T10:00:00Z',
   });
-  const base = { ...({} as Offre), id: 'o', entreprise: 'Thales Avionics', cv: { documentId: 'cv', score: 1, confiance: 'auto' }, lettre: { documentId: 'l', score: 1, confiance: 'auto' } } as Offre;
+  const base = { ...({} as Offre), id: 'o', entreprise: 'Orbitane Avionique', cv: { documentId: 'cv', score: 1, confiance: 'auto' }, lettre: { documentId: 'l', score: 1, confiance: 'auto' } } as Offre;
   const docs = [doc('cv', 'cv'), doc('l', 'lettre')];
   const lancer = (f: Record<string, string | Buffer>, autres: string[] = [], dates: Record<string, string> = {}, o: Offre = base) =>
     controler(o, docs as never, autres, PROFIL, source(f, dates), '2026-12-09');
 
   it('tout va bien : uniquement des contrôles passés', async () => {
-    const r = await lancer({ 'cv.tex': CV_OK, 'l.tex': LETTRE_OK, 'cv.pdf': PDF_1, 'l.pdf': PDF_1 }, ['Safran', 'Brisebois Électronique']);
+    const r = await lancer({ 'cv.tex': CV_OK, 'l.tex': LETTRE_OK, 'cv.pdf': PDF_1, 'l.pdf': PDF_1 }, ['Avelor', 'Brisebois Électronique']);
     expect(r.filter((c) => c.niveau !== 'ok')).toEqual([]);
-    expect(r.map((c) => c.message)).toContain('La lettre cite « Thales Avionics ».');
+    expect(r.map((c) => c.message)).toContain('La lettre cite « Orbitane Avionique ».');
   });
 
   it('lettre d’une autre candidature, entreprise absente, texte à compléter, date ancienne', async () => {
-    const lettre = '\\begin{document}Paris, le 2 novembre 2026. Je souhaite rejoindre Safran pour [Poste]. \\end{document}';
-    const r = await lancer({ 'cv.tex': CV_OK, 'l.tex': lettre, 'cv.pdf': PDF_1, 'l.pdf': PDF_1 }, ['Safran', 'Brisebois Électronique']);
+    const lettre = '\\begin{document}Paris, le 2 novembre 2026. Je souhaite rejoindre Avelor pour [Poste]. \\end{document}';
+    const r = await lancer({ 'cv.tex': CV_OK, 'l.tex': lettre, 'cv.pdf': PDF_1, 'l.pdf': PDF_1 }, ['Avelor', 'Brisebois Électronique']);
     const m = r.map((c) => `${c.niveau}: ${c.message}`);
-    expect(m).toContain('erreur: La lettre cite « Safran », entreprise d’une autre de vos offres : reste d’une autre candidature ?');
-    expect(m).toContain('attention: La lettre ne cite pas « Thales Avionics ».');
+    expect(m).toContain('erreur: La lettre cite « Avelor », entreprise d’une autre de vos offres : reste d’une autre candidature ?');
+    expect(m).toContain('attention: La lettre ne cite pas « Orbitane Avionique ».');
     expect(m.some((x) => /^erreur: Texte à compléter dans la lettre : \[Poste\]/.test(x))).toBe(true);
     expect(m).toContain('attention: La lettre est datée du 02/11/2026 : mettez la date du jour.');
     // Une expérience de profil.md (Brisebois) n'est pas une autre candidature.
@@ -274,7 +275,7 @@ describe('contrôles avant envoi', () => {
 
   it('lit les dates écrites et le texte d’un .tex', () => {
     expect(datesEcrites('Paris, le 1er décembre 2026 et le 15 Août 2027')).toEqual(['2026-12-01', '2027-08-15']);
-    expect(texteDuTex('Bonjour % caché\n\\textbf{Thales} 50\\% \\\\ fin').replace(/\s+/g, ' ').trim()).toBe('Bonjour Thales 50% fin');
+    expect(texteDuTex('Bonjour % caché\n\\textbf{Orbitane} 50\\% \\\\ fin').replace(/\s+/g, ' ').trim()).toBe('Bonjour Orbitane 50% fin');
   });
 
   it('API : contrôles d’une offre de l’exemple', async () => {

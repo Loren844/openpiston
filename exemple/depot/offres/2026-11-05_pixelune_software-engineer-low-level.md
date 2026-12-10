@@ -1,9 +1,9 @@
-# Offre — Nintendo European Research & Development, Software Engineer – Low-level optimisation, Paris
+# Offre — Pixelune Studio, Software Engineer – Low-level optimisation, Paris
 
-> **EXEMPLE — données fictives.** Cette offre n'existe pas ; elle sert à tester le badge Nintendo NERD.
+> **EXEMPLE — données fictives.** Cette offre n'existe pas ; elle sert à tester le badge « cible prioritaire ».
 
 - Source : Greenhouse, publiée le 4 nov. 2026
-- Lien : https://job-boards.eu.greenhouse.io/nintendoeuropeanresearchanddevelopment/jobs/9000000004
+- Lien : https://job-boards.eu.greenhouse.io/pixelune-exemple/jobs/9000000004
 - Contrat : CDI
 
 ## Texte de l'offre

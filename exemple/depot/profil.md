@@ -25,5 +25,5 @@
 | Outils | Git, GitLab CI, Docker |
 
 ## Cibles prioritaires
-- Nintendo NERD (Paris).
+- Pixelune Studio (Paris).
 - Grands groupes.

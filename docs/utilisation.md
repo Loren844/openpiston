@@ -80,7 +80,7 @@ seule et l’erreur s’affiche dans la vue d’ensemble. Restaurez une copie, O
   - **Grands groupes** : le badge *grand groupe* quand la fiche ne le précise pas.
 
   Une offre correspond quand le nom ou un alias apparaît en mots entiers dans le nom de l’entreprise, sans accents ni
-  casse (`Safran` reconnaît « Safran Electronics », pas « Safranet »). Les
+  casse (`Avelor` reconnaît « Avelor Aéronautique », pas « Avelorix »). Les
   listes sont gardées dans **`/data/entreprises.json`**, jamais dans le dépôt, et la page se met à jour tout de
   suite. Le fichier peut aussi se modifier à la main ; il est relu automatiquement.
 - Sans clone Git (dossier du dépôt monté directement), `profil.md` est en lecture seule.

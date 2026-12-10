@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { analyserExperience, analyserSalaire } from '../parse/analyse.ts';
 import { lireDate, lundiDeLaSemaine } from '../parse/dates.ts';
 import { inventorierDocuments, estGenerique } from '../parse/documents.ts';
-import { CIBLES_AVANT_V5, ciblePrioritaire, classifier, GRANDS_GROUPES_PAR_DEFAUT, validerListe, validerListes, validerSaisieEntreprises } from '../parse/entreprises.ts';
+import { ciblePrioritaire, classifier, GRANDS_GROUPES_PAR_DEFAUT, validerListe, validerListes, validerSaisieEntreprises } from '../parse/entreprises.ts';
 import { lireFiche } from '../parse/fiche.ts';
 import { construireJeu, villeDepuisLieu, type Lecteur } from '../parse/index.ts';
 import { cleColonne, lireJournal, statutDepuisTexte } from '../parse/journal.ts';
@@ -76,8 +76,8 @@ describe('URL canonique', () => {
     );
   });
   it('garde les paramètres qui identifient l’offre', () => {
-    expect(urlCanonique('https://careers.thalesgroup.com/fr/fr/apply?jobSeqNo=ABC&utm_campaign=z')).toBe(
-      'https://careers.thalesgroup.com/fr/fr/apply?jobSeqNo=ABC',
+    expect(urlCanonique('https://carrieres.orbitane.example/fr/fr/apply?jobSeqNo=ABC&utm_campaign=z')).toBe(
+      'https://carrieres.orbitane.example/fr/fr/apply?jobSeqNo=ABC',
     );
   });
   it('normalise LinkedIn (id numérique, sous-domaine pays, recherche)', () => {
@@ -89,8 +89,8 @@ describe('URL canonique', () => {
   it('normalise Indeed (jk) et Welcome to the Jungle (langue)', () => {
     expect(urlCanonique('https://fr.indeed.com/viewjob?jk=ABC123&from=serp&vjs=3')).toBe('https://indeed.com/viewjob?jk=abc123');
     expect(urlCanonique('https://fr.indeed.com/rc/clk?jk=abc123&tk=x')).toBe('https://indeed.com/viewjob?jk=abc123');
-    expect(urlCanonique('https://www.welcometothejungle.com/en/companies/thales/jobs/xyz_paris?q=1')).toBe(
-      urlCanonique('https://www.welcometothejungle.com/fr/companies/thales/jobs/xyz_paris/'),
+    expect(urlCanonique('https://www.welcometothejungle.com/en/companies/orbitane/jobs/xyz_paris?q=1')).toBe(
+      urlCanonique('https://www.welcometothejungle.com/fr/companies/orbitane/jobs/xyz_paris/'),
     );
   });
   it('refuse ce qui n’est pas une URL http(s)', () => {
@@ -107,8 +107,8 @@ describe('URL canonique', () => {
   });
   it('nomme les sites', () => {
     expect(siteDepuisUrl('https://fr.indeed.com/viewjob?jk=1')).toBe('Indeed');
-    expect(siteDepuisUrl('https://job-boards.eu.greenhouse.io/nintendo/jobs/1')).toBe('Greenhouse');
-    expect(siteDepuisUrl('https://careers.thalesgroup.com/x')).toBe('Site careers.thalesgroup.com');
+    expect(siteDepuisUrl('https://job-boards.eu.greenhouse.io/pixelune/jobs/1')).toBe('Greenhouse');
+    expect(siteDepuisUrl('https://carrieres.orbitane.example/x')).toBe('Site carrieres.orbitane.example');
   });
 });
 
@@ -181,7 +181,7 @@ describe('analyse : expérience', () => {
     expect(analyserExperience([{ texte: 'Expérience : 0 à 2 ans', origine: 'fiche' }]).niveau).toBe('ok');
   });
   it('ne confond pas Bac+5, des effectifs ou un budget avec une expérience', () => {
-    const t = 'Diplômé Bac+5. Thales compte 85 000 collaborateurs dans 65 pays et investit 4,5 milliards par an.';
+    const t = 'Diplômé Bac+5. Orbitane compte 85 000 collaborateurs dans 65 pays et investit 4,5 milliards par an.';
     expect(analyserExperience([{ texte: t, origine: 'annonce' }]).niveau).toBe('non_indique');
   });
   it('signale « à vérifier » une formulation sans nombre', () => {
@@ -224,7 +224,7 @@ describe('entreprises', () => {
     expect(classifier('Thales', null, DEFAUT).type).toBe('grand_groupe');
     expect(classifier('KNDS / Nexter', null, DEFAUT).type).toBe('grand_groupe');
     expect(classifier('Renault Group', null, DEFAUT).type).toBe('grand_groupe');
-    expect(classifier('Sagemcom', null, DEFAUT).type).toBe('non_classee');
+    expect(classifier('Brisebois Électronique', null, DEFAUT).type).toBe('non_classee');
   });
   it('n’accroche pas un mot au milieu d’un autre', () => {
     expect(classifier('Thalesia Conseil', null, DEFAUT).type).toBe('non_classee');
@@ -233,31 +233,31 @@ describe('entreprises', () => {
     expect(classifier('Inconnue SA', true, VIDE)).toEqual({ type: 'grand_groupe', origine: 'fiche', cible: null });
   });
   it('reconnaît les cibles prioritaires de la liste, alias compris', () => {
-    const cibles = [{ nom: 'Nintendo NERD', alias: ['Nintendo'] }, { nom: 'Atelier Quartz' }];
-    expect(ciblePrioritaire('Nintendo European Research & Development', cibles)).toBe('Nintendo NERD');
-    expect(ciblePrioritaire('NERD (Nintendo)', cibles)).toBe('Nintendo NERD');
-    expect(ciblePrioritaire('Nerd Agency', cibles)).toBeNull();
+    const cibles = [{ nom: 'Pixelune', alias: ['PXL'] }, { nom: 'Atelier Quartz' }];
+    expect(ciblePrioritaire('Pixelune Studio', cibles)).toBe('Pixelune');
+    expect(ciblePrioritaire('PXL (Paris)', cibles)).toBe('Pixelune');
+    expect(ciblePrioritaire('Pixelunettes', cibles)).toBeNull();
     expect(ciblePrioritaire('atelier quartz', cibles)).toBe('Atelier Quartz');
-    expect(ciblePrioritaire('Nintendo', [])).toBeNull();
+    expect(ciblePrioritaire('Pixelune', [])).toBeNull();
     // Une cible peut aussi être un grand groupe : les deux badges.
-    expect(classifier('Thales', null, { grandsGroupes: GRANDS_GROUPES_PAR_DEFAUT, ciblesPrioritaires: [{ nom: 'Thales' }] })).toEqual({
+    expect(classifier('Orbitane', null, { grandsGroupes: [{ nom: 'Orbitane' }], ciblesPrioritaires: [{ nom: 'Orbitane' }] })).toEqual({
       type: 'grand_groupe',
       origine: 'liste',
-      cible: 'Thales',
+      cible: 'Orbitane',
     });
   });
   it('valide entreprises.json', () => {
-    expect(validerListe({ grandsGroupes: ['Safran', { nom: 'Forvia', alias: ['Faurecia', ' ', 3] }] })).toEqual([
-      { nom: 'Safran', alias: [] },
-      { nom: 'Forvia', alias: ['Faurecia'] },
+    expect(validerListe({ grandsGroupes: ['Avelor', { nom: 'Kerlann', alias: ['Kerlann Systèmes', ' ', 3] }] })).toEqual([
+      { nom: 'Avelor', alias: [] },
+      { nom: 'Kerlann', alias: ['Kerlann Systèmes'] },
     ]);
     expect(() => validerListe({})).toThrow(/grandsGroupes/);
     expect(() => validerListe({ grandsGroupes: [{ nom: '' }] })).toThrow(/entrée n° 1/);
   });
   it('reprend la cible d’avant la 5.0 dans un fichier sans « ciblesPrioritaires »', () => {
-    expect(validerListes({ grandsGroupes: [] })).toEqual({ listes: { grandsGroupes: [], ciblesPrioritaires: CIBLES_AVANT_V5 }, migrer: true });
+    expect(validerListes({ grandsGroupes: [] })).toEqual({ listes: { grandsGroupes: [], ciblesPrioritaires: [] }, migrer: true });
     expect(validerListes({ grandsGroupes: [], ciblesPrioritaires: [] })).toEqual({ listes: { grandsGroupes: [], ciblesPrioritaires: [] }, migrer: false });
-    expect(() => validerListes({ grandsGroupes: [], ciblesPrioritaires: 'Nintendo' })).toThrow(/ciblesPrioritaires/);
+    expect(() => validerListes({ grandsGroupes: [], ciblesPrioritaires: 'Pixelune' })).toThrow(/ciblesPrioritaires/);
   });
   it('valide une saisie de la page Profil', () => {
     expect(validerSaisieEntreprises({ grandsGroupes: ['A'], ciblesPrioritaires: [{ nom: ' B ', alias: ['b2'] }] })).toEqual({
@@ -427,16 +427,16 @@ describe('cas limites d’assemblage', () => {
   });
 
   it('crée une offre à partir d’une fiche sans ligne de journal', () => {
-    const fiche = '# Offre — Nintendo European Research & Development, Candidature spontanée, Paris\n- Lien : https://job-boards.eu.greenhouse.io/nerd/jobs/1\n';
-    const jeu = construireJeu(lecteurMemoire({ 'offres/2026-12-09_nintendo_spontanee.md': fiche }), { grandsGroupes: [], ciblesPrioritaires: CIBLES_AVANT_V5 });
+    const fiche = '# Offre — Pixelune Studio, Candidature spontanée, Paris\n- Lien : https://job-boards.eu.greenhouse.io/pixelune/jobs/1\n';
+    const jeu = construireJeu(lecteurMemoire({ 'offres/2026-12-09_pixelune_spontanee.md': fiche }), { grandsGroupes: [], ciblesPrioritaires: [{ nom: 'Pixelune' }] });
     expect(jeu.offres).toHaveLength(1);
     expect(jeu.offres[0]).toMatchObject({
       provenance: 'fiche',
-      entreprise: 'Nintendo European Research & Development',
+      entreprise: 'Pixelune Studio',
       poste: 'Candidature spontanée',
       lieu: 'Paris',
       contrat: null,
-      classification: { cible: 'Nintendo NERD' },
+      classification: { cible: 'Pixelune' },
     });
     expect(jeu.avertissements.some((a) => a.fichier === 'offres/envoyees.md')).toBe(true);
   });
