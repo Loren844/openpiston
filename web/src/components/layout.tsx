@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { useRaccourcis } from '@/hooks/raccourcis';
 import { useTheme, type Theme } from '@/hooks/theme';
 import { Bouton } from './ui/button';
-import { ContenuDialogue, Dialogue, PanneauLateral } from './ui/dialog';
+import { ContenuDialogue, DeclencheurDialogue, Dialogue, FermerDialogue, PanneauLateral } from './ui/dialog';
 import { Touche } from './ui/kbd';
 import { RechercheGlobale, useOuvrirRecherche } from './recherche';
 
@@ -223,9 +223,28 @@ function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: 
             <Keyboard aria-hidden />
             Raccourcis
           </Bouton>
-          <Bouton variante="fantome" taille="iconePetit" aria-label="Se déconnecter" title="Se déconnecter" onClick={() => deconnexion.mutate()}>
-            <LogOut aria-hidden />
-          </Bouton>
+          <Dialogue>
+            <DeclencheurDialogue asChild>
+              <Bouton variante="fantome" taille="iconePetit" aria-label="Se déconnecter" title="Se déconnecter">
+                <LogOut aria-hidden />
+              </Bouton>
+            </DeclencheurDialogue>
+            <ContenuDialogue titre="Se déconnecter ?" description="Le mot de passe sera redemandé pour revenir. Vos données restent enregistrées." className="max-w-sm">
+              {deconnexion.error && (
+                <p role="alert" className="rounded-md bg-danger-bg px-2.5 py-2 text-[12.5px] text-danger-fg">
+                  {deconnexion.error.message}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <FermerDialogue asChild>
+                  <Bouton variante="fantome">Annuler</Bouton>
+                </FermerDialogue>
+                <Bouton variante="principal" autoFocus disabled={deconnexion.isPending} onClick={() => deconnexion.mutate()}>
+                  <LogOut aria-hidden /> Se déconnecter
+                </Bouton>
+              </div>
+            </ContenuDialogue>
+          </Dialogue>
         </div>
       </div>
     </div>

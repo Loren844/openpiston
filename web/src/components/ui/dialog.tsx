@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 
 export const Dialogue = D.Root;
 export const DeclencheurDialogue = D.Trigger;
+export const FermerDialogue = D.Close;
 
 export function ContenuDialogue({ titre, description, children, className }: { titre: string; description?: string; children: ReactNode; className?: string }) {
   return (

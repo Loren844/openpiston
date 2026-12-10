@@ -82,9 +82,11 @@ export function useDeconnexion() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => requete('/api/deconnexion', { method: 'POST', body: '{}' }),
+    // Rechargement complet : vide d'un coup le cache, les requêtes en cours et l'état des pages, et affiche
+    // l'écran de connexion sans qu'il faille recharger à la main.
     onSuccess: () => {
       qc.clear();
-      qc.setQueryData(['session'], { connecte: false });
+      window.location.replace('/');
     },
   });
 }
