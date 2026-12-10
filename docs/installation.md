@@ -112,6 +112,20 @@ publiée, voir le [CHANGELOG](../CHANGELOG.md)) ou par `sha-<commit>`.
 brouillons de l’éditeur sont gardés. **Gardez vos noms de volumes** (`veille-depot`, `veille-data`) et le même projet
 Compose : en changer crée des volumes vides, et le suivi n’apparaît plus.
 
+## Mot de passe oublié
+
+Le mot de passe n’est enregistré nulle part dans OpenPiston, ni dans `/data` ni dans le dépôt : c’est la valeur de
+`OPENPISTON_PASSWORD` dans la configuration du conteneur. Il n’y a donc pas de lien de réinitialisation.
+
+- **Le retrouver** : ouvrez le `docker-compose.yml` (ou le `.env`) sur la machine, ou, dans l’interface Docker du
+  NAS, la configuration du projet ou du conteneur (variables d’environnement).
+- **Le changer** : remplacez la valeur (8 caractères au moins) puis recréez le conteneur, `docker compose up -d` (ou
+  *Redéployer* / *Reconstruire* le projet dans l’interface du NAS). Un simple redémarrage ne relit pas toujours le
+  fichier.
+
+Les données de `/data` et le dépôt sont conservés. Si `OPENPISTON_SESSION_SECRET` ne change pas, les sessions déjà
+ouvertes restent valides jusqu’à leur expiration ; changez aussi ce secret pour déconnecter tous les appareils.
+
 ## Exemple pas à pas : NAS UGREEN (UGOS Pro)
 
 Testé sur un UGREEN DXP2800. Le principe est le même sur Synology (Container Manager) ou QNAP (Container Station).

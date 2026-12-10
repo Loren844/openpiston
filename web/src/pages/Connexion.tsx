@@ -43,6 +43,14 @@ export function PageConnexion() {
           <Lock aria-hidden />
           {connexion.isPending ? 'Vérification…' : 'Se connecter'}
         </Bouton>
+        <details className="mt-4 text-[12.5px] text-muted">
+          <summary className="cursor-pointer select-none hover:text-foreground">Mot de passe oublié ?</summary>
+          <p className="mt-2">
+            Il n’est stocké nulle part dans l’application : c’est la variable <code>OPENPISTON_PASSWORD</code> du fichier
+            de configuration Docker (<code>docker-compose.yml</code> ou <code>.env</code>) sur la machine qui héberge
+            OpenPiston. Lisez-la ou changez-la là, puis redémarrez le conteneur. Vos données ne sont pas touchées.
+          </p>
+        </details>
       </form>
     </main>
   );
