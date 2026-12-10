@@ -1,6 +1,6 @@
 // Indicateurs de la page Statistiques. Fonctions pures : tout vient des offres (dépôt + suivi).
 // Un indicateur sans donnée renvoie null (affiché « — »), jamais une valeur inventée.
-import type { Offre, Statut } from '@shared/types';
+import { LIBELLES_CATEGORIE, type Offre, type Statut } from '@shared/types';
 import { ajouterJours, lundi } from './format';
 import { etapeAtteinte } from './statuts';
 
@@ -112,7 +112,7 @@ export function repartition(offres: Offre[], cles: (o: Offre) => string[]): Lign
 
 export function typeEntreprise(o: Offre): string {
   if (o.classification.cible) return 'Cible prioritaire';
-  return o.classification.type === 'grand_groupe' ? 'Grand groupe' : 'Non classée';
+  return LIBELLES_CATEGORIE[o.classification.type];
 }
 
 const TRANCHES = [

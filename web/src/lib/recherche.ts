@@ -1,6 +1,7 @@
 // Recherche plein texte côté navigateur : sans accents, sans casse, tous les mots doivent apparaître.
 // Tout se passe dans la page, sur les données déjà chargées : aucune requête de plus.
-import type { Contact, DocumentCandidature, Offre } from '@shared/types';
+import { LIBELLES_CATEGORIE, type Contact, type DocumentCandidature, type Offre } from '@shared/types';
+import type { GroupeEntreprise } from './entreprises';
 
 /** Minuscules, sans accents, espaces simples. */
 export function normaliserRecherche(s: string): string {
@@ -20,7 +21,7 @@ export const correspond = (texteNormalise: string, mots: string[]) => mots.every
 
 // --- Recherche globale -----------------------------------------------------------
 
-export type TypeResultat = 'page' | 'offre' | 'contact' | 'document';
+export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'document';
 
 export interface Resultat {
   type: TypeResultat;
@@ -57,6 +58,7 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Offres', lien: '/offres', motsCles: 'annonces liste' },
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
   { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens relances calendrier ics' },
+  { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
   { titre: 'Contacts', lien: '/contacts', motsCles: 'reseau recruteurs personnes' },
   { titre: 'Documents', lien: '/documents', motsCles: 'cv lettres latex editeur' },
   { titre: 'Statistiques', lien: '/statistiques', motsCles: 'graphiques taux delais export' },
@@ -106,6 +108,23 @@ function elementsContact(c: Contact): Element {
   };
 }
 
+function elementsEntreprise(g: GroupeEntreprise): Element {
+  return {
+    type: 'entreprise',
+    cle: `e:${g.cle}`,
+    titre: g.nom,
+    sousTitre: [LIBELLES_CATEGORIE[g.type], `${g.offres.length} offre${g.offres.length > 1 ? 's' : ''}`, ...g.tags.map((t) => `#${t}`)].join(' · '),
+    lien: `/entreprises?e=${encodeURIComponent(g.cle)}`,
+    champs: [
+      { nom: 'Nom', texte: g.nom, titre: true },
+      { nom: 'Alias', texte: g.fiche?.alias.join(' ') },
+      { nom: 'Tags', texte: g.tags.join(' '), visible: true },
+      { nom: 'Catégorie', texte: g.type === 'non_classee' ? null : LIBELLES_CATEGORIE[g.type], visible: true },
+      { nom: 'Notes', texte: g.fiche?.notes },
+    ],
+  };
+}
+
 function elementsDocument(d: DocumentCandidature): Element {
   return {
     type: 'document',
@@ -129,17 +148,18 @@ export function extraire(texte: string, mot: string): string {
   return `${debut > 0 ? '…' : ''}${plat.slice(debut, fin).trim()}${fin < plat.length ? '…' : ''}`;
 }
 
-/** Cherche dans les pages, les offres, les contacts et les documents. Tous les mots doivent apparaître. */
+/** Cherche dans les pages, les offres, les entreprises, les contacts et les documents. Tous les mots doivent apparaître. */
 export function rechercher(
   q: string,
-  sources: { offres: Offre[]; contacts: Contact[]; documents: DocumentCandidature[] },
-  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, contact: 5, document: 5 },
+  sources: { offres: Offre[]; contacts: Contact[]; documents: DocumentCandidature[]; entreprises?: GroupeEntreprise[] },
+  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, document: 5 },
 ): Resultat[] {
   const mots = motsRecherche(q);
   if (!mots.length) return [];
   const elements: Element[] = [
     ...PAGES.map((p) => ({ type: 'page' as const, cle: `p:${p.lien}`, titre: p.titre, sousTitre: 'Page', lien: p.lien, champs: [{ nom: 'Page', texte: `${p.titre} ${p.motsCles}`, titre: true }] })),
     ...sources.offres.map(elementsOffre),
+    ...(sources.entreprises ?? []).map(elementsEntreprise),
     ...sources.contacts.map(elementsContact),
     ...sources.documents.map(elementsDocument),
   ];
@@ -160,7 +180,7 @@ export function rechercher(
     }
     res.push({ type: el.type, cle: el.cle, titre: el.titre, sousTitre: el.sousTitre, lien: el.lien, extrait, score });
   }
-  const ordre: TypeResultat[] = ['page', 'offre', 'contact', 'document'];
+  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'document'];
   return ordre.flatMap((t) =>
     res
       .filter((r) => r.type === t)

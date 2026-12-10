@@ -162,7 +162,13 @@ export function PageOffre() {
             {o.poste ?? "Poste non indiqué"}
           </h1>
           <p className="mt-1 text-muted">
-            {o.entreprise ?? "Entreprise non indiquée"}
+            {o.entreprise && o.cleEntreprise ? (
+              <Link to={`/entreprises?e=${encodeURIComponent(o.cleEntreprise)}`} className="hover:text-foreground hover:underline" title="Fiche de l’entreprise">
+                {o.entreprise}
+              </Link>
+            ) : (
+              (o.entreprise ?? "Entreprise non indiquée")
+            )}
             {o.lieu ? ` · ${o.lieu}` : ""}
           </p>
         </div>
@@ -282,6 +288,9 @@ export function PageOffre() {
               <dl className="divide-y divide-border">
                 <Info libelle="Entreprise">
                   <Valeur v={o.entreprise} />
+                  {o.classification.tags.length > 0 && (
+                    <span className="ml-2 text-[12px] text-subtle">{o.classification.tags.map((t) => `#${t}`).join(" ")}</span>
+                  )}
                 </Info>
                 <Info libelle="Lieu">
                   <Valeur v={o.lieu} />

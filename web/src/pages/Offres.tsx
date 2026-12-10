@@ -1,7 +1,7 @@
 import { AlertCircle, ArrowDown, ArrowUp, ChevronsUpDown, FileText, Hand, Inbox, Mail, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import type { Offre, Statut } from '@shared/types';
+import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, type Offre, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { BadgeExperience } from '@/components/experience';
@@ -89,6 +89,8 @@ export function PageOffres() {
   const au = params.get('au') ?? '';
   const ecartees = params.get('ecartees') === '1' || statut === 'ecartee';
   const prioritaires = params.get('prioritaires') === '1';
+  const categorie = params.get('categorie') ?? '';
+  const tag = params.get('tag') ?? '';
   const tri = (params.get('tri') ?? 'digest') as CleTri;
   const ordre = (params.get('ordre') ?? (tri === 'digest' || tri === 'publiee' ? 'desc' : 'asc')) as 'asc' | 'desc';
 
@@ -125,6 +127,7 @@ export function PageOffres() {
       villes: uniques(o.map((x) => x.ville)),
       contrats: uniques(o.map((x) => x.contrat)),
       sources: uniques(o.flatMap((x) => x.sources.map((s) => s.site))),
+      tags: uniques(o.flatMap((x) => x.classification.tags)),
     };
   }, [data]);
 
@@ -142,6 +145,8 @@ export function PageOffres() {
       if (du && (!d || d < du)) return false;
       if (au && (!d || d > au)) return false;
       if (prioritaires && !o.classification.cible && o.classification.type !== 'grand_groupe') return false;
+      if (categorie && o.classification.type !== categorie) return false;
+      if (tag && !o.classification.tags.includes(tag)) return false;
       if (termes.length) {
         const texte = sansAccents([o.poste, o.entreprise, o.lieu, o.contrat, o.motifEcart, o.remarques, ...o.sources.map((s) => s.site)].filter(Boolean).join(' '));
         if (!termes.every((t) => texte.includes(t))) return false;
@@ -157,7 +162,7 @@ export function PageOffres() {
       if (vb === '' && va !== '') return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sens;
     });
-  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, tri, ordre]);
+  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, categorie, tag, tri, ordre]);
 
   useEffect(() => {
     if (selection < 0) return;
@@ -174,8 +179,8 @@ export function PageOffres() {
     Escape: () => setSelection(-1),
   });
 
-  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, prioritaires ? '1' : ''].some(Boolean);
-  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au].filter(Boolean).length;
+  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, categorie, tag, prioritaires ? '1' : ''].some(Boolean);
+  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au, categorie, tag].filter(Boolean).length;
 
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les offres">{error.message}</EtatVide>;
 
@@ -224,7 +229,7 @@ export function PageOffres() {
           <SlidersHorizontal aria-hidden />
           Filtres{nbFiltres > 0 ? ` (${nbFiltres})` : ''}
         </Bouton>
-        <div id="filtres-offres" className={cn('grid-cols-2 gap-2 sm:grid-cols-3 md:grid lg:grid-cols-[repeat(5,minmax(0,1fr))_9.5rem_9.5rem]', filtresOuverts ? 'grid' : 'hidden')}>
+        <div id="filtres-offres" className={cn('grid-cols-2 gap-2 sm:grid-cols-3 md:grid lg:grid-cols-5', filtresOuverts ? 'grid' : 'hidden')}>
           <Liste aria-label="Filtrer par statut" value={statut} onChange={(e) => maj('statut', e.target.value)}>
             <option value="">Tous les statuts</option>
             {ORDRE_STATUT.map((s) => (
@@ -255,6 +260,22 @@ export function PageOffres() {
             <option value="">Tous les sites</option>
             {options.sources.map((v) => (
               <option key={v}>{v}</option>
+            ))}
+          </Liste>
+          <Liste aria-label="Filtrer par catégorie d’entreprise" value={categorie} onChange={(e) => maj('categorie', e.target.value)}>
+            <option value="">Toutes les catégories</option>
+            {[...CATEGORIES_ENTREPRISE, 'non_classee' as const].map((c) => (
+              <option key={c} value={c}>
+                {LIBELLES_CATEGORIE[c]}
+              </option>
+            ))}
+          </Liste>
+          <Liste aria-label="Filtrer par tag d’entreprise" value={tag} onChange={(e) => maj('tag', e.target.value)} disabled={!options.tags.length} title={options.tags.length ? undefined : 'Aucun tag : ajoutez-en dans la page Entreprises'}>
+            <option value="">{options.tags.length ? 'Tous les tags' : 'Aucun tag'}</option>
+            {options.tags.map((v) => (
+              <option key={v} value={v}>
+                #{v}
+              </option>
             ))}
           </Liste>
           <Champ type="date" aria-label="Vue à partir du" title="Vue à partir du" value={du} max={au || undefined} onChange={(e) => maj('du', e.target.value)} />

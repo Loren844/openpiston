@@ -5,6 +5,7 @@ import { analyserExperience, analyserSalaire, type TexteSource } from './analyse
 import { lireDate } from './dates.ts';
 import { inventorierDocuments, rattacherDocuments, scoreDocument, estGenerique, type CibleRattachement } from './documents.ts';
 import { classifier, type ListesEntreprises } from './entreprises.ts';
+import { cleEntreprise } from '../../shared/entreprises.ts';
 import { lireFiche, trouverChamp, type FicheLue } from './fiche.ts';
 import { lireJournal, statutDepuisTexte, type LigneJournal } from './journal.ts';
 import { hashCourt, jetons, normaliser } from './texte.ts';
@@ -61,6 +62,7 @@ function depuisManuelle(m: OffreManuelle, listes: ListesEntreprises): Offre {
     manuelle: m,
     motifEcart: null,
     fiche: null,
+    cleEntreprise: cleEntreprise(m.entreprise) || null,
     classification: classifier(m.entreprise, null, listes),
     experience: analyserExperience([
       { texte: m.texteAnnonce, origine: 'annonce' },
@@ -272,7 +274,8 @@ export function construireJeu(lecteur: Lecteur, listes: ListesEntreprises, versi
             stack: f.stack,
           }
         : null,
-      classification: classifier(entreprise, f?.grandGroupe ?? null, listes),
+      cleEntreprise: entreprise ? cleEntreprise(entreprise) || null : null,
+      classification: classifier(entreprise, f?.categorie ?? null, listes),
       experience: analyserExperience(sourcesExp),
       salaire: analyserSalaire(champSalaire, f?.texteAnnonce ?? null),
       cv: null,

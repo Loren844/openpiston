@@ -1,5 +1,6 @@
 // Lecture d'une fiche d'offre `offres/AAAA-MM-JJ_entreprise_poste.md`.
-import type { Fiche } from '../../shared/types.ts';
+import { categorieDepuisTexte } from '../../shared/entreprises.ts';
+import type { CategorieEntreprise, Fiche } from '../../shared/types.ts';
 import { lireDate } from './dates.ts';
 import { normaliser, valeurOuNull } from './texte.ts';
 import { extraireUrls, siteDepuisUrl } from './urls.ts';
@@ -18,7 +19,8 @@ export interface FicheLue extends Fiche {
   titreEntreprise: string | null;
   titrePoste: string | null;
   titreLieu: string | null;
-  grandGroupe: boolean | null;
+  /** Catégorie lue dans le champ « Type d'entreprise », null si absent ou non reconnu. */
+  categorie: CategorieEntreprise | null;
 }
 
 const RE_CHAMP = /^\s*[-*]\s+(?:\*\*)?([^:*]{1,60}?)(?:\*\*)?\s*:\s+(.*)$/;
@@ -100,7 +102,7 @@ export function lireFiche(chemin: string, md: string): FicheLue {
   }
 
   const type = trouverChamp(champs, /^(type d.?entreprise|taille|categorie|type de societe)/);
-  const grandGroupe = type ? /grand\s*groupe|grande entreprise|multinationale/.test(normaliser(type)) : null;
+  const categorie = type ? categorieDepuisTexte(type) : null;
 
   const nomFichier = chemin.split('/').pop() ?? chemin;
   return {
@@ -120,6 +122,6 @@ export function lireFiche(chemin: string, md: string): FicheLue {
     titreEntreprise,
     titrePoste,
     titreLieu,
-    grandGroupe,
+    categorie,
   };
 }

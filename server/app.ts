@@ -236,6 +236,22 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       enContacts(reply, () => depot.contacts.supprimerEchange(req.params.id, req.params.echange)),
     );
 
+    // --- Fiches d'entreprise (/data/fiches-entreprises.json), jamais dans le dépôt -----
+    const enFiches = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const fiche = fn();
+        return { fiche: fiche ?? null, fiches: depot.fichesEntreprises.fiches };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/fiches-entreprises', async () => ({ fiches: depot.fichesEntreprises.fiches, erreur: depot.fichesEntreprises.erreur }));
+    prive.put<{ Params: { cle: string } }>('/api/fiches-entreprises/:cle', async (req, reply) =>
+      enFiches(reply, () => depot.fichesEntreprises.enregistrer(req.params.cle, req.body)),
+    );
+    prive.delete<{ Params: { cle: string } }>('/api/fiches-entreprises/:cle', async (req, reply) => enFiches(reply, () => depot.fichesEntreprises.supprimer(req.params.cle)));
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -338,6 +354,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.suivi.recharger();
         depot.manuelles.recharger();
         depot.contacts.recharger();
+        depot.fichesEntreprises.recharger();
         depot.relireManuelles();
       };
       try {

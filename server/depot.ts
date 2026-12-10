@@ -11,6 +11,7 @@ import { GRANDS_GROUPES_PAR_DEFAUT, validerListes, type ListesEntreprises } from
 import { Suivi, fusionner } from './suivi.ts';
 import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
+import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
 const TAILLE_MAX = 4 * 1024 * 1024;
@@ -139,6 +140,8 @@ export class Depot {
   readonly manuelles: OffresManuelles;
   /** Contacts et réseau (/data/contacts.json). */
   readonly contacts: Contacts;
+  /** Catégories, tags et notes par entreprise (/data/fiches-entreprises.json). */
+  readonly fichesEntreprises: FichesEntreprises;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -155,6 +158,7 @@ export class Depot {
     this.suivi = new Suivi(dossierDonnees);
     this.manuelles = new OffresManuelles(dossierDonnees);
     this.contacts = new Contacts(dossierDonnees);
+    this.fichesEntreprises = new FichesEntreprises(dossierDonnees);
     this.jeu = this.lire();
   }
 
@@ -165,7 +169,10 @@ export class Depot {
 
   /** Données du dépôt avec le suivi par-dessus (ce que voit l'interface). */
   get donnees(): JeuDeDonnees {
-    return fusionner(this.jeu, this.suivi);
+    const jeu = fusionner(this.jeu, this.suivi);
+    const fiches = this.fichesEntreprises;
+    const avertissements = fiches.erreur ? [{ fichier: FICHIER_FICHES_ENTREPRISES, message: fiches.erreur }, ...jeu.avertissements] : jeu.avertissements;
+    return { ...jeu, offres: appliquerEntreprises(jeu.offres, fiches.fiches), avertissements };
   }
 
   /** Dossier du clone. */

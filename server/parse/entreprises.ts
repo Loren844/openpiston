@@ -2,7 +2,7 @@
 // La liste des entreprises elle-même est dynamique (tirée des offres) ; seule la
 // classification vient d'ici, car les fiches n'indiquent pas la taille de l'entreprise.
 // Les deux listes sont dans /data/entreprises.json, modifiables dans la page Profil.
-import type { Classification, ListesEntreprises } from '../../shared/types.ts';
+import type { CategorieEntreprise, Classification, ListesEntreprises } from '../../shared/types.ts';
 import { normaliser } from './texte.ts';
 
 export interface EntreeGrandGroupe {
@@ -47,15 +47,15 @@ export function ciblePrioritaire(entreprise: string | null, cibles: EntreeGrandG
 
 export function classifier(
   entreprise: string | null,
-  grandGroupeFiche: boolean | null,
+  categorieFiche: CategorieEntreprise | null,
   listes: ListesEntreprises,
 ): Classification {
   const cible = ciblePrioritaire(entreprise, listes.ciblesPrioritaires);
-  if (grandGroupeFiche === true) return { type: 'grand_groupe', origine: 'fiche', cible };
+  if (categorieFiche) return { type: categorieFiche, origine: 'fiche', cible, tags: [] };
   if (entreprise && listes.grandsGroupes.some((e) => correspond(entreprise, e))) {
-    return { type: 'grand_groupe', origine: 'liste', cible };
+    return { type: 'grand_groupe', origine: 'liste', cible, tags: [] };
   }
-  return { type: 'non_classee', origine: null, cible };
+  return { type: 'non_classee', origine: null, cible, tags: [] };
 }
 
 function validerEntrees(liste: unknown, cle: string): EntreeGrandGroupe[] {

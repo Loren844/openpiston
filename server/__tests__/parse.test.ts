@@ -230,7 +230,8 @@ describe('entreprises', () => {
     expect(classifier('Thalesia Conseil', null, DEFAUT).type).toBe('non_classee');
   });
   it('respecte la classification écrite dans la fiche', () => {
-    expect(classifier('Inconnue SA', true, VIDE)).toEqual({ type: 'grand_groupe', origine: 'fiche', cible: null });
+    expect(classifier('Inconnue SA', 'grand_groupe', VIDE)).toEqual({ type: 'grand_groupe', origine: 'fiche', cible: null, tags: [] });
+    expect(classifier('Inconnue SA', 'eti', VIDE).type).toBe('eti');
   });
   it('reconnaît les cibles prioritaires de la liste, alias compris', () => {
     const cibles = [{ nom: 'Pixelune', alias: ['PXL'] }, { nom: 'Atelier Quartz' }];
@@ -244,6 +245,7 @@ describe('entreprises', () => {
       type: 'grand_groupe',
       origine: 'liste',
       cible: 'Orbitane',
+      tags: [],
     });
   });
   it('valide entreprises.json', () => {
@@ -480,9 +482,18 @@ describe('fiche', () => {
     expect(f.publiee).toBe('2026-12-07');
     expect(f.champs.map((c) => c.cle)).toEqual(['Source', 'Lien', 'Candidature (site Orbitane)', 'Contrat']);
     expect(f.sections.map((s) => s.titre)).toEqual(["Texte de l'offre"]);
-    expect(f.grandGroupe).toBeNull();
+    expect(f.categorie).toBeNull();
   });
   it('lit « Type d’entreprise : grand groupe »', () => {
-    expect(lireFiche('offres/x.md', "# Offre — X, Y\n- Type d'entreprise : Grand groupe\n").grandGroupe).toBe(true);
+    expect(lireFiche('offres/x.md', "# Offre — X, Y\n- Type d'entreprise : Grand groupe\n").categorie).toBe('grand_groupe');
+  });
+  it('lit les autres catégories d’entreprise', () => {
+    const cat = (t: string) => lireFiche('offres/x.md', `# Offre — X, Y\n- Type d'entreprise : ${t}\n`).categorie;
+    expect(cat('ETI')).toBe('eti');
+    expect(cat('Start-up')).toBe('startup');
+    expect(cat('ESN')).toBe('esn');
+    expect(cat('PME')).toBe('pme');
+    expect(cat('Cabinet de conseil')).toBe('cabinet');
+    expect(cat('Association')).toBeNull();
   });
 });

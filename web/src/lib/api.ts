@@ -2,6 +2,9 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 import { useEffect, useRef } from 'react';
 import type {
   ChampsContact,
+  ChampsFicheEntreprise,
+  EtatFichesEntreprises,
+  FicheEntreprise,
   ChampsOffreManuelle,
   Contact,
   EtatContacts,
@@ -392,5 +395,29 @@ export function useActionContact() {
       }
     },
     onSuccess: (r) => qc.setQueryData<EtatContacts>(['contacts'], { contacts: r.contacts, erreur: null }),
+  });
+}
+
+// --- Fiches d'entreprise -------------------------------------------------------
+
+export function useFichesEntreprises() {
+  return useQuery({ queryKey: ['fiches-entreprises'], queryFn: () => requete<EtatFichesEntreprises>('/api/fiches-entreprises') });
+}
+
+type ReponseFiche = { fiche: FicheEntreprise | null; fiches: FicheEntreprise[] };
+
+/** Crée, modifie (`cle` = clé du nom) ou supprime une fiche ; les offres sont reclassées. */
+export function useActionFiche() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { action: 'enregistrer'; cle: string; champs: ChampsFicheEntreprise } | { action: 'supprimer'; cle: string }) =>
+      requete<ReponseFiche>(`/api/fiches-entreprises/${encodeURIComponent(a.cle)}`, {
+        method: a.action === 'enregistrer' ? 'PUT' : 'DELETE',
+        body: a.action === 'enregistrer' ? JSON.stringify(a.champs) : undefined,
+      }),
+    onSuccess: (r) => {
+      qc.setQueryData<EtatFichesEntreprises>(['fiches-entreprises'], { fiches: r.fiches, erreur: null });
+      void qc.invalidateQueries({ queryKey: ['donnees'] });
+    },
   });
 }

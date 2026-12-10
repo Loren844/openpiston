@@ -1,8 +1,9 @@
 import * as D from '@radix-ui/react-dialog';
-import { Briefcase, FileCode2, LayoutDashboard, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building2, FileCode2, LayoutDashboard, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useContacts, useDonnees } from '@/lib/api';
+import { useContacts, useDonnees, useFichesEntreprises } from '@/lib/api';
+import { regrouperEntreprises } from '@/lib/entreprises';
 import { rechercher, type Resultat, type TypeResultat } from '@/lib/recherche';
 import { cn } from '@/lib/utils';
 import { Touche } from './ui/kbd';
@@ -10,6 +11,7 @@ import { Touche } from './ui/kbd';
 const GROUPES: Record<TypeResultat, { libelle: string; icone: LucideIcon }> = {
   page: { libelle: 'Pages', icone: LayoutDashboard },
   offre: { libelle: 'Offres', icone: Briefcase },
+  entreprise: { libelle: 'Entreprises', icone: Building2 },
   contact: { libelle: 'Contacts', icone: UserRound },
   document: { libelle: 'Documents', icone: FileCode2 },
 };
@@ -28,7 +30,7 @@ export function useOuvrirRecherche(ouvrir: () => void) {
   }, [ouvrir]);
 }
 
-/** Palette de recherche : pages, offres, contacts et documents, dans les données déjà chargées. */
+/** Palette de recherche : pages, offres, entreprises, contacts et documents, dans les données déjà chargées. */
 export function RechercheGlobale({ ouvert, onChange }: { ouvert: boolean; onChange: (o: boolean) => void }) {
   return (
     <D.Root open={ouvert} onOpenChange={onChange}>
@@ -51,18 +53,24 @@ function Palette({ fermer }: { fermer: () => void }) {
   const [actif, setActif] = useState(0);
   const donnees = useDonnees();
   const contacts = useContacts();
+  const fiches = useFichesEntreprises();
   const naviguer = useNavigate();
   const id = useId();
   const liste = useRef<HTMLUListElement>(null);
 
+  const entreprises = useMemo(
+    () => regrouperEntreprises(donnees.data?.offres ?? [], fiches.data?.fiches ?? [], contacts.data?.contacts ?? []),
+    [donnees.data, fiches.data, contacts.data],
+  );
   const resultats = useMemo(
     () =>
       rechercher(q, {
         offres: donnees.data?.offres ?? [],
         contacts: contacts.data?.contacts ?? [],
         documents: donnees.data?.documents ?? [],
+        entreprises,
       }),
-    [q, donnees.data, contacts.data],
+    [q, donnees.data, contacts.data, entreprises],
   );
 
   useEffect(() => setActif(0), [q]);
@@ -103,7 +111,7 @@ function Palette({ fermer }: { fermer: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={surTouche}
-          placeholder="Rechercher une offre, un contact, un document…"
+          placeholder="Rechercher une offre, une entreprise, un contact…"
           aria-label="Rechercher partout"
           role="combobox"
           aria-expanded={resultats.length > 0}
@@ -153,7 +161,7 @@ function Palette({ fermer }: { fermer: () => void }) {
 
       <p className="border-t border-border px-3 py-2 text-xs text-muted" aria-live="polite">
         {!q.trim()
-          ? 'Cherche dans les offres (annonce et notes comprises), les contacts, les documents et les pages.'
+          ? 'Cherche dans les offres (annonce et notes comprises), les entreprises, les contacts, les documents et les pages.'
           : chargement
             ? 'Chargement des données…'
             : resultats.length

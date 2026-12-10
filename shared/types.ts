@@ -54,7 +54,44 @@ export interface InfoSalaire {
   origine: 'fiche' | 'annonce' | null;
 }
 
-export type TypeEntreprise = 'grand_groupe' | 'non_classee';
+/** Catégories d'entreprise (v6). Une entreprise sans catégorie connue est « non classée ». */
+export const CATEGORIES_ENTREPRISE = ['startup', 'pme', 'eti', 'grand_groupe', 'esn', 'cabinet'] as const;
+export type CategorieEntreprise = (typeof CATEGORIES_ENTREPRISE)[number];
+export type TypeEntreprise = CategorieEntreprise | 'non_classee';
+export const LIBELLES_CATEGORIE: Record<TypeEntreprise, string> = {
+  startup: 'Startup',
+  pme: 'PME',
+  eti: 'ETI',
+  grand_groupe: 'Grand groupe',
+  esn: 'ESN',
+  cabinet: 'Cabinet de conseil',
+  non_classee: 'Non classée',
+};
+/** Libellé court pour les badges des listes. */
+export const COURTS_CATEGORIE: Record<CategorieEntreprise, string> = {
+  startup: 'Startup',
+  pme: 'PME',
+  eti: 'ETI',
+  grand_groupe: 'GG',
+  esn: 'ESN',
+  cabinet: 'Conseil',
+};
+
+/** Ce que vous savez d'une entreprise (/data/fiches-entreprises.json), commun à toutes ses offres. */
+export interface FicheEntreprise {
+  /** Clé de regroupement : le nom sans accents, sans casse ni forme juridique (voir `cleEntreprise`). */
+  cle: string;
+  nom: string;
+  /** Catégorie choisie par vous ; null : celle de la fiche du dépôt ou de la liste des grands groupes. */
+  categorie: CategorieEntreprise | null;
+  tags: string[];
+  /** Autres noms sous lesquels ses offres apparaissent. */
+  alias: string[];
+  site: string | null;
+  notes: string;
+  modifieLe: string;
+}
+export type ChampsFicheEntreprise = Pick<FicheEntreprise, 'nom' | 'categorie' | 'tags' | 'alias' | 'site' | 'notes'>;
 
 /** Une entreprise de `/data/entreprises.json` : son nom et d'autres façons de l'écrire. */
 export interface EntrepriseListee {
@@ -70,8 +107,13 @@ export interface ListesEntreprises {
 
 export interface Classification {
   type: TypeEntreprise;
-  /** D'où vient la classification. */
-  origine: 'fiche' | 'liste' | null;
+  /**
+   * D'où vient la catégorie : `saisie` (page Entreprises), `fiche` (champ « Type d'entreprise » d'une fiche du
+   * dépôt, éventuellement celle d'une autre offre de la même entreprise), `liste` (grands groupes), ou rien.
+   */
+  origine: 'saisie' | 'fiche' | 'liste' | null;
+  /** Tags donnés à l'entreprise dans la page Entreprises. */
+  tags: string[];
   /** Nom de la cible prioritaire (liste de `entreprises.json`) à laquelle l'entreprise correspond. */
   cible: string | null;
 }
@@ -292,6 +334,8 @@ export interface Offre {
   manuelle: OffreManuelle | null;
   motifEcart: string | null;
   fiche: Fiche | null;
+  /** Clé de l'entreprise (regroupe ses offres sur la page Entreprises), null si l'entreprise n'est pas indiquée. */
+  cleEntreprise: string | null;
   classification: Classification;
   experience: InfoExperience;
   salaire: InfoSalaire;
@@ -506,6 +550,12 @@ export interface Contact {
 
 /** Champs saisis pour un contact (les échanges ont leurs propres routes). */
 export type ChampsContact = Omit<Contact, 'id' | 'echanges' | 'ajouteLe' | 'modifieLe'>;
+
+export interface EtatFichesEntreprises {
+  fiches: FicheEntreprise[];
+  /** fiches-entreprises.json illisible : fiches masquées et non modifiables. */
+  erreur: string | null;
+}
 
 export interface EtatContacts {
   contacts: Contact[];

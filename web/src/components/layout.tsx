@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Briefcase,
+  Building2,
   CalendarDays,
   DatabaseBackup,
   FileCheck2,
@@ -36,6 +37,7 @@ const NAVIGATION = [
   { to: '/offres', libelle: 'Offres', icone: Briefcase, raccourci: 'o' },
   { to: '/candidatures', libelle: 'Candidatures', icone: FileCheck2, raccourci: 'c' },
   { to: '/agenda', libelle: 'Agenda', icone: CalendarDays, raccourci: 'a' },
+  { to: '/entreprises', libelle: 'Entreprises', icone: Building2, raccourci: 'e' },
   { to: '/contacts', libelle: 'Contacts', icone: Users, raccourci: 'r' },
   { to: '/documents', libelle: 'Documents', icone: FileCode2, raccourci: 'd' },
   { to: '/statistiques', libelle: 'Statistiques', icone: BarChart3, raccourci: 's' },
@@ -159,6 +161,7 @@ function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: b
     [<><Touche>g</Touche> <Touche>o</Touche></>, 'Offres'],
     [<><Touche>g</Touche> <Touche>c</Touche></>, 'Candidatures'],
     [<><Touche>g</Touche> <Touche>a</Touche></>, 'Agenda'],
+    [<><Touche>g</Touche> <Touche>e</Touche></>, 'Entreprises'],
     [<><Touche>g</Touche> <Touche>r</Touche></>, 'Contacts (réseau)'],
     [<><Touche>g</Touche> <Touche>d</Touche></>, 'Documents'],
     [<><Touche>g</Touche> <Touche>s</Touche></>, 'Statistiques'],
@@ -249,6 +252,7 @@ export function Mise() {
     'g s': () => naviguer('/statistiques'),
     'g p': () => naviguer('/profil'),
     'g a': () => naviguer('/agenda'),
+    'g e': () => naviguer('/entreprises'),
     'g r': () => naviguer('/contacts'),
     'g b': () => naviguer('/donnees'),
   });
