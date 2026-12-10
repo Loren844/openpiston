@@ -3,6 +3,16 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 5.0.1 — 2026-12-10
+
+### Modifié
+
+- Plus aucune entreprise réelle dans le code, les données d’exemple, les tests ni la documentation, hors la liste
+  des grands groupes proposée par défaut. Les offres d’exemple concernées passent à des entreprises inventées.
+- La migration d’un `entreprises.json` d’avant la v5 n’ajoute plus de cible prioritaire : la liste est vide, comme
+  sur une nouvelle installation. Si vous veniez d’une version antérieure, ajoutez vos cibles dans *Profil →
+  Entreprises suivies* (un fichier déjà migré par la 5.0.0 garde les siennes).
+
 ## 5.0.0 — 2026-12-09
 
 ### Ajouté
@@ -24,7 +34,7 @@ Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). 
 - `/data/entreprises.json` gagne une liste `ciblesPrioritaires`. **Migration automatique** : un fichier d’avant la v5
   reçoit l’ancienne cible codée en dur, que vous pouvez ensuite modifier ou retirer ; une nouvelle installation
   commence avec une liste vide.
-- Dans les données de l’API, `classification.nintendo` (booléen) devient `classification.cible` (nom de la cible ou
+- Dans les données de l’API, l’ancien booléen de `classification` qui marquait la cible codée en dur devient `classification.cible` (nom de la cible ou
   `null`). Seul changement incompatible, d’où la version majeure ; il ne touche que les outils qui liraient l’API.
 - Le filtre de la page *Offres* s’appelle *Cibles prioritaires et grands groupes*, ce qu’il a toujours fait.
 
