@@ -174,7 +174,9 @@ ajoutez un **alias**.
   choix sur la fiche, du champ `Type d'entreprise` de la fiche d’offre la plus récente du dépôt, puis de la liste des
   grands groupes (*Profil → Entreprises suivies*). Sinon l’entreprise reste *non classée* : rien n’est deviné. La
   page indique d’où vient la catégorie.
-- **Tags** libres (« drones », « défense », « Rust »…), **site** et **notes** en Markdown.
+- **Tags** (« drones », « défense », « Rust »…) choisis dans une liste déroulante des tags déjà utilisés ; *Nouveau
+  tag…* en crée un. Un tag qui ne diffère d’un existant que par la casse ou les accents reprend l’existant : la liste
+  ne se remplit pas de doublons. Plus un **site** et des **notes** en Markdown.
 - La liste se filtre par texte, catégorie, cible prioritaire et tag. La page *Offres* a aussi des filtres catégorie et
   tag ; le nom de l’entreprise sur la page d’une offre mène à sa fiche.
 
@@ -185,7 +187,10 @@ Les fiches sont dans **`/data/fiches-entreprises.json`**, jamais dans le dépôt
 Un planisphère simple, sans rues ni tuiles, pour voir à quelle distance sont les offres : utile pour un VIE ou un
 déménagement.
 
-- **Point de départ** : cherchez une ville ou cliquez sur la carte. Les cercles marquent 50, 200 et 1000 km.
+- **Point de départ** : cherchez une ville ou cliquez sur la carte. La carte s’ouvre sur une région d’environ 900 km
+  autour de lui ; le zoom va du monde entier à quelques kilomètres. Les noms des villes s’affichent pour se repérer,
+  les plus peuplées d’abord, plus nombreux à mesure qu’on zoome. Les cercles de distance (de 5 à 2000 km) et
+  l’échelle s’adaptent au zoom.
 - Chaque offre est placée **au centre de sa ville**, jamais à l’adresse exacte. Les points prennent la couleur du
   statut le plus avancé ; un chiffre indique plusieurs offres. Un clic ouvre une bulle avec la distance et le lien
   vers chaque offre. La liste *Du plus proche au plus loin* fait de même.
@@ -199,7 +204,8 @@ déménagement.
   est exclue de ce filtre, jamais supposée proche.
 
 Tout est local : les frontières ([Natural Earth](https://www.naturalearthdata.com/), domaine public) et les villes de
-plus de 1000 habitants ([GeoNames](https://www.geonames.org/), CC BY 4.0) sont embarquées dans l’image. Aucune requête
+plus de 1000 habitants ([GeoNames](https://www.geonames.org/), CC BY 4.0) sont embarquées dans l’image (les noms
+affichés sur la carte : villes de plus de 10 000 habitants, plus de 2000 en France). Aucune requête
 vers un service de cartes ou de géocodage. Le départ et les lieux placés à la main sont dans **`/data/carte.json`**,
 compris dans la sauvegarde.
 

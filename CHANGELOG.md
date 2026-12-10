@@ -3,6 +3,22 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 6.1.0 — 2026-12-10
+
+### Ajouté
+
+- **Carte** : noms des villes pour se repérer (les plus peuplées d’abord, sans chevauchement, plus nombreux en
+  zoomant), zoom jusqu’à quelques kilomètres, ouverture sur une région d’environ 900 km autour du départ, cercles de
+  5 à 2000 km choisis selon le zoom, échelle, nom du point de départ.
+- Les fichiers de la carte sont servis compressés (gzip préparé à la construction).
+
+### Modifié
+
+- **Entreprises** : les tags se choisissent dans une liste déroulante des tags existants ; un nouveau tag se crée
+  sur demande et reprend l’existant s’il n’en diffère que par la casse ou les accents.
+- **Déconnexion** : confirmation dans une fenêtre, puis retour direct à l’écran de connexion (il fallait recharger la
+  page).
+
 ## 6.0.0 — 2026-12-10
 
 ### Ajouté
