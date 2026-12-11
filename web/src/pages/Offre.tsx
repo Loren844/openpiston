@@ -22,6 +22,7 @@ import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
 import { DialogueCopierModele } from "@/components/modeles";
 import { CartePiecesOffre } from "@/components/pieces";
+import { CartePackage } from "@/components/package";
 import { CarteTestsTechniques } from "@/components/tests-techniques";
 import {
   DialogueOffreManuelle,
@@ -53,6 +54,7 @@ import { Squelette } from "@/components/ui/skeleton";
 import { Valeur } from "@/components/valeur";
 import { useRaccourcis } from "@/hooks/raccourcis";
 import { useContacts, useDonnees, useFichesEntreprises } from "@/lib/api";
+import { aDesConditions } from "@/lib/comparateur";
 import { dateFr, pluriel } from "@/lib/format";
 import { valeursDepuisOffre } from "@/lib/modeles";
 import { libelleStatut } from "@/lib/statuts";
@@ -404,6 +406,9 @@ export function PageOffre() {
           {(o.suivi.tests?.length ?? 0) > 0 && (
             <CarteTestsTechniques offre={o} lectureSeule={lectureSeule} />
           )}
+          {(o.statut === "offre" || aDesConditions(o)) && (
+            <CartePackage offre={o} lectureSeule={lectureSeule} />
+          )}
 
           <Section titre="Texte de l’annonce">
             {texteAnnonce ? (
@@ -452,6 +457,9 @@ export function PageOffre() {
           )}
           {(o.suivi.tests?.length ?? 0) === 0 && (
             <CarteTestsTechniques offre={o} lectureSeule={lectureSeule} />
+          )}
+          {o.statut !== "offre" && !aDesConditions(o) && (
+            <CartePackage offre={o} lectureSeule={lectureSeule} />
           )}
           <CarteContactsOffre offre={o} />
         </div>

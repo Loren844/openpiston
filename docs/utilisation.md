@@ -53,7 +53,7 @@ n’est jamais modifié, et OpenPiston **n’envoie jamais rien** : il enregistr
   d’envoi : elle compte dans les taux, pas dans les délais (rien n’est deviné). *Exporter les démarches…* génère un
   fichier CSV (Excel/LibreOffice) ou un bilan Markdown sur une période choisie, directement dans le navigateur.
 
-### Vue tableau (Kanban)
+### Vue tableau (Kanban) et comparateur d’offres
 
 Sur la page *Candidatures*, le bouton **Tableau** affiche une colonne par statut : retenue, à postuler, candidature
 faite, entretien, offre, refus. Glissez une carte d’une colonne à l’autre pour changer son statut, ou utilisez les
@@ -62,6 +62,13 @@ flèches ‹ › de la carte (au clavier : Tab puis Entrée). Le choix *Liste* /
 Comme ailleurs, **rien n’est envoyé** : déplacer une carte enregistre un statut. Vers *Candidature faite*, tant que la
 checklist n’est pas complète, la carte ouvre la *Vérification avant envoi* au lieu de changer de colonne. Les offres
 nouvelles et écartées n’apparaissent pas dans le tableau (elles restent sur la page *Offres*).
+
+Sur chaque fiche offre, la carte **Conditions & package** permet de saisir (tout est facultatif) le salaire fixe brut
+annuel, le variable, l’intéressement/participation, les avantages, le télétravail confirmé, la date de début envisagée,
+la date limite de réponse et vos notes de négociation (dans `/data/suivi.json`). L’onglet **Comparateur** de la page
+*Candidatures* (ou `Ctrl + K` → *Comparateur d’offres*) permet de comparer **2 à 4 offres côte à côte** (entreprise,
+ville & distance depuis *Carte*, contrat, mode de travail, package, date limite, notes). Tout champ non renseigné
+affiche `non indiqué` : aucune estimation de salaire net ni conversion n’est jamais inventée.
 
 ### Triage des nouvelles offres (`g t`) et navigation sur une fiche
 
