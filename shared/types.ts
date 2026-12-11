@@ -725,3 +725,36 @@ export interface EtatSourcesVeille {
   /** sources.json illisible : sources masquées et non modifiables. */
   erreur: string | null;
 }
+
+// --- Bibliothèque de modèles de messages & réponses ATS ----------------------
+
+export const CATEGORIES_MODELE = ['relance', 'remerciement', 'prise_de_contact', 'ats', 'presentation', 'autre'] as const;
+export type CategorieModele = (typeof CATEGORIES_MODELE)[number];
+export const LIBELLES_MODELE: Record<CategorieModele, string> = {
+  relance: 'Relance',
+  remerciement: 'Remerciement post-entretien',
+  prise_de_contact: 'Prise de contact',
+  ats: 'Réponse courte ATS',
+  presentation: 'Présentation',
+  autre: 'Autre',
+};
+
+/** Un modèle de message ou réponse courte (/data/modeles.json). OpenPiston ne l'envoie jamais : copie uniquement. */
+export interface ModeleMessage {
+  /** `t-` suivi de 8 caractères hexadécimaux. */
+  id: string;
+  titre: string;
+  categorie: CategorieModele;
+  contenu: string;
+  tags: string[];
+  ajouteLe: string;
+  modifieLe: string;
+}
+
+export type ChampsModeleMessage = Pick<ModeleMessage, 'titre' | 'categorie' | 'contenu' | 'tags'>;
+
+export interface EtatModeles {
+  modeles: ModeleMessage[];
+  /** modeles.json illisible : modèles masqués et non modifiables. */
+  erreur: string | null;
+}

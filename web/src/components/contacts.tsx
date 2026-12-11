@@ -1,11 +1,12 @@
 // Contacts et réseau (v5) : formulaire, fiche, échanges, carte sur la page d'une offre.
 // Tout est gardé dans /data/contacts.json. OpenPiston n'écrit à personne : on copie une adresse, on note un échange.
-import { AtSign, BellRing, Check, Copy, ExternalLink, Link2, Loader2, Pencil, Phone, Plus, Trash2, UserRound, X } from 'lucide-react';
+import { AtSign, BellRing, Check, Copy, ExternalLink, Link2, Loader2, MessageSquareQuote, Pencil, Phone, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cleEntreprise } from '@shared/entreprises';
 import { LIBELLES_ECHANGE, TYPES_ECHANGE, type ChampsContact, type Contact, type Offre, type TypeEchange } from '@shared/types';
 import { Markdown } from '@/components/markdown';
+import { DialogueCopierModele } from '@/components/modeles';
 import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
@@ -14,6 +15,7 @@ import { Champ, Liste, ZoneTexte } from '@/components/ui/input';
 import { useActionContact, useContacts, useFichesEntreprises } from '@/lib/api';
 import { copier } from '@/lib/copier';
 import { ajouterJours, aujourdhui, dateFr } from '@/lib/format';
+import { valeursDepuisContact } from '@/lib/modeles';
 import { cn } from '@/lib/utils';
 
 export const CHAMPS_VIDES: ChampsContact = {
@@ -273,7 +275,15 @@ export function FicheContact({ contact, offres, onSupprime }: { contact: Contact
           {sousTitreContact(contact) && <p className="text-[13px] text-muted">{sousTitreContact(contact)}</p>}
           {contact.origine && <p className="mt-0.5 text-[12px] text-subtle">Rencontré : {contact.origine}</p>}
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <DialogueCopierModele
+            valeursInitiales={valeursDepuisContact(contact)}
+            declencheur={
+              <Bouton taille="petit" variante="secondaire" title="Copier un modèle de message prérempli pour ce contact">
+                <MessageSquareQuote aria-hidden /> Modèles
+              </Bouton>
+            }
+          />
           <DialogueContact
             contact={contact}
             declencheur={

@@ -98,6 +98,27 @@ describe('recherche globale', () => {
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ type: 'source', titre: 'WTTJ Rust Paris', lien: '/offres?sources=1' });
   });
+
+  it('trouve les modèles de messages et renvoie vers /modeles?m=<id>#<id>', () => {
+    const r = rechercher('relance j+7', {
+      offres: [],
+      contacts: [],
+      documents: [],
+      modeles: [
+        {
+          id: 't-12345678',
+          titre: 'Relance J+7',
+          categorie: 'relance',
+          contenu: 'Bonjour {{interlocuteur}}, je reviens vers vous pour {{poste}} chez {{entreprise}}.',
+          tags: ['email', 'suivi'],
+          ajouteLe: '2026-12-10T10:00:00.000Z',
+          modifieLe: '2026-12-10T10:00:00.000Z',
+        },
+      ],
+    });
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ type: 'modele', titre: 'Relance J+7', lien: '/modeles?m=t-12345678#t-12345678' });
+  });
 });
 
 describe('extrait', () => {

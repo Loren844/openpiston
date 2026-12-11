@@ -23,6 +23,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'carte.json': 'Point de départ et lieux placés à la main sur la carte',
   'checklist.json': 'Points personnalisés de la checklist avant envoi',
   'sources.json': 'Sources de veille manuelle (recherches, pages carrières)',
+  'modeles.json': 'Bibliothèque de modèles de messages et réponses courtes ATS',
 };
 
 export function taille(octets: number): string {
@@ -203,7 +204,7 @@ export function PageDonnees() {
       </div>
 
       <Dialogue open={fichier !== null} onOpenChange={(o) => !o && !restaurer.isPending && setFichier(null)}>
-        <ContenuDialogue titre="Restaurer cette sauvegarde ?" description="Tout le contenu de /data (suivi, offres ajoutées à la main, contacts, fiches d’entreprise, questions, carte, coordonnées, listes d’entreprises, checklist, sources de veille et CV importés) sera remplacé par celui du fichier.">
+        <ContenuDialogue titre="Restaurer cette sauvegarde ?" description="Tout le contenu de /data (suivi, offres ajoutées à la main, contacts, fiches d’entreprise, questions, carte, coordonnées, listes d’entreprises, checklist, sources de veille, modèles et CV importés) sera remplacé par celui du fichier.">
           <p className="mb-4 text-sm break-all">
             <span className="font-medium">{fichier?.name}</span> <span className="text-muted">· {fichier ? taille(fichier.size) : ''}</span>
           </p>

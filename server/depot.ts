@@ -15,6 +15,7 @@ import { Questions } from './questions.ts';
 import { Carte } from './carte.ts';
 import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
 import { SourcesVeille } from './sources-veille.ts';
+import { Modeles } from './modeles.ts';
 import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -154,6 +155,8 @@ export class Depot {
   readonly checklist: Checklist;
   /** Répertoire de sources de veille manuelle (/data/sources.json). */
   readonly sourcesVeille: SourcesVeille;
+  /** Bibliothèque de modèles de messages et réponses ATS (/data/modeles.json). */
+  readonly modeles: Modeles;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -175,6 +178,7 @@ export class Depot {
     this.carte = new Carte(dossierDonnees);
     this.checklist = new Checklist(dossierDonnees);
     this.sourcesVeille = new SourcesVeille(dossierDonnees);
+    this.modeles = new Modeles(dossierDonnees);
     this.jeu = this.lire();
   }
 
