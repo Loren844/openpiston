@@ -5,7 +5,7 @@
 import { ChevronLeft, ChevronRight, FileText, Mail } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CHECKLIST, type Offre, type Statut } from '@shared/types';
+import { CHECKLIST, type Offre, type PointChecklist, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { BadgeRelance } from '@/components/suivi';
 import { Bouton } from '@/components/ui/button';
@@ -23,11 +23,13 @@ function CarteKanban({
   lectureSeule,
   deplacer,
   enCours,
+  checklist,
 }: {
   o: Offre;
   lectureSeule: boolean;
   deplacer: (o: Offre, vers: Statut) => void;
   enCours: boolean;
+  checklist: PointChecklist[];
 }) {
   const i = COLONNES_KANBAN.indexOf(o.statut);
   const precedent = i > 0 ? COLONNES_KANBAN[i - 1] : null;
@@ -67,7 +69,7 @@ function CarteKanban({
       {o.suivi.dateCandidature && <p className="mt-1.5 text-[11.5px] text-muted">Envoyée le {dateFr(o.suivi.dateCandidature, true)}</p>}
       {(o.statut === 'retenue' || o.statut === 'a_postuler') && (
         <Link to={`/offres/${o.id}/verification`} className="mt-1.5 inline-block text-[11.5px] text-accent hover:underline">
-          Vérifier et envoyer ({nbCoches(o.suivi)}/{CHECKLIST.length})
+          Vérifier et envoyer ({nbCoches(o.suivi, checklist)}/{checklist.length})
         </Link>
       )}
       <BadgeRelance relance={o.suivi.relance} className="mt-1.5 flex" />
@@ -99,7 +101,7 @@ function CarteKanban({
   );
 }
 
-export function TableauKanban({ offres, lectureSeule }: { offres: Offre[]; lectureSeule: boolean }) {
+export function TableauKanban({ offres, lectureSeule, checklist = CHECKLIST }: { offres: Offre[]; lectureSeule: boolean; checklist?: PointChecklist[] }) {
   const m = useModifierSuiviOffre();
   const naviguer = useNavigate();
   const [survol, setSurvol] = useState<Statut | null>(null);
@@ -107,7 +109,7 @@ export function TableauKanban({ offres, lectureSeule }: { offres: Offre[]; lectu
 
   const deplacer = (o: Offre, vers: Statut) => {
     setMessage(null);
-    const effet = effetDeplacement(o, vers);
+    const effet = effetDeplacement(o, vers, checklist);
     if (effet === 'rien') return;
     if (effet === 'verification') {
       naviguer(`/offres/${o.id}/verification`);
@@ -169,7 +171,7 @@ export function TableauKanban({ offres, lectureSeule }: { offres: Offre[]; lectu
                 )}
                 <ul className="flex flex-1 flex-col gap-2">
                   {liste.map((o) => (
-                    <CarteKanban key={o.id} o={o} lectureSeule={lectureSeule} deplacer={deplacer} enCours={m.isPending && m.variables?.id === o.id} />
+                    <CarteKanban key={o.id} o={o} lectureSeule={lectureSeule} deplacer={deplacer} enCours={m.isPending && m.variables?.id === o.id} checklist={checklist} />
                   ))}
                 </ul>
               </section>

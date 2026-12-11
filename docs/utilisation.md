@@ -6,7 +6,7 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Page | Raccourci | Ce qu’on y trouve |
 | --- | --- | --- |
 | Vue d’ensemble | `g v` | Nouvelles offres, relances dues, *À faire cette semaine*, problèmes de lecture du dépôt |
-| Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, ville, distance, contrat, site, dates) |
+| Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, mode de travail, ville, distance, contrat, site, dates), sources de veille manuelle |
 | Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
 | Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
@@ -14,8 +14,8 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Entreprises | `g e` | Une fiche par entreprise : catégorie, tags, notes, offres et contacts |
 | Carte | `g m` | Planisphère : point de départ, offres placées, distances à vol d’oiseau |
 | Contacts | `g r` | Recruteurs et personnes rencontrées, échanges, liens avec les offres |
-| Statistiques | `g s` | Taux, délais, répartition, export du suivi |
-| Profil | `g p` | Coordonnées, CV, `profil.md`, entreprises suivies (cibles prioritaires, grands groupes) |
+| Statistiques | `g s` | Taux de candidature/réponse/entretien, délais, conversion par canal, exports CSV / Markdown / JSON |
+| Profil | `g p` | Coordonnées, CV, `profil.md`, entreprises suivies (cibles prioritaires, grands groupes), checklist avant envoi |
 | Données | `g b` | Sauvegarde et restauration de `/data` |
 
 Rien de ce que vous faites ici n’est envoyé à un recruteur : OpenPiston **enregistre** ce que vous avez fait ailleurs.
@@ -28,19 +28,20 @@ n’est jamais modifié, et OpenPiston **n’envoie jamais rien** : il enregistr
 
 - **Statut** : nouvelle → retenue → à postuler → candidature faite → entretien → offre / refus, ou écartée. Le statut
   choisi dans OpenPiston **prime sur celui du dépôt** ; « Revenir au statut du dépôt » efface votre choix.
-- **Candidature faite** : uniquement depuis la *Vérification avant envoi*, une fois les 7 points de la checklist cochés
-  (entreprise et poste exacts, aucune trace d’une autre candidature, compétences mises en avant, lettre datée,
-  orthographe, coordonnées, PDF). La date d’envoi est celle du jour, modifiable. Les étapes suivantes (entretien,
-  refus…) ne redemandent pas la checklist.
+- **Candidature faite** : uniquement depuis la *Vérification avant envoi*, une fois tous les points de la checklist cochés
+  (7 points par défaut, personnalisables depuis *Profil → Checklist avant envoi*). La date d’envoi est celle du jour,
+  modifiable. Les étapes suivantes (entretien, refus…) ne redemandent pas la checklist.
 - **Relance prévue le** : date libre ou raccourcis 7, 10 et 14 jours ; « Faite » l’inscrit dans l’historique. Les
   relances dues apparaissent dans la vue d’ensemble, la page Candidatures et un compteur dans le menu.
 - **Notes** libres, enregistrées en quittant le champ ou avec Ctrl + Entrée.
 - **Historique** : chaque changement (statut, date d’envoi, relance, rattachement) est horodaté.
 - **Rattachement manuel** : *Dossier de candidature → Modifier* pour choisir un autre CV ou une autre lettre, n’en
   rattacher aucun, ou revenir au rattachement automatique. « Confirmer ce document » valide une suggestion.
-- **Statistiques** : taux de candidature et de réponse, délais publication → candidature et candidature → réponse
-  (médianes), candidatures par semaine, répartition par site, ville, type d’entreprise et contrat. Une candidature dont
-  le statut vient du dépôt n’a pas de date d’envoi : elle compte dans les taux, pas dans les délais (rien n’est deviné).
+- **Statistiques** : taux de candidature, de réponse et d’entretien, délais publication → candidature et candidature →
+  réponse (médianes), candidatures par semaine, répartition et conversion (réponses, entretiens) par site, type
+  d’entreprise, mode de travail, ville et contrat. Une candidature dont le statut vient du dépôt n’a pas de date
+  d’envoi : elle compte dans les taux, pas dans les délais (rien n’est deviné). *Exporter les démarches…* génère un
+  fichier CSV (Excel/LibreOffice) ou un bilan Markdown sur une période choisie, directement dans le navigateur.
 
 ### Vue tableau (Kanban)
 
@@ -86,6 +87,9 @@ seule et l’erreur s’affiche dans la vue d’ensemble. Restaurez une copie, O
   casse (`Avelor` reconnaît « Avelor Aéronautique », pas « Avelorix »). Les
   listes sont gardées dans **`/data/entreprises.json`**, jamais dans le dépôt, et la page se met à jour tout de
   suite. Le fichier peut aussi se modifier à la main ; il est relu automatiquement.
+- **Checklist avant envoi** : personnalisez, réordonnez, ajoutez ou supprimez les points exigés avant de marquer une
+  offre *candidature faite* (7 points par défaut, réinitialisables en un clic). Enregistrée dans
+  **`/data/checklist.json`**, jamais dans le dépôt, et comprise dans la sauvegarde.
 - Sans clone Git (dossier du dépôt monté directement), `profil.md` est en lecture seule.
 
 **Si une offre change d’ID** dans le journal, son suivi est conservé mais n’est plus affiché ; un avertissement donne
@@ -124,15 +128,22 @@ synchronisez, puis refaites la modification dans l’éditeur. Pour l’éviter 
 Les commits ont pour auteur `OpenPiston (éditeur du dashboard) <openpiston@localhost>`, modifiable avec `OPENPISTON_GIT_NOM` et
 `OPENPISTON_GIT_EMAIL`.
 
-## Offres ajoutées à la main
+## Offres ajoutées à la main et sources de veille
 
 *Offres → Ajouter une offre* pour une offre que vos agents n’ont pas trouvée (salon,
 réseau, candidature spontanée) : poste et entreprise obligatoires ; lieu, contrat, origine, lien, date de publication
 et texte de l’annonce facultatifs. Elle est gardée dans **`/data/offres.json`**, jamais dans le dépôt, et vos agents
-ne la voient pas. Elle se suit comme les autres (statut, checklist, relances, notes, entretiens) ; le salaire et
-l’expérience demandée sont tirés du texte collé. Elle porte le badge *ajoutée à la main*, et se modifie ou se supprime
-depuis sa page (la suppression efface aussi son suivi, après confirmation). Si son lien est déjà celui d’une offre du
-dépôt, un avertissement le signale dans la vue d’ensemble.
+ne la voient pas. Elle se suit comme les autres (statut, checklist, relances, notes, entretiens) ; le salaire,
+l’expérience demandée et le mode de travail (présentiel, hybride, télétravail) sont tirés du texte collé sans rien
+deviner. Elle porte le badge *ajoutée à la main*, et se modifie ou se supprime depuis sa page (la suppression efface
+aussi son suivi, après confirmation). Si son lien est déjà celui d’une offre du dépôt, un avertissement le signale
+dans la vue d’ensemble.
+
+*Offres → Sources de veille* rassemble vos liens de veille manuelle (recherches filtrées sur des sites d’emploi, pages
+carrières d’entreprises cibles, associations) avec leur date de dernière consultation. Cliquer sur un lien ou sur
+*Vue* enregistre la date du jour, et les sources les moins récemment vérifiées remontent en premier. OpenPiston
+n’interroge jamais ces URL lui-même. La liste est gardée dans **`/data/sources.json`**, jamais dans le dépôt, et
+comprise dans la sauvegarde.
 
 ## Entretiens et agenda
 
@@ -283,7 +294,7 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 
 
 - **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
-  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `carte.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
+  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
   automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout

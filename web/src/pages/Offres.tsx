@@ -1,13 +1,14 @@
-import { AlertCircle, ArrowDown, ArrowUp, ChevronsUpDown, FileText, Hand, Inbox, Mail, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Bookmark, ChevronsUpDown, FileText, Hand, Inbox, Mail, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, type Offre, type Statut } from '@shared/types';
+import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, LIBELLES_MODE_TRAVAIL, MODES_TRAVAIL, type Offre, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { BadgeExperience } from '@/components/experience';
 import { EntetePage } from '@/components/layout';
 import { DialogueOffreManuelle } from '@/components/offre-manuelle';
 import { LiensSources } from '@/components/sources';
+import { PanneauSourcesVeille } from '@/components/sources-veille';
 import { PastilleStatut } from '@/components/statut';
 import { BadgeRelance } from '@/components/suivi';
 import { Bouton } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { Champ, Liste } from '@/components/ui/input';
 import { Touche } from '@/components/ui/kbd';
 import { Squelette } from '@/components/ui/skeleton';
 import { useRaccourcis } from '@/hooks/raccourcis';
-import { useCarte, useDonnees } from '@/lib/api';
+import { useCarte, useDonnees, useSourcesVeille } from '@/lib/api';
 import { distancesParOffre, formatDistance } from '@/lib/carte';
 import { dateFr } from '@/lib/format';
 import { libelleStatut, ORDRE_STATUT } from '@/lib/statuts';
@@ -87,6 +88,8 @@ export function PageOffres() {
   const corps = useRef<HTMLTableSectionElement>(null);
   const [selection, setSelection] = useState(-1);
   const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [sourcesOuvertes, setSourcesOuvertes] = useState(false);
+  const sourcesVeille = useSourcesVeille();
 
   const q = params.get('q') ?? '';
   const statut = (params.get('statut') ?? '') as Statut | '';
@@ -100,6 +103,7 @@ export function PageOffres() {
   const prioritaires = params.get('prioritaires') === '1';
   const categorie = params.get('categorie') ?? '';
   const tag = params.get('tag') ?? '';
+  const teletravail = params.get('teletravail') ?? '';
   const distanceMax = Number(params.get('distance')) || 0;
   const tri = (params.get('tri') ?? 'digest') as CleTri;
   const ordre = (params.get('ordre') ?? (tri === 'digest' || tri === 'publiee' ? 'desc' : 'asc')) as 'asc' | 'desc';
@@ -157,6 +161,7 @@ export function PageOffres() {
       if (prioritaires && !o.classification.cible && o.classification.type !== 'grand_groupe') return false;
       if (categorie && o.classification.type !== categorie) return false;
       if (tag && !o.classification.tags.includes(tag)) return false;
+      if (teletravail && o.teletravail.mode !== teletravail) return false;
       // Une offre non placée sur la carte n'a pas de distance : exclue du filtre, jamais supposée proche.
       if (distanceMax && depart && !((distances.get(o.id) ?? Infinity) <= distanceMax)) return false;
       if (termes.length) {
@@ -174,7 +179,7 @@ export function PageOffres() {
       if (vb === '' && va !== '') return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * sens;
     });
-  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, categorie, tag, distanceMax, depart, distances, tri, ordre]);
+  }, [data, q, statut, entreprise, ville, contrat, source, du, au, ecartees, prioritaires, categorie, tag, teletravail, distanceMax, depart, distances, tri, ordre]);
 
   useEffect(() => {
     if (selection < 0) return;
@@ -191,8 +196,8 @@ export function PageOffres() {
     Escape: () => setSelection(-1),
   });
 
-  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, categorie, tag, distanceMax, prioritaires ? '1' : ''].some(Boolean);
-  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au, categorie, tag, distanceMax].filter(Boolean).length;
+  const filtresActifs = [statut, entreprise, ville, contrat, source, du, au, q, categorie, tag, teletravail, distanceMax, prioritaires ? '1' : ''].some(Boolean);
+  const nbFiltres = [statut, entreprise, ville, contrat, source, du, au, categorie, tag, teletravail, distanceMax].filter(Boolean).length;
 
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les offres">{error.message}</EtatVide>;
 
@@ -201,6 +206,7 @@ export function PageOffres() {
       <Plus aria-hidden /> Ajouter une offre
     </Bouton>
   );
+  const nbSources = sourcesVeille.data?.sources.length ?? 0;
   const total = data?.offres.filter((o) => ecartees || o.statut !== 'ecartee').length ?? 0;
 
   return (
@@ -208,8 +214,28 @@ export function PageOffres() {
       <EntetePage
         titre="Offres"
         description={data ? `${filtrees.length} affichée${filtrees.length > 1 ? 's' : ''} sur ${total}${ecartees ? ' (écartées comprises)' : ''}` : undefined}
-        actions={<DialogueOffreManuelle declencheur={boutonAjouter} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Bouton
+              variante={sourcesOuvertes ? 'principal' : 'secondaire'}
+              taille="petit"
+              aria-expanded={sourcesOuvertes}
+              aria-controls="panneau-sources-veille"
+              onClick={() => setSourcesOuvertes((o) => !o)}
+            >
+              <Bookmark aria-hidden />
+              Sources de veille{nbSources > 0 ? ` (${nbSources})` : ''}
+            </Bouton>
+            <DialogueOffreManuelle declencheur={boutonAjouter} />
+          </div>
+        }
       />
+
+      {sourcesOuvertes && (
+        <div id="panneau-sources-veille">
+          <PanneauSourcesVeille />
+        </div>
+      )}
 
       <div className="mb-4 space-y-2.5">
         <div className="relative">
@@ -287,6 +313,18 @@ export function PageOffres() {
             {options.tags.map((v) => (
               <option key={v} value={v}>
                 #{v}
+              </option>
+            ))}
+          </Liste>
+          <Liste
+            aria-label="Filtrer par mode de travail"
+            value={teletravail}
+            onChange={(e) => maj('teletravail', e.target.value)}
+          >
+            <option value="">Tous modes de travail</option>
+            {[...MODES_TRAVAIL, 'non_indique' as const].map((m) => (
+              <option key={m} value={m}>
+                {LIBELLES_MODE_TRAVAIL[m]}
               </option>
             ))}
           </Liste>

@@ -1,19 +1,19 @@
 // Aides côté interface pour le suivi.
-import { CHECKLIST, type Offre, type SuiviOffre } from '@shared/types';
+import { CHECKLIST, type Offre, type PointChecklist, type SuiviOffre } from '@shared/types';
 import { aujourdhui } from './format';
 import { etapeAtteinte } from './statuts';
 
-export function checklistComplete(s: SuiviOffre): boolean {
-  return CHECKLIST.every((c) => s.checklist[c.id]);
+export function checklistComplete(s: SuiviOffre, points: PointChecklist[] = CHECKLIST): boolean {
+  return points.every((c) => s.checklist[c.id]);
 }
 
-export function nbCoches(s: SuiviOffre): number {
-  return CHECKLIST.filter((c) => s.checklist[c.id]).length;
+export function nbCoches(s: SuiviOffre, points: PointChecklist[] = CHECKLIST): number {
+  return points.filter((c) => s.checklist[c.id]).length;
 }
 
 /** « candidature faite » demande la checklist, sauf si la candidature est déjà enregistrée (étape ≥ 2). */
-export function candidatureBloquee(o: Offre): boolean {
-  return etapeAtteinte(o.statut) < 2 && !checklistComplete(o.suivi);
+export function candidatureBloquee(o: Offre, points: PointChecklist[] = CHECKLIST): boolean {
+  return etapeAtteinte(o.statut) < 2 && !checklistComplete(o.suivi, points);
 }
 
 export type EtatRelance = 'en_retard' | 'aujourdhui' | 'a_venir';

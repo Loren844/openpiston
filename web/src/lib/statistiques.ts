@@ -1,6 +1,6 @@
 // Indicateurs de la page Statistiques. Fonctions pures : tout vient des offres (dépôt + suivi).
 // Un indicateur sans donnée renvoie null (affiché « — »), jamais une valeur inventée.
-import { LIBELLES_CATEGORIE, type Offre, type Statut } from '@shared/types';
+import { LIBELLES_CATEGORIE, LIBELLES_MODE_TRAVAIL, type Offre, type Statut } from '@shared/types';
 import { ajouterJours, lundi } from './format';
 import { etapeAtteinte } from './statuts';
 
@@ -92,6 +92,10 @@ export interface LigneRepartition {
   cle: string;
   vues: number;
   postulees: number;
+  reponses: number;
+  entretiens: number;
+  tauxReponse: number | null;
+  tauxEntretien: number | null;
 }
 
 /** Répartition des offres (hors écartées) selon une ou plusieurs clés par offre ; « non indiqué » si aucune. */
@@ -100,12 +104,21 @@ export function repartition(offres: Offre[], cles: (o: Offre) => string[]): Lign
   for (const o of offres) {
     if (o.statut === 'ecartee') continue;
     const ks = [...new Set(cles(o))];
+    const postulee = etapeAtteinte(o.statut) >= 2;
+    const reponse = postulee && REPONSES.includes(o.statut);
+    const entretien = postulee && etapeAtteinte(o.statut) >= 3;
     for (const k of ks.length ? ks : ['non indiqué']) {
-      const l = m.get(k) ?? { cle: k, vues: 0, postulees: 0 };
+      const l = m.get(k) ?? { cle: k, vues: 0, postulees: 0, reponses: 0, entretiens: 0, tauxReponse: null, tauxEntretien: null };
       l.vues++;
-      if (etapeAtteinte(o.statut) >= 2) l.postulees++;
+      if (postulee) l.postulees++;
+      if (reponse) l.reponses++;
+      if (entretien) l.entretiens++;
       m.set(k, l);
     }
+  }
+  for (const l of m.values()) {
+    l.tauxReponse = taux(l.reponses, l.postulees);
+    l.tauxEntretien = taux(l.entretiens, l.postulees);
   }
   return [...m.values()].sort((a, b) => b.vues - a.vues || b.postulees - a.postulees || a.cle.localeCompare(b.cle));
 }
@@ -113,6 +126,10 @@ export function repartition(offres: Offre[], cles: (o: Offre) => string[]): Lign
 export function typeEntreprise(o: Offre): string {
   if (o.classification.cible) return 'Cible prioritaire';
   return LIBELLES_CATEGORIE[o.classification.type];
+}
+
+export function modeTravail(o: Offre): string {
+  return LIBELLES_MODE_TRAVAIL[o.teletravail.mode];
 }
 
 const TRANCHES = [

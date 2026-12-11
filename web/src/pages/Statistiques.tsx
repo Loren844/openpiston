@@ -2,6 +2,7 @@ import { AlertCircle, BarChart3, Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Offre } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
+import { DialogueExportDemarches } from '@/components/export-demarches';
 import { AvecTableau, BarresHorizontales, Colonnes, TableauSimple } from '@/components/graphiques';
 import { EntetePage } from '@/components/layout';
 import { variantesBouton } from '@/components/ui/button';
@@ -9,10 +10,11 @@ import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card
 import { Squelette } from '@/components/ui/skeleton';
 import { URL_EXPORT_SUIVI, useDonnees } from '@/lib/api';
 import { aujourdhui, dateFr, pluriel } from '@/lib/format';
-import { candidaturesParSemaine, repartition, synthese, tranchesDelai, typeEntreprise, type LigneRepartition } from '@/lib/statistiques';
+import { candidaturesParSemaine, modeTravail, repartition, synthese, tranchesDelai, typeEntreprise, type LigneRepartition } from '@/lib/statistiques';
 
 const pct = (t: number | null) => (t === null ? '—' : `${Math.round(t * 100)} %`);
 const jours = (j: number | null) => (j === null ? '—' : `${Number.isInteger(j) ? j : j.toFixed(1).replace('.', ',')} j`);
+const compteEtTaux = (n: number, t: number | null) => (t === null ? '—' : `${n} (${pct(t)})`);
 
 function Indicateur({ libelle, valeur, detail }: { libelle: string; valeur: string; detail: ReactNode }) {
   return (
@@ -38,11 +40,16 @@ function Bloc({ titre, sousTitre, children }: { titre: string; sousTitre: string
   );
 }
 
-/** Barres « offres vues » par catégorie, avec le nombre de candidatures en étiquette et en tableau. */
+/** Barres « offres vues » par catégorie, avec candidatures et conversion (réponses, entretiens) en infobulle et en tableau. */
 function Repartition({ titre, lignes, max = 8, largeurAxe }: { titre: string; lignes: LigneRepartition[]; max?: number; largeurAxe?: number }) {
   const visibles = lignes.slice(0, max);
   const reste = lignes.slice(max);
-  const donnees = visibles.map((l) => ({ ...l, etiquette: `${l.vues} · ${l.postulees} env.` }));
+  const aDesEntretiens = visibles.some((l) => l.entretiens > 0);
+  const donnees = visibles.map((l) => ({
+    cle: l.cle,
+    vues: l.vues,
+    etiquette: l.entretiens > 0 ? `${l.vues} · ${l.postulees} env. · ${l.entretiens} entr.` : `${l.vues} · ${l.postulees} env.`,
+  }));
   return (
     <>
       <AvecTableau
@@ -54,18 +61,31 @@ function Repartition({ titre, lignes, max = 8, largeurAxe }: { titre: string; li
             valeur="vues"
             cleEtiquette="etiquette"
             largeurAxe={largeurAxe}
-            margeDroite={84}
+            margeDroite={aDesEntretiens ? 128 : 88}
             infobulle={(l, v) => {
-              const p = lignes.find((x) => x.cle === l)?.postulees ?? 0;
+              const ligne = lignes.find((x) => x.cle === l);
+              const p = ligne?.postulees ?? 0;
               return (
-                <>
-                  <strong className="font-medium">{l}</strong> : {pluriel(v, 'offre')}, {pluriel(p, 'candidature')}
-                </>
+                <div className="space-y-0.5">
+                  <div>
+                    <strong className="font-medium">{l}</strong> : {pluriel(v, 'offre')}, {pluriel(p, 'candidature')}
+                  </div>
+                  {ligne && p > 0 && (
+                    <div className="text-muted">
+                      {pluriel(ligne.reponses, 'réponse')} ({pct(ligne.tauxReponse)}) · {pluriel(ligne.entretiens, 'entretien')} ({pct(ligne.tauxEntretien)})
+                    </div>
+                  )}
+                </div>
               );
             }}
           />
         }
-        tableau={<TableauSimple colonnes={[titre, 'Offres', 'Candidatures']} lignes={lignes.map((l) => [l.cle, l.vues, l.postulees])} />}
+        tableau={
+          <TableauSimple
+            colonnes={[titre, 'Offres', 'Candidatures', 'Réponses', 'Entretiens']}
+            lignes={lignes.map((l) => [l.cle, l.vues, l.postulees, compteEtTaux(l.reponses, l.tauxReponse), compteEtTaux(l.entretiens, l.tauxEntretien)])}
+          />
+        }
       />
       {reste.length > 0 && <p className="mt-2 text-[12px] text-subtle">Et {pluriel(reste.length, 'autre')} (voir le tableau).</p>}
     </>
@@ -89,10 +109,13 @@ export function PageStatistiques() {
   const jour = aujourdhui();
   const parSemaine = candidaturesParSemaine(offres, jour);
   const tranches = tranchesDelai(offres);
-  const export_ = (
-    <a href={URL_EXPORT_SUIVI} download className={variantesBouton({ variante: 'secondaire', taille: 'petit' })}>
-      <Download aria-hidden /> Exporter le suivi
-    </a>
+  const actions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <DialogueExportDemarches offres={offres} />
+      <a href={URL_EXPORT_SUIVI} download className={variantesBouton({ variante: 'secondaire', taille: 'petit' })}>
+        <Download aria-hidden /> Exporter le suivi (JSON)
+      </a>
+    </div>
   );
 
   if (s.suivies === 0)
@@ -110,12 +133,13 @@ export function PageStatistiques() {
       <EntetePage
         titre="Statistiques"
         description="Calculées sur les offres hors écartées. Les délais n’utilisent que les candidatures datées dans le dashboard."
-        actions={export_}
+        actions={actions}
       />
 
-      <section aria-label="Indicateurs" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Indicateurs" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Indicateur libelle="Taux de candidature" valeur={pct(s.tauxCandidature)} detail={`${s.postulees} envoyées sur ${pluriel(s.retenues, 'retenue')}`} />
-        <Indicateur libelle="Taux de réponse" valeur={pct(s.tauxReponse)} detail={`${s.reponses} réponse${s.reponses > 1 ? 's' : ''} (entretien, offre, refus) sur ${s.postulees}`} />
+        <Indicateur libelle="Taux de réponse" valeur={pct(s.tauxReponse)} detail={`${pluriel(s.reponses, 'réponse')} (entretien, offre, refus) sur ${s.postulees}`} />
+        <Indicateur libelle="Taux d’entretien" valeur={pct(s.tauxEntretien)} detail={`${pluriel(s.entretiens, 'entretien')} sur ${s.postulees}`} />
         <Indicateur
           libelle="Publication → candidature"
           valeur={jours(s.delaiPublicationCandidature.mediane)}
@@ -175,19 +199,23 @@ export function PageStatistiques() {
           />
         </Bloc>
 
-        <Bloc titre="Par site" sousTitre="Offres répertoriées sur chaque site (une offre peut être sur plusieurs) · candidatures envoyées">
+        <Bloc titre="Par site" sousTitre="Offres · candidatures et conversion (une offre peut être sur plusieurs sites)">
           <Repartition titre="Site" lignes={repartition(offres, (o) => o.sources.map((x) => x.site))} largeurAxe={150} />
         </Bloc>
 
-        <Bloc titre="Par ville" sousTitre="Offres · candidatures envoyées">
+        <Bloc titre="Par type d’entreprise" sousTitre="Offres · candidatures et conversion (classement : fiche ou data/entreprises.json)">
+          <Repartition titre="Type" lignes={repartition(offres, (o) => [typeEntreprise(o)])} largeurAxe={115} />
+        </Bloc>
+
+        <Bloc titre="Par mode de travail" sousTitre="Offres · candidatures et conversion (présentiel, hybride, télétravail)">
+          <Repartition titre="Mode de travail" lignes={repartition(offres, (o) => [modeTravail(o)])} largeurAxe={115} />
+        </Bloc>
+
+        <Bloc titre="Par ville" sousTitre="Offres · candidatures et conversion">
           <Repartition titre="Ville" lignes={repartition(offres, (o) => (o.ville ? [o.ville] : []))} largeurAxe={130} />
         </Bloc>
 
-        <Bloc titre="Par type d’entreprise" sousTitre="Offres · candidatures envoyées (classement : fiche ou data/entreprises.json)">
-          <Repartition titre="Type" lignes={repartition(offres, (o) => [typeEntreprise(o)])} largeurAxe={110} />
-        </Bloc>
-
-        <Bloc titre="Par contrat" sousTitre="Offres · candidatures envoyées (contrat tel qu’écrit dans le journal)">
+        <Bloc titre="Par contrat" sousTitre="Offres · candidatures et conversion (contrat tel qu’écrit dans le journal)">
           <Repartition titre="Contrat" lignes={repartition(offres, (o) => (o.contrat ? [o.contrat] : []))} />
         </Bloc>
       </div>

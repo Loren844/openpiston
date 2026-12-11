@@ -36,28 +36,30 @@ export function AvecTableau({ graphique, tableau, titre }: { graphique: ReactNod
 
 export function TableauSimple({ colonnes, lignes }: { colonnes: string[]; lignes: (string | number)[][] }) {
   return (
-    <table className="w-full text-[13px]">
-      <thead>
-        <tr className="border-b border-border text-left text-muted">
-          {colonnes.map((c, i) => (
-            <th key={c} scope="col" className={`py-1.5 font-medium ${i > 0 ? 'text-right' : ''}`}>
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {lignes.map((l, i) => (
-          <tr key={i} className="border-b border-border/60 last:border-0">
-            {l.map((v, j) => (
-              <td key={j} className={`py-1.5 ${j > 0 ? 'text-right tabular-nums' : ''}`}>
-                {v}
-              </td>
+    <div className="overflow-x-auto">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="border-b border-border text-left text-muted">
+            {colonnes.map((c, i) => (
+              <th key={c} scope="col" className={`py-1.5 font-medium whitespace-nowrap ${i > 0 ? 'pl-3 text-right' : ''}`}>
+                {c}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {lignes.map((l, i) => (
+            <tr key={i} className="border-b border-border/60 last:border-0">
+              {l.map((v, j) => (
+                <td key={j} className={`py-1.5 ${j > 0 ? 'pl-3 text-right whitespace-nowrap tabular-nums' : ''}`}>
+                  {v}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
