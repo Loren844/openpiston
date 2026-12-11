@@ -326,6 +326,21 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     prive.delete<{ Params: { id: string } }>('/api/sources-veille/:id', async (req, reply) => enSources(reply, () => depot.sourcesVeille.supprimer(req.params.id)));
     prive.post<{ Params: { id: string } }>('/api/sources-veille/:id/vue', async (req, reply) => enSources(reply, () => depot.sourcesVeille.marquerVue(req.params.id)));
 
+    // --- Bibliothèque de modèles (/data/modeles.json), jamais dans le dépôt -----------
+    const enModeles = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const modele = fn();
+        return { modele: modele ?? null, modeles: depot.modeles.modeles };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/modeles', async () => ({ modeles: depot.modeles.modeles, erreur: depot.modeles.erreur }));
+    prive.post('/api/modeles', async (req, reply) => enModeles(reply, () => depot.modeles.ajouter(req.body)));
+    prive.put<{ Params: { id: string } }>('/api/modeles/:id', async (req, reply) => enModeles(reply, () => depot.modeles.modifier(req.params.id, req.body)));
+    prive.delete<{ Params: { id: string } }>('/api/modeles/:id', async (req, reply) => enModeles(reply, () => depot.modeles.supprimer(req.params.id)));
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -434,6 +449,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.carte.recharger();
         depot.checklist.recharger();
         depot.sourcesVeille.recharger();
+        depot.modeles.recharger();
         depot.relireManuelles();
       };
       try {

@@ -9,15 +9,18 @@ import {
   ExternalLink,
   FileSearch,
   Hand,
+  MessageSquareQuote,
   MessageSquareText,
   Pencil,
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { cleEntreprise } from "@shared/entreprises";
 import { LIBELLES_MODE_TRAVAIL } from "@shared/types";
 import { BadgesCible } from "@/components/badges";
 import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
+import { DialogueCopierModele } from "@/components/modeles";
 import {
   DialogueOffreManuelle,
   SupprimerOffreManuelle,
@@ -47,8 +50,9 @@ import {
 import { Squelette } from "@/components/ui/skeleton";
 import { Valeur } from "@/components/valeur";
 import { useRaccourcis } from "@/hooks/raccourcis";
-import { useDonnees, useFichesEntreprises } from "@/lib/api";
+import { useContacts, useDonnees, useFichesEntreprises } from "@/lib/api";
 import { dateFr, pluriel } from "@/lib/format";
+import { valeursDepuisOffre } from "@/lib/modeles";
 import { libelleStatut } from "@/lib/statuts";
 import { lireNavigationOffres, voisinsOffre } from "@/lib/triage";
 import { cn } from "@/lib/utils";
@@ -88,6 +92,7 @@ export function PageOffre() {
   const { id } = useParams();
   const { data, isPending, error } = useDonnees();
   const fiches = useFichesEntreprises();
+  const contacts = useContacts();
   const naviguer = useNavigate();
   const [historiqueOuvert, setHistoriqueOuvert] = useState(false);
   const [notesEntrepriseOuvertes, setNotesEntrepriseOuvertes] = useState(true);
@@ -197,6 +202,23 @@ export function PageOffre() {
   const ficheEntreprise = o.cleEntreprise
     ? (fiches.data?.fiches.find((fe) => fe.cle === o.cleEntreprise) ?? null)
     : null;
+  const contactsSuggeres = (() => {
+    const tousContacts = contacts.data?.contacts ?? [];
+    const lies = tousContacts.filter((c) => c.offres.includes(o.id));
+    const memeEntreprise = o.cleEntreprise
+      ? tousContacts.filter(
+          (c) =>
+            !c.offres.includes(o.id) &&
+            c.entreprise &&
+            cleEntreprise(c.entreprise) === o.cleEntreprise,
+        )
+      : [];
+    return [...lies, ...memeEntreprise].map((c) => ({
+      id: c.id,
+      nom: c.nom,
+      role: c.role,
+    }));
+  })();
 
   return (
     <>
@@ -286,6 +308,16 @@ export function PageOffre() {
               <SupprimerOffreManuelle offre={o} />
             </>
           )}
+          <DialogueCopierModele
+            valeursInitiales={valeursDepuisOffre(o)}
+            contactsSuggeres={contactsSuggeres}
+            declencheur={
+              <Bouton variante="secondaire" title="Copier un modèle de message prérempli avec cette offre">
+                <MessageSquareQuote aria-hidden />
+                Modèles
+              </Bouton>
+            }
+          />
           <Link
             to={`/offres/${o.id}/verification`}
             className={variantesBouton({ variante: "principal" })}

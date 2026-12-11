@@ -12,6 +12,7 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
 | Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
 | Questions | `g q` | Banque de questions d’entretien et réponses préparées |
+| Modèles | `g l` | Bibliothèque de modèles de messages et réponses courtes ATS (copie en 1 clic, variables `{{…}}`) |
 | Entreprises | `g e` | Une fiche par entreprise : catégorie, tags, notes, offres et contacts |
 | Carte | `g m` | Planisphère : point de départ, offres placées, distances à vol d’oiseau |
 | Contacts | `g r` | Recruteurs et personnes rencontrées, échanges, liens avec les offres |
@@ -197,6 +198,23 @@ pour tous.
 
 Tout est dans **`/data/questions.json`**, jamais dans le dépôt, et compris dans la sauvegarde.
 
+## Modèles de messages et réponses ATS (`g l`)
+
+Une bibliothèque pour vos **relances**, **remerciements post-entretien**, **prises de contact**, **présentations** et
+**réponses courtes ATS** (disponibilité, mobilité, prétentions, « pourquoi cette entreprise »…). OpenPiston **n’envoie
+jamais rien** : chaque modèle se copie en un clic dans le presse-papiers.
+
+- **Variables** : écrivez `{{entreprise}}`, `{{poste}}`, `{{interlocuteur}}`, `{{date_candidature}}` (ou toute autre
+  variable `{{nom}}` de votre choix). Une variable sans valeur reste visible telle quelle (`{{interlocuteur}}`) et n’est
+  jamais devinée ; vous pouvez la remplir à la volée avant de copier.
+- **Squelettes de départ** : lorsque la bibliothèque est vide, le bouton *Ajouter 4 squelettes de départ* propose des
+  trames avec des repères `[à compléter]` à adapter vous-même.
+- **Accès contextuel** : le bouton **Modèles** sur la page d’une offre préremplit `{{entreprise}}`, `{{poste}}` et
+  `{{date_candidature}}` et propose en un clic les contacts liés à l’offre ou à l’entreprise pour `{{interlocuteur}}`.
+  Sur la fiche d’un contact, il préremplit `{{interlocuteur}}` et `{{entreprise}}`.
+
+Tout est dans **`/data/modeles.json`**, jamais dans le dépôt, et compris dans la sauvegarde.
+
 ## Entreprises (`g e`)
 
 Une fiche par entreprise, avec ses offres (statut, date) et ses contacts, et deux raccourcis pour **ajouter une offre**
@@ -281,6 +299,7 @@ une palette qui cherche dans :
 - les **entreprises** : nom, alias, catégorie, tags, notes ;
 - les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
 - les **questions d’entretien** : question, réponse préparée, entreprise ;
+- les **modèles de messages** : titre, catégorie, tags, texte ;
 - les **sources de veille manuelle** : nom, URL, notes ;
 - les **documents** : nom du CV ou de la lettre (ouvre l’éditeur s’il y a un `.tex`) ;
 - les **pages** de l’application.
@@ -321,7 +340,7 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 
 
 - **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
-  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
+  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `modeles.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
   automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout

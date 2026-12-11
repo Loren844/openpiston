@@ -15,6 +15,7 @@ import { PageAgenda } from './pages/Agenda';
 import { PageContacts } from './pages/Contacts';
 import { PageEntreprises } from './pages/Entreprises';
 import { PageQuestions } from './pages/Questions';
+import { PageModeles } from './pages/Modeles';
 import { PageDonnees } from './pages/Donnees';
 import { PageIntrouvable } from './pages/Introuvable';
 
@@ -64,6 +65,7 @@ export function Application() {
           <Route path="contacts" element={<PageContacts />} />
           <Route path="entreprises" element={<PageEntreprises />} />
           <Route path="questions" element={<PageQuestions />} />
+          <Route path="modeles" element={<PageModeles />} />
           <Route
             path="carte"
             element={

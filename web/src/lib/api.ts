@@ -3,11 +3,14 @@ import { useEffect, useRef } from 'react';
 import type {
   ChampsContact,
   ChampsFicheEntreprise,
+  ChampsModeleMessage,
   ChampsQuestion,
   ChampsSourceVeille,
   EtatCarte,
   EtatChecklist,
+  EtatModeles,
   EtatSourcesVeille,
+  ModeleMessage,
   PointChecklist,
   PointDepart,
   SourceVeille,
@@ -581,5 +584,37 @@ export function useActionSourceVeille() {
       }
     },
     onSuccess: (r) => qc.setQueryData<EtatSourcesVeille>(['sources-veille'], { sources: r.sources, erreur: null }),
+  });
+}
+
+// --- Bibliothèque de modèles de messages & réponses ATS ------------------------
+
+export function useModeles() {
+  return useQuery({ queryKey: ['modeles'], queryFn: () => requete<EtatModeles>('/api/modeles') });
+}
+
+type ReponseModele = { modele: ModeleMessage | null; modeles: ModeleMessage[] };
+
+export type ActionModele =
+  | { action: 'ajouter'; champs: ChampsModeleMessage }
+  | { action: 'modifier'; id: string; champs: ChampsModeleMessage }
+  | { action: 'supprimer'; id: string };
+
+export function useActionModele() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionModele) => {
+      const json = (methode: string, url: string, corps?: unknown) =>
+        requete<ReponseModele>(url, { method: methode, body: corps === undefined ? undefined : JSON.stringify(corps) });
+      switch (a.action) {
+        case 'ajouter':
+          return json('POST', '/api/modeles', a.champs);
+        case 'modifier':
+          return json('PUT', `/api/modeles/${a.id}`, a.champs);
+        case 'supprimer':
+          return json('DELETE', `/api/modeles/${a.id}`);
+      }
+    },
+    onSuccess: (r) => qc.setQueryData<EtatModeles>(['modeles'], { modeles: r.modeles, erreur: null }),
   });
 }

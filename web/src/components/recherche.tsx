@@ -1,8 +1,8 @@
 import * as D from '@radix-ui/react-dialog';
-import { Bookmark, Briefcase, Building2, FileCode2, LayoutDashboard, MessageCircleQuestion, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { Bookmark, Briefcase, Building2, FileCode2, LayoutDashboard, MessageCircleQuestion, MessageSquareQuote, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useContacts, useDonnees, useFichesEntreprises, useQuestions, useSourcesVeille } from '@/lib/api';
+import { useContacts, useDonnees, useFichesEntreprises, useModeles, useQuestions, useSourcesVeille } from '@/lib/api';
 import { regrouperEntreprises } from '@/lib/entreprises';
 import { rechercher, type Resultat, type TypeResultat } from '@/lib/recherche';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,7 @@ const GROUPES: Record<TypeResultat, { libelle: string; icone: LucideIcon }> = {
   entreprise: { libelle: 'Entreprises', icone: Building2 },
   contact: { libelle: 'Contacts', icone: UserRound },
   question: { libelle: 'Questions d’entretien', icone: MessageCircleQuestion },
+  modele: { libelle: 'Modèles de messages', icone: MessageSquareQuote },
   source: { libelle: 'Sources de veille', icone: Bookmark },
   document: { libelle: 'Documents', icone: FileCode2 },
 };
@@ -32,7 +33,7 @@ export function useOuvrirRecherche(ouvrir: () => void) {
   }, [ouvrir]);
 }
 
-/** Palette de recherche : pages, offres, entreprises, contacts, questions, sources et documents, dans les données déjà chargées. */
+/** Palette de recherche : pages, offres, entreprises, contacts, questions, modèles, sources et documents, dans les données déjà chargées. */
 export function RechercheGlobale({ ouvert, onChange }: { ouvert: boolean; onChange: (o: boolean) => void }) {
   return (
     <D.Root open={ouvert} onOpenChange={onChange}>
@@ -57,6 +58,7 @@ function Palette({ fermer }: { fermer: () => void }) {
   const contacts = useContacts();
   const fiches = useFichesEntreprises();
   const questions = useQuestions();
+  const modeles = useModeles();
   const sourcesVeille = useSourcesVeille();
   const naviguer = useNavigate();
   const id = useId();
@@ -74,9 +76,10 @@ function Palette({ fermer }: { fermer: () => void }) {
         documents: donnees.data?.documents ?? [],
         entreprises,
         questions: questions.data?.questions ?? [],
+        modeles: modeles.data?.modeles ?? [],
         sourcesVeille: sourcesVeille.data?.sources ?? [],
       }),
-    [q, donnees.data, contacts.data, entreprises, questions.data, sourcesVeille.data],
+    [q, donnees.data, contacts.data, entreprises, questions.data, modeles.data, sourcesVeille.data],
   );
 
   useEffect(() => setActif(0), [q]);
@@ -104,7 +107,7 @@ function Palette({ fermer }: { fermer: () => void }) {
     }
   };
 
-  const chargement = donnees.isPending || contacts.isPending || fiches.isPending || questions.isPending || sourcesVeille.isPending;
+  const chargement = donnees.isPending || contacts.isPending || fiches.isPending || questions.isPending || modeles.isPending || sourcesVeille.isPending;
   const idListe = `${id}-resultats`;
   const idOption = (i: number) => `${id}-r${i}`;
 
@@ -117,7 +120,7 @@ function Palette({ fermer }: { fermer: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={surTouche}
-          placeholder="Rechercher une offre, une entreprise, un contact…"
+          placeholder="Rechercher une offre, une entreprise, un contact, un modèle…"
           aria-label="Rechercher partout"
           role="combobox"
           aria-expanded={resultats.length > 0}
@@ -167,7 +170,7 @@ function Palette({ fermer }: { fermer: () => void }) {
 
       <p className="border-t border-border px-3 py-2 text-xs text-muted" aria-live="polite">
         {!q.trim()
-          ? 'Cherche dans les offres (annonce et notes comprises), les entreprises, les contacts, les questions, les sources de veille, les documents et les pages.'
+          ? 'Cherche dans les offres (annonce et notes comprises), les entreprises, les contacts, les questions, les modèles, les sources de veille, les documents et les pages.'
           : chargement
             ? 'Chargement des données…'
             : resultats.length
