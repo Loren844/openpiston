@@ -265,7 +265,7 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
   const prep = join(dossier, `.restauration-${randomBytes(6).toString('hex')}`);
   let echangeCommence = false;
   try {
-    mkdirSync(join(prep, DOSSIER_CV), { recursive: true });
+    mkdirSync(join(prep, DOSSIER_CV), { recursive: true, mode: 0o700 });
     for (const [nom, contenu] of retenues) writeFileSync(join(prep, nom), contenu, { mode: 0o600 });
 
     // Validation avec les mêmes lecteurs que l'application.

@@ -10,7 +10,7 @@ const RE_ANNEES =
   /(?:(?:au\s+moins|minimum|min\.?|plus\s+de|at\s+least)\s+)?(\d{1,2})\s*(?:\+\s*)?(?:(?:à|a|-|–|to)\s*\d{1,2}\s*)?(?:\+\s*)?(?:ans?|années?|years?|yrs?)\b/giu;
 const RE_CONTEXTE_EXP = /exp[ée]rien|experience|expérimenté|seniorit/i;
 const RE_QUALITATIF =
-  /(exp[ée]rience\s+(?:significative|confirm[ée]e|solide|importante|r[ée]ussie|significative|av[ée]r[ée]e|probante|approfondie)|forte\s+exp[ée]rience|(?<!\b(?:sources?|infos?|informations?|dates?|liens?|offres?|annonces?|publications?|url)\s+)confirm[ée](?:e|s|es|\(e\))?(?![a-zà-ÿ])|exp[ée]riment[ée]|\bsenior\b|\blead\b|\bexpert\b)/i;
+  /(exp[ée]rience\s+(?:significative|confirm[ée]e|solide|importante|r[ée]ussie|av[ée]r[ée]e|probante|approfondie)|forte\s+exp[ée]rience|(?<!\b(?:sources?|infos?|informations?|dates?|liens?|offres?|annonces?|publications?|url)\s+)confirm[ée](?:e|s|es|\(e\))?(?![a-zà-ÿ])|exp[ée]riment[ée]|\bsenior\b|\blead\b|\bexpert\b)/i;
 const RE_JUNIOR = /\b(junior|d[ée]butant|jeune\s+dipl[ôo]m[ée]|premi[èe]re\s+exp[ée]rience|graduate|entry[-\s]level)\b/i;
 
 /** Phrase qui contient la position donnée (bornée à ~220 caractères). */

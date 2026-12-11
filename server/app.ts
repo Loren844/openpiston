@@ -305,6 +305,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     prive.delete<{ Params: { id: string } }>('/api/offres/:id', async (req, reply) =>
       enOffre(reply, () => {
         // Son suivi (statut, notes, entretiens) part avec elle : on vérifie d'abord qu'il est modifiable.
+        depot.suivi.charger();
         const suivie = depot.suivi.ids().includes(req.params.id);
         if (suivie && depot.suivi.lectureSeule) throw new ErreurSuivi(423, depot.suivi.erreur!);
         depot.manuelles.supprimer(req.params.id);
@@ -349,7 +350,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
 
     prive.get('/api/suivi/export', async (_req, reply) => {
       reply.header('Content-Type', 'application/json; charset=utf-8');
-      reply.header('Content-Disposition', `attachment; filename="suivi-${new Date().toISOString().slice(0, 10)}.json"`);
+      reply.header('Content-Disposition', `attachment; filename="suivi-${aujourdhui()}.json"`);
       return reply.send(depot.suivi.exporter());
     });
 
@@ -441,7 +442,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       gerer(reply, async () => {
         const patch = await editeur.patch();
         reply.header('Content-Type', 'text/x-patch; charset=utf-8');
-        reply.header('Content-Disposition', `attachment; filename="commits-locaux-${new Date().toISOString().slice(0, 10)}.patch"`);
+        reply.header('Content-Disposition', `attachment; filename="commits-locaux-${aujourdhui()}.patch"`);
         return patch;
       }),
     );
