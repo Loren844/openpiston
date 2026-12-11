@@ -298,11 +298,45 @@ export interface Entretien {
   compteRendu: string;
 }
 
+export const TYPES_TEST = ['maison', 'live_coding', 'etude_de_cas', 'qcm', 'autre'] as const;
+export type TypeTest = (typeof TYPES_TEST)[number];
+export const LIBELLES_TEST: Record<TypeTest, string> = {
+  maison: 'Exercice à la maison',
+  live_coding: 'Live coding',
+  etude_de_cas: 'Étude de cas',
+  qcm: 'QCM / test en ligne',
+  autre: 'Autre',
+};
+
+export const STATUTS_TEST = ['a_faire', 'en_cours', 'rendu', 'corrige'] as const;
+export type StatutTest = (typeof STATUTS_TEST)[number];
+export const LIBELLES_STATUT_TEST: Record<StatutTest, string> = {
+  a_faire: 'À faire',
+  en_cours: 'En cours',
+  rendu: 'Rendu',
+  corrige: 'Corrigé',
+};
+
+/** Un test technique ou une étude de cas associé à une offre (/data/suivi.json). */
+export interface TestTechnique {
+  /** `x-` suivi de 8 caractères hexadécimaux. */
+  id: string;
+  titre: string;
+  type: TypeTest;
+  statut: StatutTest;
+  /** Date limite de rendu (AAAA-MM-JJ), ou null si pas d'échéance. */
+  echeance: string | null;
+  /** Lien vers un dépôt, un énoncé ou une plateforme (jamais interrogé par OpenPiston). */
+  lien: string;
+  /** Consignes, pistes, débriefing (Markdown). */
+  notes: string;
+}
+
 /** Un événement de l'historique d'une offre, enregistré par le dashboard. */
 export interface EvenementSuivi {
   /** Horodatage ISO. */
   date: string;
-  type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien';
+  type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien' | 'test';
   de?: Statut | null;
   vers?: Statut | null;
   /** Détail lisible (« relance prévue le 2026-12-20 », « CV : cv-orbitane… »). */
@@ -339,12 +373,14 @@ export interface SuiviOffre {
   rattachements: { cv?: string | null; lettre?: string | null };
   /** Entretiens, du plus ancien au plus récent. */
   entretiens: Entretien[];
+  /** Tests techniques et études de cas associés à l'offre. */
+  tests: TestTechnique[];
   /** Dernière modification (horodatage ISO), null si jamais modifié. */
   misAJour: string | null;
 }
 
 export function suiviVide(): SuiviOffre {
-  return { statut: null, dateCandidature: null, relance: null, notes: '', checklist: {}, historique: [], rattachements: {}, entretiens: [], misAJour: null };
+  return { statut: null, dateCandidature: null, relance: null, notes: '', checklist: {}, historique: [], rattachements: {}, entretiens: [], tests: [], misAJour: null };
 }
 
 export interface PatchSuivi {
@@ -360,6 +396,8 @@ export interface PatchSuivi {
   rattachement?: { type: 'cv' | 'lettre'; mode: 'auto' | 'aucun' | 'document'; documentId?: string };
   /** Ajoute ou modifie un entretien (sans `id` : nouvel entretien), ou le supprime. */
   entretien?: { action: 'enregistrer'; entretien: Omit<Entretien, 'id'> & { id?: string } } | { action: 'supprimer'; id: string };
+  /** Ajoute ou modifie un test technique (sans `id` : nouveau test), ou le supprime. */
+  test?: { action: 'enregistrer'; test: Omit<TestTechnique, 'id'> & { id?: string } } | { action: 'supprimer'; id: string };
 }
 
 /** Résultat d'un contrôle automatique avant envoi. */
@@ -756,5 +794,47 @@ export type ChampsModeleMessage = Pick<ModeleMessage, 'titre' | 'categorie' | 'c
 export interface EtatModeles {
   modeles: ModeleMessage[];
   /** modeles.json illisible : modèles masqués et non modifiables. */
+  erreur: string | null;
+}
+
+// --- Coffre à pièces annexes --------------------------------------------------
+
+export const CATEGORIES_PIECE = ['diplome', 'releve_notes', 'recommandation', 'attestation', 'portfolio', 'autre'] as const;
+export type CategoriePiece = (typeof CATEGORIES_PIECE)[number];
+export const LIBELLES_PIECE: Record<CategoriePiece, string> = {
+  diplome: 'Diplôme',
+  releve_notes: 'Relevé de notes',
+  recommandation: 'Lettre de recommandation',
+  attestation: 'Attestation',
+  portfolio: 'Portfolio',
+  autre: 'Autre',
+};
+
+/** Extensions autorisées pour les pièces annexes (vérifiées par octets d'en-tête sur le serveur). */
+export const EXTENSIONS_PIECE = ['pdf', 'png', 'jpg', 'webp', 'zip'] as const;
+export type ExtensionPiece = (typeof EXTENSIONS_PIECE)[number];
+
+/** Une pièce annexe stockée localement dans /data/pieces/ (métadonnées dans /data/pieces.json). */
+export interface PieceAnnexe {
+  /** `p-` suivi de 12 caractères hexadécimaux. */
+  id: string;
+  titre: string;
+  categorie: CategoriePiece;
+  notes: string;
+  nomFichier: string;
+  extension: ExtensionPiece;
+  mime: string;
+  taille: number;
+  /** Identifiants d'offres auxquelles la pièce est rattachée (facultatif). */
+  offres: string[];
+  ajouteeLe: string;
+  modifieeLe: string;
+}
+
+export type ChampsPieceAnnexe = Pick<PieceAnnexe, 'titre' | 'categorie' | 'notes'>;
+
+export interface EtatPieces {
+  pieces: PieceAnnexe[];
+  /** pieces.json illisible : pièces masquées et non modifiables. */
   erreur: string | null;
 }

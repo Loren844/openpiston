@@ -1,6 +1,6 @@
-import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, ExternalLink, MapPin, Presentation, UserRound } from 'lucide-react';
+import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, Code2, ExternalLink, Link2, MapPin, Presentation, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LIBELLES_ENTRETIEN, type Contact } from '@shared/types';
+import { LIBELLES_ENTRETIEN, LIBELLES_STATUT_TEST, LIBELLES_TEST, type Contact } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
@@ -17,23 +17,35 @@ const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'nu
 const jourFr = (iso: string) => FORMAT_JOUR.format(new Date(`${iso}T00:00:00Z`));
 const estUrlHttp = (v: string) => /^https?:\/\/\S+$/i.test(v.trim());
 
-/** Une ligne d'agenda : entretien ou relance (lien vers l'offre), ou contact à reprendre (lien vers le contact). */
+/** Une ligne d'agenda : entretien, test technique, relance (lien vers l'offre) ou contact à reprendre (lien vers le contact). */
 export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: EvenementAgenda; jour?: string; avecDate?: boolean }) {
   const retard = e.date < jour;
   const entretien = e.entretien;
+  const test = e.test;
+  const testFini = test ? test.statut === 'rendu' || test.statut === 'corrige' : false;
   const { data: donneesContacts } = useContacts();
   const contactsEntretien = (entretien?.contactIds ?? [])
     .map((cid) => donneesContacts?.contacts.find((c) => c.id === cid))
     .filter((c): c is Contact => !!c);
   return (
     <li className="flex items-start gap-3 py-2 text-[13px]">
-      <span className={cn('w-12 shrink-0 pt-px text-right text-[12px] tabular-nums', retard ? 'font-medium text-warning-fg' : 'text-muted')}>
+      <span className={cn('w-12 shrink-0 pt-px text-right text-[12px] tabular-nums', retard && !testFini ? 'font-medium text-warning-fg' : 'text-muted')}>
         {avecDate ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${e.date}T00:00:00Z`)) : (e.heure ?? 'journée')}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           {entretien ? (
             <Badge ton="accent">Entretien · {LIBELLES_ENTRETIEN[entretien.type]}</Badge>
+          ) : test ? (
+            <>
+              <Badge ton={retard && !testFini ? 'attention' : testFini ? 'ok' : 'accent'}>
+                <Code2 aria-hidden className="size-3" /> Test · {LIBELLES_TEST[test.type]}
+              </Badge>
+              <Badge ton={testFini ? 'ok' : retard ? 'attention' : 'neutre'}>
+                {LIBELLES_STATUT_TEST[test.statut]}
+                {retard && !testFini ? ' (en retard)' : ''}
+              </Badge>
+            </>
           ) : e.contact ? (
             <Badge ton={retard ? 'attention' : 'neutre'}>
               <UserRound aria-hidden className="size-3" /> Reprendre contact{retard ? ' (en retard)' : ''}
@@ -48,7 +60,8 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
         </span>
         {e.offre && (
           <Link to={`/offres/${e.offre.id}`} className="mt-0.5 block truncate hover:underline">
-            <span className="font-medium">{e.offre.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {e.offre.poste ?? 'poste non indiqué'}</span>
+            <span className="font-medium">{e.offre.entreprise ?? 'Entreprise non indiquée'}</span>{' '}
+            <span className="text-muted">— {test ? test.titre : (e.offre.poste ?? 'poste non indiqué')}</span>
           </Link>
         )}
         {e.contact && (
@@ -56,6 +69,18 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
             <span className="font-medium">{e.contact.nom}</span>
             {(e.contact.entreprise || e.contact.role) && <span className="text-muted"> — {[e.contact.role, e.contact.entreprise].filter(Boolean).join(', ')}</span>}
           </Link>
+        )}
+        {test?.lien && (
+          <span className="mt-0.5 flex items-center gap-1 text-[12px] break-all text-muted">
+            <Link2 aria-hidden className="size-3 shrink-0" />
+            {estUrlHttp(test.lien) ? (
+              <a href={test.lien.trim()} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-accent hover:underline">
+                {test.lien.trim()} <ExternalLink aria-hidden className="size-3 shrink-0" />
+              </a>
+            ) : (
+              test.lien
+            )}
+          </span>
         )}
         {entretien?.lieu && (
           <span className="mt-0.5 flex items-center gap-1 text-[12px] break-all text-muted">

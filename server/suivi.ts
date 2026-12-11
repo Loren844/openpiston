@@ -13,9 +13,13 @@ import {
   CHECKLIST,
   LIBELLES_ENTRETIEN,
   LIBELLES_MOTIF_CLOTURE,
+  LIBELLES_STATUT_TEST,
+  LIBELLES_TEST,
   MOTIFS_CLOTURE,
   STATUTS,
+  STATUTS_TEST,
   TYPES_ENTRETIEN,
+  TYPES_TEST,
   suiviVide,
   type Entretien,
   type EvenementSuivi,
@@ -26,7 +30,10 @@ import {
   type PointChecklist,
   type Rattachement,
   type Statut,
+  type StatutTest,
   type SuiviOffre,
+  type TestTechnique,
+  type TypeTest,
 } from '../shared/types.ts';
 import { estGenerique } from './parse/documents.ts';
 
@@ -38,8 +45,10 @@ const HISTORIQUE_MAX = 300;
 const SAUVEGARDES_GARDEES = 30;
 const RE_ID_CHECKLIST = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const ENTRETIENS_MAX = 30;
+const TESTS_MAX = 20;
 const TEXTE_ENTRETIEN_MAX = 20_000;
 const RE_ID_ENTRETIEN = /^e-[0-9a-f]{8}$/;
+const RE_ID_TEST = /^x-[0-9a-f]{8}$/;
 const RE_HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export class ErreurSuivi extends Error {
@@ -123,12 +132,26 @@ function normaliserEntree(brut: unknown): SuiviOffre {
     }
     s.entretiens = trierEntretiens(s.entretiens).slice(-ENTRETIENS_MAX);
   }
+  if (Array.isArray(brut.tests)) {
+    for (const t of brut.tests) {
+      try {
+        if (estObjet(t) && typeof t.id === 'string' && RE_ID_TEST.test(t.id)) s.tests.push({ id: t.id, ...validerTestTechnique(t) });
+      } catch {
+        /* test abîmé : ignoré, les autres sont gardés */
+      }
+    }
+    s.tests = trierTests(s.tests).slice(-TESTS_MAX);
+  }
   if (typeof brut.misAJour === 'string') s.misAJour = brut.misAJour;
   return s;
 }
 
 function trierEntretiens(liste: Entretien[]): Entretien[] {
   return [...liste].sort((a, b) => `${a.date} ${a.heure ?? ''}`.localeCompare(`${b.date} ${b.heure ?? ''}`));
+}
+
+function trierTests(liste: TestTechnique[]): TestTechnique[] {
+  return [...liste].sort((a, b) => (a.echeance ?? '9999-99-99').localeCompare(b.echeance ?? '9999-99-99') || a.titre.localeCompare(b.titre, 'fr'));
 }
 
 function texteEntretien(v: unknown, nom: string, max: number, uneLigne: boolean): string {
@@ -176,6 +199,27 @@ export function validerEntretien(brut: unknown): Omit<Entretien, 'id'> {
   };
 }
 
+/** Champs d'un test technique / étude de cas, validés (sans l'id). */
+export function validerTestTechnique(brut: unknown): Omit<TestTechnique, 'id'> {
+  if (!estObjet(brut)) throw new ErreurSuivi(400, 'Test technique invalide.');
+  const titre = texteEntretien(brut.titre, 'Titre du test', 140, true);
+  if (!titre) throw new ErreurSuivi(400, 'Titre du test obligatoire.');
+  if (typeof brut.type !== 'string' || !(TYPES_TEST as readonly string[]).includes(brut.type)) throw new ErreurSuivi(400, 'Type de test inconnu.');
+  if (typeof brut.statut !== 'string' || !(STATUTS_TEST as readonly string[]).includes(brut.statut)) throw new ErreurSuivi(400, 'Statut de test inconnu.');
+  const echeance = brut.echeance === undefined || brut.echeance === null || brut.echeance === '' ? null : brut.echeance;
+  if (echeance !== null && !dateValide(echeance)) throw new ErreurSuivi(400, 'Date limite invalide : attendu AAAA-MM-JJ.');
+  const lien = texteEntretien(brut.lien, 'Lien', 500, true);
+  if (lien && /^\s*(javascript|data|vbscript):/i.test(lien)) throw new ErreurSuivi(400, 'Lien refusé.');
+  return {
+    titre,
+    type: brut.type as TypeTest,
+    statut: brut.statut as StatutTest,
+    echeance: echeance as string | null,
+    lien,
+    notes: texteEntretien(brut.notes, 'Notes du test', TEXTE_ENTRETIEN_MAX, false),
+  };
+}
+
 const quand = (e: Pick<Entretien, 'date' | 'heure'>) => (e.heure ? `${e.date} à ${e.heure}` : e.date);
 
 function entreeVide(s: SuiviOffre): boolean {
@@ -189,7 +233,8 @@ function entreeVide(s: SuiviOffre): boolean {
     Object.keys(s.checklist).length === 0 &&
     s.historique.length === 0 &&
     Object.keys(s.rattachements).length === 0 &&
-    s.entretiens.length === 0
+    s.entretiens.length === 0 &&
+    s.tests.length === 0
   );
 }
 
@@ -440,6 +485,43 @@ export class Suivi {
       }
     }
 
+    if (p.test) {
+      if (p.test.action === 'supprimer') {
+        const id = p.test.id;
+        const t = s.tests.find((x) => x.id === id);
+        if (!t) throw new ErreurSuivi(404, 'Test technique introuvable : la page n’est peut-être plus à jour.');
+        s.tests = s.tests.filter((x) => x.id !== id);
+        evenements.push({ date: horodatage, type: 'test', texte: `test « ${t.titre} » supprimé` });
+      } else {
+        const { id, ...champs } = p.test.test;
+        const existant = id ? s.tests.find((x) => x.id === id) : undefined;
+        if (id && !existant) throw new ErreurSuivi(404, 'Test technique introuvable : la page n’est peut-être plus à jour.');
+        if (existant) {
+          const { id: _id, ...avantChamps } = existant;
+          if (JSON.stringify(avantChamps) !== JSON.stringify({ ...avantChamps, ...champs })) {
+            const statutChange = existant.statut !== champs.statut;
+            Object.assign(existant, champs);
+            evenements.push({
+              date: horodatage,
+              type: 'test',
+              texte: statutChange
+                ? `test « ${champs.titre} » : ${LIBELLES_STATUT_TEST[champs.statut].toLowerCase()}`
+                : `test « ${champs.titre} » modifié`,
+            });
+          }
+        } else {
+          if (s.tests.length >= TESTS_MAX) throw new ErreurSuivi(400, `${TESTS_MAX} tests techniques au plus par offre.`);
+          s.tests.push({ id: `x-${randomBytes(4).toString('hex')}`, ...champs });
+          evenements.push({
+            date: horodatage,
+            type: 'test',
+            texte: `test (${LIBELLES_TEST[champs.type].toLowerCase()}) « ${champs.titre} » ajouté${champs.echeance ? ` · échéance ${champs.echeance}` : ''}`,
+          });
+        }
+        s.tests = trierTests(s.tests);
+      }
+    }
+
     s.historique = [...s.historique, ...evenements].slice(-HISTORIQUE_MAX);
     const change = JSON.stringify({ ...s, misAJour: null }) !== JSON.stringify({ ...avant, misAJour: null });
     if (!change) return avant;
@@ -454,7 +536,7 @@ export class Suivi {
 /** Valide le corps d'une requête de modification. Tout champ inconnu ou mal formé est refusé (400). */
 export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettre'>, points: PointChecklist[] = CHECKLIST): PatchSuivi {
   if (!estObjet(brut)) throw new ErreurSuivi(400, 'Corps de requête invalide.');
-  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'motifCloture', 'detailCloture', 'notes', 'checklist', 'rattachement', 'entretien']);
+  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'motifCloture', 'detailCloture', 'notes', 'checklist', 'rattachement', 'entretien', 'test']);
   for (const k of Object.keys(brut)) if (!autorises.has(k)) throw new ErreurSuivi(400, `Champ inconnu : ${k}.`);
   const p: PatchSuivi = {};
   if ('statut' in brut) {
@@ -519,6 +601,20 @@ export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettr
       p.entretien = { action: 'enregistrer', entretien: { ...validerEntretien(e.entretien), ...(id ? { id } : {}) } };
     } else {
       throw new ErreurSuivi(400, 'Entretien : action « enregistrer » ou « supprimer » attendue.');
+    }
+  }
+  if ('test' in brut) {
+    const t = brut.test;
+    if (!estObjet(t)) throw new ErreurSuivi(400, 'Test technique invalide.');
+    if (t.action === 'supprimer') {
+      if (typeof t.id !== 'string' || !RE_ID_TEST.test(t.id)) throw new ErreurSuivi(400, 'Test technique invalide.');
+      p.test = { action: 'supprimer', id: t.id };
+    } else if (t.action === 'enregistrer' && estObjet(t.test)) {
+      const id = t.test.id;
+      if (id !== undefined && (typeof id !== 'string' || !RE_ID_TEST.test(id))) throw new ErreurSuivi(400, 'Test technique invalide.');
+      p.test = { action: 'enregistrer', test: { ...validerTestTechnique(t.test), ...(id ? { id } : {}) } };
+    } else {
+      throw new ErreurSuivi(400, 'Test technique : action « enregistrer » ou « supprimer » attendue.');
     }
   }
   return p;

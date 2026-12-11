@@ -10,6 +10,7 @@ import type { Depot } from './depot.ts';
 import { ErreurSuivi } from './suivi.ts';
 import { cheminCopie, creerSauvegarde, fichiersSauvegardes, listerCopies, restaurerSauvegarde, TAILLE_MAX_ZIP } from './sauvegarde.ts';
 import { InfosPerso, TAILLE_MAX_CV, decrire } from './infos.ts';
+import { TAILLE_MAX_PIECE } from './pieces.ts';
 import { extraireInfos } from './parse/contacts.ts';
 import { estGenerique } from './parse/documents.ts';
 import { validerSaisieEntreprises } from './parse/entreprises.ts';
@@ -341,6 +342,51 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     prive.put<{ Params: { id: string } }>('/api/modeles/:id', async (req, reply) => enModeles(reply, () => depot.modeles.modifier(req.params.id, req.body)));
     prive.delete<{ Params: { id: string } }>('/api/modeles/:id', async (req, reply) => enModeles(reply, () => depot.modeles.supprimer(req.params.id)));
 
+    // --- Coffre à pièces annexes (/data/pieces.json + /data/pieces/), jamais dans le dépôt ---
+    const enPieces = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const piece = fn();
+        return { piece: piece ?? null, pieces: depot.pieces.pieces };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: TAILLE_MAX_PIECE }, (_req, corps, fini) => fini(null, corps));
+    prive.get('/api/pieces', async () => ({ pieces: depot.pieces.pieces, erreur: depot.pieces.erreur }));
+    prive.post<{ Querystring: { titre?: string; categorie?: string; notes?: string; nom?: string; offre?: string } }>(
+      '/api/pieces/fichier',
+      { bodyLimit: TAILLE_MAX_PIECE },
+      async (req, reply) => {
+        if (!req.headers['content-type']?.startsWith('application/octet-stream') || !Buffer.isBuffer(req.body)) {
+          return reply.code(415).send({ erreur: 'Fichier binaire (application/octet-stream) attendu.' });
+        }
+        return enPieces(reply, () =>
+          depot.pieces.ajouterFichier(
+            { titre: req.query.titre, categorie: req.query.categorie, notes: req.query.notes },
+            req.query.nom,
+            req.body,
+            req.query.offre ? [req.query.offre] : [],
+          ),
+        );
+      },
+    );
+    prive.put<{ Params: { id: string } }>('/api/pieces/:id', async (req, reply) => enPieces(reply, () => depot.pieces.modifierMeta(req.params.id, req.body)));
+    prive.put<{ Params: { id: string }; Body: { offre?: unknown; lie?: unknown } | null }>('/api/pieces/:id/offres', async (req, reply) =>
+      enPieces(reply, () => depot.pieces.lier(req.params.id, req.body?.offre, req.body?.lie)),
+    );
+    prive.delete<{ Params: { id: string } }>('/api/pieces/:id', async (req, reply) => enPieces(reply, () => depot.pieces.supprimer(req.params.id)));
+    prive.get<{ Params: { id: string }; Querystring: { telecharger?: string } }>('/api/pieces/:id/fichier', async (req, reply) => {
+      const f = depot.pieces.fichierPiece(req.params.id);
+      if (!f) return reply.code(404).send({ erreur: 'Pièce introuvable.' });
+      const { chemin, piece } = f;
+      const disposition = req.query.telecharger === '1' || piece.extension === 'zip' ? 'attachment' : 'inline';
+      reply.header('Content-Type', piece.mime);
+      reply.header('X-Content-Type-Options', 'nosniff');
+      reply.header('Content-Disposition', `${disposition}; filename="${piece.nomFichier.replace(/[^\w.-]/g, '_')}"`);
+      return reply.send(createReadStream(chemin));
+    });
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -450,6 +496,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.checklist.recharger();
         depot.sourcesVeille.recharger();
         depot.modeles.recharger();
+        depot.pieces.recharger();
         depot.relireManuelles();
       };
       try {

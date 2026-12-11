@@ -24,6 +24,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'checklist.json': 'Points personnalisés de la checklist avant envoi',
   'sources.json': 'Sources de veille manuelle (recherches, pages carrières)',
   'modeles.json': 'Bibliothèque de modèles de messages et réponses courtes ATS',
+  'pieces.json': 'Coffre à pièces annexes (diplômes, attestations, portfolio…)',
 };
 
 export function taille(octets: number): string {
