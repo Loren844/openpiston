@@ -64,7 +64,7 @@ export function DialogueOffreManuelle({ offre, declencheur }: { offre?: Offre; d
             <Etiquette htmlFor={`${id}-poste`} obligatoire>
               Poste
             </Etiquette>
-            <Champ id={`${id}-poste`} required maxLength={200} value={val('poste')} onChange={maj('poste')} placeholder="Ingénieur logiciel embarqué" autoFocus />
+            <Champ id={`${id}-poste`} required maxLength={200} value={val('poste')} onChange={maj('poste')} placeholder="Intitulé du poste" autoFocus />
           </div>
           <div>
             <Etiquette htmlFor={`${id}-entreprise`} obligatoire>
@@ -74,19 +74,19 @@ export function DialogueOffreManuelle({ offre, declencheur }: { offre?: Offre; d
           </div>
           <div>
             <Etiquette htmlFor={`${id}-lieu`}>Lieu</Etiquette>
-            <Champ id={`${id}-lieu`} maxLength={200} value={val('lieu')} onChange={maj('lieu')} placeholder="Paris (75)" />
+            <Champ id={`${id}-lieu`} maxLength={120} value={val('lieu')} onChange={maj('lieu')} placeholder="Paris (75)" />
           </div>
           <div>
             <Etiquette htmlFor={`${id}-contrat`}>Contrat</Etiquette>
-            <Champ id={`${id}-contrat`} maxLength={200} value={val('contrat')} onChange={maj('contrat')} placeholder="CDI" />
+            <Champ id={`${id}-contrat`} maxLength={60} value={val('contrat')} onChange={maj('contrat')} placeholder="CDI" />
           </div>
           <div>
             <Etiquette htmlFor={`${id}-origine`}>Origine</Etiquette>
-            <Champ id={`${id}-origine`} maxLength={200} value={val('origine')} onChange={maj('origine')} placeholder="Salon, réseau, spontanée…" />
+            <Champ id={`${id}-origine`} maxLength={80} value={val('origine')} onChange={maj('origine')} placeholder="Salon, réseau, spontanée…" />
           </div>
           <div>
             <Etiquette htmlFor={`${id}-url`}>Lien de l’annonce</Etiquette>
-            <Champ id={`${id}-url`} inputMode="url" maxLength={2000} value={val('url')} onChange={maj('url')} placeholder="https://…" />
+            <Champ id={`${id}-url`} inputMode="url" maxLength={500} value={val('url')} onChange={maj('url')} placeholder="https://…" />
           </div>
           <div>
             <Etiquette htmlFor={`${id}-publiee`}>Publiée le</Etiquette>

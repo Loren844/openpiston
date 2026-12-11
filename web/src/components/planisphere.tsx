@@ -396,6 +396,9 @@ export function Planisphere({
             if (geo && Number.isFinite(geo[0]) && Math.abs(geo[1]) <= 90) onClicCarte(geo[1], geo[0]);
           } else onChoisir(null);
         }}
+        onPointerCancel={() => {
+          glisse.current = null;
+        }}
       >
         <g transform={`translate(${vue.x} ${vue.y}) scale(${vue.k})`}>
           {cerclesVisibles.map((c) => (

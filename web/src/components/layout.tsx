@@ -179,7 +179,7 @@ function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: b
   ];
   return (
     <Dialogue open={ouvert} onOpenChange={onChange}>
-      <ContenuDialogue titre="Raccourcis clavier">
+      <ContenuDialogue titre="Raccourcis clavier" className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <dl className="divide-y divide-border text-sm">
           {lignes.map(([touches, libelle]) => (
             <div key={libelle} className="flex items-center justify-between py-2">
