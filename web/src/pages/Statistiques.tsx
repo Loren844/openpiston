@@ -10,7 +10,7 @@ import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card
 import { Squelette } from '@/components/ui/skeleton';
 import { URL_EXPORT_SUIVI, useDonnees } from '@/lib/api';
 import { aujourdhui, dateFr, pluriel } from '@/lib/format';
-import { candidaturesParSemaine, modeTravail, repartition, synthese, tranchesDelai, typeEntreprise, type LigneRepartition } from '@/lib/statistiques';
+import { candidaturesParSemaine, modeTravail, repartition, repartitionClotures, synthese, tranchesDelai, typeEntreprise, type LigneRepartition } from '@/lib/statistiques';
 
 const pct = (t: number | null) => (t === null ? '—' : `${Math.round(t * 100)} %`);
 const jours = (j: number | null) => (j === null ? '—' : `${Number.isInteger(j) ? j : j.toFixed(1).replace('.', ',')} j`);
@@ -218,6 +218,34 @@ export function PageStatistiques() {
         <Bloc titre="Par contrat" sousTitre="Offres · candidatures et conversion (contrat tel qu’écrit dans le journal)">
           <Repartition titre="Contrat" lignes={repartition(offres, (o) => (o.contrat ? [o.contrat] : []))} />
         </Bloc>
+
+        {s.refus > 0 && (() => {
+          const clotures = repartitionClotures(offres);
+          const donneesClotures = clotures.map((c) => ({ cle: c.cle, n: c.n, etiquette: `${c.n}` }));
+          return (
+            <Bloc titre="Motifs de clôture (refus)" sousTitre="Répartition des motifs renseignés sur les candidatures refusées ou clôturées">
+              <AvecTableau
+                titre="motifs de clôture"
+                graphique={
+                  <BarresHorizontales
+                    donnees={donneesClotures}
+                    cle="cle"
+                    valeur="n"
+                    cleEtiquette="etiquette"
+                    largeurAxe={160}
+                    margeDroite={48}
+                    infobulle={(l, v) => (
+                      <>
+                        <strong className="font-medium">{l}</strong> : {pluriel(v, 'refus', 'refus')}
+                      </>
+                    )}
+                  />
+                }
+                tableau={<TableauSimple colonnes={['Motif', 'Refus']} lignes={clotures.map((c) => [c.cle, c.n])} />}
+              />
+            </Bloc>
+          );
+        })()}
       </div>
 
       <p className="mt-6 text-[12px] text-subtle">

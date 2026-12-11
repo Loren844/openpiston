@@ -274,8 +274,24 @@ function appliquerLocalement(o: Offre, p: PatchSuivi): Offre {
   if (p.relance !== undefined) suivi.relance = p.relance;
   if (p.relanceFaite) suivi.relance = null;
   if (p.dateCandidature !== undefined) suivi.dateCandidature = p.dateCandidature;
+  if (p.motifCloture !== undefined) {
+    if (p.motifCloture) suivi.motifCloture = p.motifCloture;
+    else delete suivi.motifCloture;
+  }
+  if (p.detailCloture !== undefined) {
+    const d = p.detailCloture.trim();
+    if (d) suivi.detailCloture = d;
+    else delete suivi.detailCloture;
+  }
   if (p.checklist) for (const [k, v] of Object.entries(p.checklist)) suivi.checklist[k] = v;
-  if (p.statut !== undefined) suivi.statut = p.statut;
+  if (p.statut !== undefined) {
+    suivi.statut = p.statut;
+    const eff = p.statut ?? o.statutLu;
+    if (eff !== 'refus' && p.motifCloture === undefined && p.detailCloture === undefined) {
+      delete suivi.motifCloture;
+      delete suivi.detailCloture;
+    }
+  }
   return { ...o, suivi, statut: p.statut !== undefined ? (p.statut ?? o.statutLu) : o.statut };
 }
 

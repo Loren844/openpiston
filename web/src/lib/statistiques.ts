@@ -1,6 +1,6 @@
 // Indicateurs de la page Statistiques. Fonctions pures : tout vient des offres (dépôt + suivi).
 // Un indicateur sans donnée renvoie null (affiché « — »), jamais une valeur inventée.
-import { LIBELLES_CATEGORIE, LIBELLES_MODE_TRAVAIL, type Offre, type Statut } from '@shared/types';
+import { LIBELLES_CATEGORIE, LIBELLES_MODE_TRAVAIL, LIBELLES_MOTIF_CLOTURE, type Offre, type Statut } from '@shared/types';
 import { ajouterJours, lundi } from './format';
 import { etapeAtteinte } from './statuts';
 
@@ -150,4 +150,17 @@ export function tranchesDelai(offres: Offre[]) {
     n[TRANCHES.findIndex((t) => j <= t.max)].candidatures++;
   }
   return n;
+}
+
+/** Répartition des motifs de clôture sur les offres au statut « refus » (« Non précisé » si aucun motif saisi). */
+export function repartitionClotures(offres: Offre[]): { cle: string; n: number }[] {
+  const m = new Map<string, number>();
+  for (const o of offres) {
+    if (o.statut !== 'refus') continue;
+    const cle = o.suivi.motifCloture ? LIBELLES_MOTIF_CLOTURE[o.suivi.motifCloture] : 'Non précisé';
+    m.set(cle, (m.get(cle) ?? 0) + 1);
+  }
+  return [...m.entries()]
+    .map(([cle, n]) => ({ cle, n }))
+    .sort((a, b) => b.n - a.n || a.cle.localeCompare(b.cle, 'fr'));
 }

@@ -309,6 +309,17 @@ export interface EvenementSuivi {
   texte?: string;
 }
 
+export const MOTIFS_CLOTURE = ['sans_reponse', 'profil', 'salaire', 'poste_pourvu', 'abandon', 'autre'] as const;
+export type MotifCloture = (typeof MOTIFS_CLOTURE)[number];
+export const LIBELLES_MOTIF_CLOTURE: Record<MotifCloture, string> = {
+  sans_reponse: 'Sans réponse (ghosting)',
+  profil: 'Profil / expérience',
+  salaire: 'Salaire / conditions',
+  poste_pourvu: 'Poste pourvu',
+  abandon: 'Abandon de ma part',
+  autre: 'Autre',
+};
+
 /** Ce que vous avez saisi dans le dashboard pour une offre (stocké dans /data/suivi.json). */
 export interface SuiviOffre {
   /** Statut choisi dans le dashboard ; null = celui du dépôt. Il prime sur le dépôt. */
@@ -317,6 +328,10 @@ export interface SuiviOffre {
   dateCandidature: string | null;
   /** Relance prévue le (AAAA-MM-JJ). */
   relance: string | null;
+  /** Motif facultatif de clôture / refus (jamais deviné). */
+  motifCloture?: MotifCloture | null;
+  /** Précision libre facultative sur le motif de clôture. */
+  detailCloture?: string;
   notes: string;
   checklist: Record<string, boolean>;
   historique: EvenementSuivi[];
@@ -338,6 +353,8 @@ export interface PatchSuivi {
   relance?: string | null;
   /** Enregistre la relance comme faite et efface la date prévue. */
   relanceFaite?: true;
+  motifCloture?: MotifCloture | null;
+  detailCloture?: string;
   notes?: string;
   checklist?: Record<string, boolean>;
   rattachement?: { type: 'cv' | 'lettre'; mode: 'auto' | 'aucun' | 'document'; documentId?: string };

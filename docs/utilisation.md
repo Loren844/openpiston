@@ -34,6 +34,14 @@ n’est jamais modifié, et OpenPiston **n’envoie jamais rien** : il enregistr
   modifiable. Les étapes suivantes (entretien, refus…) ne redemandent pas la checklist.
 - **Relance prévue le** : date libre ou raccourcis 7, 10 et 14 jours ; « Faite » l’inscrit dans l’historique. Les
   relances dues apparaissent dans la vue d’ensemble, la page Candidatures et un compteur dans le menu.
+- **Candidatures sans réponse (dormantes)** : les offres au statut *candidature faite* ou *entretien* sans relance
+  programmée ni entretien à venir depuis un seuil configurable (14 jours par défaut, modifiable localement : 7, 14, 21
+  ou 30 jours) sont signalées dans la vue d’ensemble, sur *Candidatures* (liste et Kanban) et sur leur fiche, avec des
+  actions manuelles rapides (*Programmer une relance* ou *Clôturer sans réponse*). Les offres sans date d’envoi ne sont
+  jamais supposées dormantes, et aucun statut ne change tout seul.
+- **Motifs de clôture** : sur une offre au statut *refus*, vous pouvez indiquer un motif facultatif (*sans réponse*,
+  *profil / expérience*, *salaire / conditions*, *poste pourvu*, *abandon de ma part*, *autre*) et une précision libre.
+  Leur répartition apparaît dans *Statistiques* dès qu’au moins un refus existe.
 - **Notes** libres, enregistrées en quittant le champ ou avec Ctrl + Entrée.
 - **Historique** : chaque changement (statut, date d’envoi, relance, rattachement) est horodaté.
 - **Rattachement manuel** : *Dossier de candidature → Modifier* pour choisir un autre CV ou une autre lettre, n’en

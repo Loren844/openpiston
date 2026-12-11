@@ -7,13 +7,13 @@ import { useState, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CHECKLIST, type Offre, type PointChecklist, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
-import { BadgeRelance } from '@/components/suivi';
+import { BadgeDormante, BadgeMotifCloture, BadgeRelance } from '@/components/suivi';
 import { Bouton } from '@/components/ui/button';
 import { useModifierSuiviOffre } from '@/lib/api';
 import { dateFr } from '@/lib/format';
 import { COULEUR_STATUT, libelleStatut } from '@/lib/statuts';
 import { COLONNES_KANBAN, effetDeplacement } from '@/lib/kanban';
-import { nbCoches } from '@/lib/suivi';
+import { lireSeuilDormante, nbCoches } from '@/lib/suivi';
 import { cn } from '@/lib/utils';
 
 const TYPE_GLISSER = 'application/x-openpiston-offre';
@@ -24,12 +24,14 @@ function CarteKanban({
   deplacer,
   enCours,
   checklist,
+  seuilDormante,
 }: {
   o: Offre;
   lectureSeule: boolean;
   deplacer: (o: Offre, vers: Statut) => void;
   enCours: boolean;
   checklist: PointChecklist[];
+  seuilDormante: number;
 }) {
   const i = COLONNES_KANBAN.indexOf(o.statut);
   const precedent = i > 0 ? COLONNES_KANBAN[i - 1] : null;
@@ -57,6 +59,8 @@ function CarteKanban({
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <BadgesCible classification={o.classification} compact />
+        <BadgeDormante offre={o} seuil={seuilDormante} />
+        <BadgeMotifCloture offre={o} />
         <span className={cn('inline-flex items-center gap-0.5 text-[11px]', o.cv ? 'text-muted' : 'text-subtle line-through')} title={o.cv ? 'CV rattaché' : 'Pas de CV'}>
           <FileText aria-hidden className="size-3" /> CV
           <span className="sr-only">{o.cv ? ' rattaché' : ' absent'}</span>
@@ -101,7 +105,17 @@ function CarteKanban({
   );
 }
 
-export function TableauKanban({ offres, lectureSeule, checklist = CHECKLIST }: { offres: Offre[]; lectureSeule: boolean; checklist?: PointChecklist[] }) {
+export function TableauKanban({
+  offres,
+  lectureSeule,
+  checklist = CHECKLIST,
+  seuilDormante = lireSeuilDormante(),
+}: {
+  offres: Offre[];
+  lectureSeule: boolean;
+  checklist?: PointChecklist[];
+  seuilDormante?: number;
+}) {
   const m = useModifierSuiviOffre();
   const naviguer = useNavigate();
   const [survol, setSurvol] = useState<Statut | null>(null);
@@ -171,7 +185,15 @@ export function TableauKanban({ offres, lectureSeule, checklist = CHECKLIST }: {
                 )}
                 <ul className="flex flex-1 flex-col gap-2">
                   {liste.map((o) => (
-                    <CarteKanban key={o.id} o={o} lectureSeule={lectureSeule} deplacer={deplacer} enCours={m.isPending && m.variables?.id === o.id} checklist={checklist} />
+                    <CarteKanban
+                      key={o.id}
+                      o={o}
+                      lectureSeule={lectureSeule}
+                      deplacer={deplacer}
+                      enCours={m.isPending && m.variables?.id === o.id}
+                      checklist={checklist}
+                      seuilDormante={seuilDormante}
+                    />
                   ))}
                 </ul>
               </section>

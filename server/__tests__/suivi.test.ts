@@ -273,4 +273,37 @@ describe('API du suivi', () => {
     expect(ok.statusCode).toBe(200);
     expect(ok.json().offre.suivi.entretiens[0].contactIds).toEqual(['c-0123456789', 'c-abcdef0123']);
   });
+
+  it('valide, persiste et nettoie le motif de clôture (refus / ghosting)', async () => {
+    const o = offre('Ingénieur BSP Linux');
+    const bad = await app.inject({
+      method: 'PATCH',
+      url: `/api/suivi/${o.id}`,
+      payload: { statut: 'refus', motifCloture: 'invente' },
+      headers: { cookie },
+    });
+    expect(bad.statusCode).toBe(400);
+
+    const clos = await app.inject({
+      method: 'PATCH',
+      url: `/api/suivi/${o.id}`,
+      payload: { statut: 'refus', motifCloture: 'sans_reponse', detailCloture: '  Aucune nouvelle après 3 semaines  ' },
+      headers: { cookie },
+    });
+    expect(clos.statusCode).toBe(200);
+    expect(clos.json().offre.suivi.motifCloture).toBe('sans_reponse');
+    expect(clos.json().offre.suivi.detailCloture).toBe('Aucune nouvelle après 3 semaines');
+    expect(clos.json().offre.suivi.historique.at(-1)?.texte).toMatch(/sans réponse/i);
+
+    // Repasser en entretien efface le motif de clôture.
+    const reouvert = await app.inject({
+      method: 'PATCH',
+      url: `/api/suivi/${o.id}`,
+      payload: { statut: 'entretien' },
+      headers: { cookie },
+    });
+    expect(reouvert.statusCode).toBe(200);
+    expect(reouvert.json().offre.suivi.motifCloture).toBeUndefined();
+    expect(reouvert.json().offre.suivi.detailCloture).toBeUndefined();
+  });
 });

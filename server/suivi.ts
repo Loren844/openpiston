@@ -12,12 +12,15 @@ import { join } from 'node:path';
 import {
   CHECKLIST,
   LIBELLES_ENTRETIEN,
+  LIBELLES_MOTIF_CLOTURE,
+  MOTIFS_CLOTURE,
   STATUTS,
   TYPES_ENTRETIEN,
   suiviVide,
   type Entretien,
   type EvenementSuivi,
   type JeuDeDonnees,
+  type MotifCloture,
   type Offre,
   type PatchSuivi,
   type PointChecklist,
@@ -30,6 +33,7 @@ import { estGenerique } from './parse/documents.ts';
 export const FICHIER_SUIVI = 'suivi.json';
 const VERSION_FORMAT = 1;
 const NOTES_MAX = 20_000;
+const DETAIL_CLOTURE_MAX = 300;
 const HISTORIQUE_MAX = 300;
 const SAUVEGARDES_GARDEES = 30;
 const RE_ID_CHECKLIST = /^[a-z0-9][a-z0-9_-]{0,39}$/;
@@ -79,6 +83,7 @@ export function dateValide(v: unknown): v is string {
 }
 
 const estStatut = (v: unknown): v is Statut => typeof v === 'string' && (STATUTS as readonly string[]).includes(v);
+const estMotifCloture = (v: unknown): v is MotifCloture => typeof v === 'string' && (MOTIFS_CLOTURE as readonly string[]).includes(v);
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Relit une entrée du fichier en ne gardant que ce qui est valide (un champ abîmé n'emporte pas le reste). */
@@ -88,6 +93,11 @@ function normaliserEntree(brut: unknown): SuiviOffre {
   if (estStatut(brut.statut)) s.statut = brut.statut;
   if (dateValide(brut.dateCandidature)) s.dateCandidature = brut.dateCandidature;
   if (dateValide(brut.relance)) s.relance = brut.relance;
+  if (estMotifCloture(brut.motifCloture)) s.motifCloture = brut.motifCloture;
+  if (typeof brut.detailCloture === 'string') {
+    const d = brut.detailCloture.replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, DETAIL_CLOTURE_MAX);
+    if (d) s.detailCloture = d;
+  }
   if (typeof brut.notes === 'string') s.notes = brut.notes.slice(0, NOTES_MAX);
   if (estObjet(brut.checklist)) {
     for (const [k, v] of Object.entries(brut.checklist)) if (RE_ID_CHECKLIST.test(k) && v === true) s.checklist[k] = true;
@@ -173,6 +183,8 @@ function entreeVide(s: SuiviOffre): boolean {
     s.statut === null &&
     s.dateCandidature === null &&
     s.relance === null &&
+    !s.motifCloture &&
+    !s.detailCloture &&
     s.notes === '' &&
     Object.keys(s.checklist).length === 0 &&
     s.historique.length === 0 &&
@@ -337,6 +349,11 @@ export class Suivi {
         }
         // Retour avant l'envoi (correction) : la date de candidature n'a plus de sens.
         if (etape(effectifApres) < 2 && p.dateCandidature === undefined) s.dateCandidature = null;
+        // Quitte « refus » sans motif fourni : on nettoie le motif de clôture.
+        if (effectifApres !== 'refus' && p.motifCloture === undefined && p.detailCloture === undefined) {
+          delete s.motifCloture;
+          delete s.detailCloture;
+        }
       }
     }
 
@@ -350,6 +367,20 @@ export class Suivi {
       const changement = evenements.find((e) => e.type === 'statut' && e.vers && etape(e.vers) >= 2 && s.dateCandidature);
       if (changement) changement.texte = texte;
       else evenements.push({ date: horodatage, type: 'candidature', texte: s.dateCandidature ? `candidature envoyée le ${s.dateCandidature}` : texte });
+    }
+
+    if (p.motifCloture !== undefined) {
+      if (p.motifCloture) s.motifCloture = p.motifCloture;
+      else delete s.motifCloture;
+    }
+    if (p.detailCloture !== undefined) {
+      if (p.detailCloture) s.detailCloture = p.detailCloture;
+      else delete s.detailCloture;
+    }
+    if (s.motifCloture && s.motifCloture !== avant.motifCloture) {
+      const texteMotif = `motif : ${LIBELLES_MOTIF_CLOTURE[s.motifCloture].toLowerCase()}`;
+      const changementRefus = evenements.find((e) => e.type === 'statut' && e.vers === 'refus');
+      if (changementRefus) changementRefus.texte = changementRefus.texte ? `${changementRefus.texte} · ${texteMotif}` : texteMotif;
     }
 
     if (p.relanceFaite) {
@@ -423,7 +454,7 @@ export class Suivi {
 /** Valide le corps d'une requête de modification. Tout champ inconnu ou mal formé est refusé (400). */
 export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettre'>, points: PointChecklist[] = CHECKLIST): PatchSuivi {
   if (!estObjet(brut)) throw new ErreurSuivi(400, 'Corps de requête invalide.');
-  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'notes', 'checklist', 'rattachement', 'entretien']);
+  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'motifCloture', 'detailCloture', 'notes', 'checklist', 'rattachement', 'entretien']);
   for (const k of Object.keys(brut)) if (!autorises.has(k)) throw new ErreurSuivi(400, `Champ inconnu : ${k}.`);
   const p: PatchSuivi = {};
   if ('statut' in brut) {
@@ -440,6 +471,16 @@ export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettr
   if ('relanceFaite' in brut) {
     if (brut.relanceFaite !== true) throw new ErreurSuivi(400, 'relanceFaite doit valoir true.');
     p.relanceFaite = true;
+  }
+  if ('motifCloture' in brut) {
+    if (brut.motifCloture !== null && !estMotifCloture(brut.motifCloture)) throw new ErreurSuivi(400, 'Motif de clôture inconnu.');
+    p.motifCloture = brut.motifCloture as MotifCloture | null;
+  }
+  if ('detailCloture' in brut) {
+    if (typeof brut.detailCloture !== 'string') throw new ErreurSuivi(400, 'Le détail de clôture doit être du texte.');
+    const d = brut.detailCloture.replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
+    if (d.length > DETAIL_CLOTURE_MAX) throw new ErreurSuivi(400, `Détail de clôture trop long (${DETAIL_CLOTURE_MAX} caractères au plus).`);
+    p.detailCloture = d;
   }
   if ('notes' in brut) {
     if (typeof brut.notes !== 'string') throw new ErreurSuivi(400, 'Les notes doivent être du texte.');

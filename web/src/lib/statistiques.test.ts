@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suiviVide, type Offre, type Statut, type SuiviOffre } from '@shared/types';
-import { candidaturesParSemaine, mediane, modeTravail, repartition, synthese, tranchesDelai, typeEntreprise } from './statistiques';
+import { candidaturesParSemaine, mediane, modeTravail, repartition, repartitionClotures, synthese, tranchesDelai, typeEntreprise } from './statistiques';
 
 function offre(statut: Statut, extra: Partial<Offre> = {}, suivi: Partial<SuiviOffre> = {}): Offre {
   return {
@@ -113,5 +113,20 @@ describe('statistiques', () => {
       offre('candidature_faite', { publiee: '2026-12-10' }, { dateCandidature: '2026-12-01' }), // incohérent : ignoré
     ];
     expect(tranchesDelai(offres).map((t) => t.candidatures)).toEqual([1, 0, 0, 0, 1]);
+  });
+
+  it('répartition des motifs de clôture sur les refus', () => {
+    const offres = [
+      offre('refus', {}, { motifCloture: 'sans_reponse' }),
+      offre('refus', {}, { motifCloture: 'sans_reponse' }),
+      offre('refus', {}, { motifCloture: 'profil' }),
+      offre('refus'),
+      offre('candidature_faite'),
+    ];
+    expect(repartitionClotures(offres)).toEqual([
+      { cle: 'Sans réponse (ghosting)', n: 2 },
+      { cle: 'Non précisé', n: 1 },
+      { cle: 'Profil / expérience', n: 1 },
+    ]);
   });
 });
