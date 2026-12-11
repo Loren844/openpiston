@@ -21,6 +21,7 @@ import { PageIntrouvable } from './pages/Introuvable';
 
 // Pages qui chargent des bibliothèques lourdes (pdf.js, rendu Markdown) : chargées à la demande.
 const PageVerification = lazy(() => import('./pages/Verification'));
+const PageBriefingEntretien = lazy(() => import('./pages/BriefingEntretien'));
 const PageProfil = lazy(() => import('./pages/Profil'));
 // d3-geo et les frontières ne sont chargés qu'à l'ouverture de la carte.
 const PageCarte = lazy(() => import('./pages/Carte'));
@@ -79,6 +80,14 @@ export function Application() {
             element={
               <Suspense fallback={<Chargement />}>
                 <PageVerification />
+              </Suspense>
+            }
+          />
+          <Route
+            path="offres/:id/entretiens/:entretienId"
+            element={
+              <Suspense fallback={<Chargement />}>
+                <PageBriefingEntretien />
               </Suspense>
             }
           />

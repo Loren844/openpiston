@@ -181,6 +181,13 @@ l’entretien et le lien visio. La vue d’ensemble montre la carte *À faire ce
 un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée entière ; relances
 en journée entière). OpenPiston ne se connecte à aucun calendrier.
 
+**Briefing d’entretien** : depuis la carte *Entretiens* d’une offre, l’*Agenda* ou *À faire cette semaine*, le bouton
+**Briefing** ouvre une vue tout-en-un dédiée à l’appel (infos pratiques et lien visio, interlocuteurs avec copie rapide
+des coordonnées, notes de préparation, banque de questions filtrée avec case *posée*, résumé du poste et notes de la
+fiche entreprise, aperçu intégré du CV et de la lettre envoyés, et prise de notes *Compte rendu* en direct avec
+sauvegarde automatique dans `/data/suivi.json`). Un bouton **Modèles** permet aussi de copier un message de remerciement
+dès la fin de l’entretien.
+
 ## Questions d’entretien (`g q`)
 
 Une banque de questions et de **réponses préparées** (Markdown), classées par thème : présentation, motivation,

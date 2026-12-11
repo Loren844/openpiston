@@ -1,11 +1,12 @@
 // Entretiens d'une offre (v4) : date, heure, type, lieu, interlocuteurs, contacts liés, préparation, compte rendu.
 // Enregistrés dans /data/suivi.json, comme le reste du suivi.
-import { CalendarClock, ChevronDown, ExternalLink, Loader2, MapPin, MessageCircleQuestion, Pencil, Plus, Trash2, UserRound, Users, X } from 'lucide-react';
+import { CalendarClock, ChevronDown, ExternalLink, Loader2, MapPin, MessageCircleQuestion, Pencil, Plus, Presentation, Trash2, UserRound, Users, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cleEntreprise } from '@shared/entreprises';
 import { LIBELLES_ENTRETIEN, TYPES_ENTRETIEN, type Contact, type Entretien, type Offre, type TypeEntretien } from '@shared/types';
 import { useActionQuestion, useContacts, useModifierSuivi, useQuestions } from '@/lib/api';
+import { urlBriefing } from '@/lib/briefing';
 import { estPosee, suggestions } from '@/lib/questions';
 import { DialogueQuestion } from '@/pages/Questions';
 import { aujourdhui } from '@/lib/format';
@@ -14,7 +15,7 @@ import { DialogueContact, sousTitreContact } from './contacts';
 import { Markdown } from './markdown';
 import { LectureSeule, Retour } from './suivi';
 import { Badge } from './ui/badge';
-import { Bouton } from './ui/button';
+import { Bouton, variantesBouton } from './ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from './ui/card';
 import { Champ, Liste, ZoneTexte } from './ui/input';
 
@@ -310,27 +311,36 @@ function LigneEntretien({ offre, e, lectureSeule, modifier, supprimer }: { offre
             </div>
           )}
         </div>
-        {!lectureSeule && (
-          <div className="flex items-center gap-1">
-            <Bouton taille="iconePetit" variante="fantome" aria-label="Modifier l’entretien" onClick={modifier}>
-              <Pencil aria-hidden />
-            </Bouton>
-            {confirmer ? (
-              <>
-                <Bouton taille="petit" variante="fantome" onClick={() => setConfirmer(false)}>
-                  Garder
-                </Bouton>
-                <Bouton taille="petit" className="border border-danger-fg/30 bg-danger-bg text-danger-fg" onClick={supprimer}>
-                  Supprimer
-                </Bouton>
-              </>
-            ) : (
-              <Bouton taille="iconePetit" variante="fantome" aria-label="Supprimer l’entretien" onClick={() => setConfirmer(true)}>
-                <Trash2 aria-hidden />
+        <div className="flex items-center gap-1">
+          <Link
+            to={urlBriefing(offre.id, e.id)}
+            className={variantesBouton({ variante: 'secondaire', taille: 'petit' })}
+            title="Ouvrir la vue Briefing tout-en-un pour cet entretien"
+          >
+            <Presentation aria-hidden /> Briefing
+          </Link>
+          {!lectureSeule && (
+            <>
+              <Bouton taille="iconePetit" variante="fantome" aria-label="Modifier l’entretien" onClick={modifier}>
+                <Pencil aria-hidden />
               </Bouton>
-            )}
-          </div>
-        )}
+              {confirmer ? (
+                <>
+                  <Bouton taille="petit" variante="fantome" onClick={() => setConfirmer(false)}>
+                    Garder
+                  </Bouton>
+                  <Bouton taille="petit" className="border border-danger-fg/30 bg-danger-bg text-danger-fg" onClick={supprimer}>
+                    Supprimer
+                  </Bouton>
+                </>
+              ) : (
+                <Bouton taille="iconePetit" variante="fantome" aria-label="Supprimer l’entretien" onClick={() => setConfirmer(true)}>
+                  <Trash2 aria-hidden />
+                </Bouton>
+              )}
+            </>
+          )}
+        </div>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4">
         {contenu && (
