@@ -1,8 +1,9 @@
-import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, Hourglass, List } from 'lucide-react';
+import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, Hourglass, List, Scale } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CHECKLIST, STATUTS, type Offre, type PointChecklist, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
+import { ComparateurOffres } from '@/components/comparateur';
 import { EtatVide } from '@/components/etat-vide';
 import { TableauKanban } from '@/components/kanban';
 import { EntetePage } from '@/components/layout';
@@ -12,6 +13,7 @@ import { Carte } from '@/components/ui/card';
 import { Liste } from '@/components/ui/input';
 import { Squelette } from '@/components/ui/skeleton';
 import { useDonnees, useModifierSuivi } from '@/lib/api';
+import { estPrioritaireComparateur } from '@/lib/comparateur';
 import { aujourdhui, dateFr } from '@/lib/format';
 import { etapeAtteinte, libelleStatut } from '@/lib/statuts';
 import {
@@ -253,33 +255,44 @@ function CarteDormantes({
 }
 
 const CLE_VUE = 'openpiston-vue-candidatures';
+type VueCandidatures = 'liste' | 'tableau' | 'comparateur';
 
-/** Liste ou tableau : dans l'adresse (`?vue=tableau`), sinon le dernier choix. */
-function useVue(): ['liste' | 'tableau', (v: 'liste' | 'tableau') => void] {
+/** Liste, tableau ou comparateur : dans l'adresse (`?vue=…`), sinon le dernier choix (liste/tableau). */
+function useVue(): [VueCandidatures, (v: VueCandidatures) => void] {
   const [params, setParams] = useSearchParams();
   const brut = params.get('vue') ?? localStorage.getItem(CLE_VUE);
-  const vue = brut === 'tableau' ? 'tableau' : 'liste';
+  const vue: VueCandidatures = brut === 'comparateur' ? 'comparateur' : brut === 'tableau' ? 'tableau' : 'liste';
   return [
     vue,
     (v) => {
-      localStorage.setItem(CLE_VUE, v);
+      if (v !== 'comparateur') localStorage.setItem(CLE_VUE, v);
       setParams((p) => {
         const n = new URLSearchParams(p);
         n.set('vue', v);
+        if (v !== 'comparateur') n.delete('ids');
         return n;
       }, { replace: true });
     },
   ];
 }
 
-function ChoixVue({ vue, choisir }: { vue: 'liste' | 'tableau'; choisir: (v: 'liste' | 'tableau') => void }) {
+function ChoixVue({
+  vue,
+  choisir,
+  nbComparables,
+}: {
+  vue: VueCandidatures;
+  choisir: (v: VueCandidatures) => void;
+  nbComparables: number;
+}) {
   const options = [
     { v: 'liste' as const, libelle: 'Liste', icone: List },
     { v: 'tableau' as const, libelle: 'Tableau', icone: Columns3 },
+    { v: 'comparateur' as const, libelle: 'Comparateur', icone: Scale, badge: nbComparables >= 2 ? nbComparables : null },
   ];
   return (
     <div role="group" aria-label="Affichage" className="inline-flex rounded-md border border-border bg-surface p-0.5 shadow-xs">
-      {options.map(({ v, libelle, icone: Icone }) => (
+      {options.map(({ v, libelle, icone: Icone, badge }) => (
         <button
           key={v}
           type="button"
@@ -288,6 +301,11 @@ function ChoixVue({ vue, choisir }: { vue: 'liste' | 'tableau'; choisir: (v: 'li
           className={cn('inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[13px] text-muted hover:text-foreground', vue === v && 'bg-surface-2 font-medium text-foreground')}
         >
           <Icone aria-hidden className="size-4" /> {libelle}
+          {badge != null && (
+            <span className="rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent tabular-nums">
+              {badge}
+            </span>
+          )}
         </button>
       ))}
     </div>
@@ -310,6 +328,7 @@ export function PageCandidatures() {
   const lectureSeule = data.etatSuivi.lectureSeule;
   const checklist = data.checklist ?? CHECKLIST;
   const actives = data.offres.filter((o) => o.statut !== 'ecartee');
+  const nbComparables = actives.filter(estPrioritaireComparateur).length;
   const aPreparer = actives.filter((o) => etapeAtteinte(o.statut) === 1 || (o.statut === 'nouvelle' && (o.cv || o.lettre)));
   const enAttente = actives.filter((o) => o.statut === 'candidature_faite');
   const entretiens = actives.filter((o) => o.statut === 'entretien');
@@ -317,10 +336,10 @@ export function PageCandidatures() {
   const parDateEnvoi = (a: Offre, b: Offre) => (a.suivi.dateCandidature ?? '9999').localeCompare(b.suivi.dateCandidature ?? '9999');
   const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} checklist={checklist} seuilDormante={seuilDormante} />;
 
-  if (aPreparer.length + enAttente.length + entretiens.length + terminees.length === 0)
+  if (vue !== 'comparateur' && aPreparer.length + enAttente.length + entretiens.length + terminees.length === 0)
     return (
       <>
-        <EntetePage titre="Candidatures" />
+        <EntetePage titre="Candidatures" actions={actives.length >= 2 ? <ChoixVue vue={vue} choisir={choisirVue} nbComparables={nbComparables} /> : undefined} />
         <EtatVide icone={FileCheck2} titre="Aucune candidature en cours">
           Passez une offre en « Retenue » ou « À postuler » depuis sa page : elle apparaîtra ici, jusqu’à la réponse.
         </EtatVide>
@@ -332,13 +351,17 @@ export function PageCandidatures() {
       <EntetePage
         titre="Candidatures"
         description={
-          vue === 'tableau'
-            ? 'Glissez une carte, ou utilisez ses flèches, pour changer son statut. « Candidature faite » passe par la vérification avant envoi. Rien n’est envoyé aux recruteurs.'
-            : 'De la préparation à la réponse. Le statut se change ici ou sur la page de l’offre ; rien n’est envoyé aux recruteurs.'
+          vue === 'comparateur'
+            ? 'Comparez 2 à 4 offres côte à côte : salaire fixe brut, variable, avantages, télétravail, distance et notes de négociation.'
+            : vue === 'tableau'
+              ? 'Glissez une carte, ou utilisez ses flèches, pour changer son statut. « Candidature faite » passe par la vérification avant envoi. Rien n’est envoyé aux recruteurs.'
+              : 'De la préparation à la réponse. Le statut se change ici ou sur la page de l’offre ; rien n’est envoyé aux recruteurs.'
         }
-        actions={<ChoixVue vue={vue} choisir={choisirVue} />}
+        actions={<ChoixVue vue={vue} choisir={choisirVue} nbComparables={nbComparables} />}
       />
-      {vue === 'tableau' ? (
+      {vue === 'comparateur' ? (
+        <ComparateurOffres offres={actives} />
+      ) : vue === 'tableau' ? (
         <div className="space-y-6">
           <CarteRelances offres={actives} lectureSeule={lectureSeule} />
           <CarteDormantes offres={actives} seuil={seuilDormante} surSeuil={majSeuil} lectureSeule={lectureSeule} />

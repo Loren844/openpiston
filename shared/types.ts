@@ -332,11 +332,31 @@ export interface TestTechnique {
   notes: string;
 }
 
+/** Conditions et package négociés ou proposés pour une offre (/data/suivi.json). Tous les champs sont facultatifs ; rien n'est calculé ni deviné. */
+export interface PackageOffre {
+  /** Salaire fixe brut annuel en euros (entier), ou null si non indiqué. */
+  fixeBrutAnnuel: number | null;
+  /** Variable / bonus tel qu'annoncé (ex. « 10 % sur objectifs », « 3 000 € »). */
+  variable: string;
+  /** Intéressement, participation, PEE, BSPCE… */
+  interessement: string;
+  /** Avantages (tickets-resto, mutuelle, transport, RTT / congés…). */
+  avantages: string;
+  /** Rythme de télétravail confirmé. */
+  teletravailConfirme: string;
+  /** Date de début envisagée (AAAA-MM-JJ), ou null. */
+  dateDebut: string | null;
+  /** Date limite de réponse à l'offre (AAAA-MM-JJ), ou null. */
+  dateLimiteReponse: string | null;
+  /** Notes de négociation (Markdown). */
+  notesNegociation: string;
+}
+
 /** Un événement de l'historique d'une offre, enregistré par le dashboard. */
 export interface EvenementSuivi {
   /** Horodatage ISO. */
   date: string;
-  type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien' | 'test';
+  type: 'statut' | 'candidature' | 'relance_prevue' | 'relance_faite' | 'rattachement' | 'entretien' | 'test' | 'package';
   de?: Statut | null;
   vers?: Statut | null;
   /** Détail lisible (« relance prévue le 2026-12-20 », « CV : cv-orbitane… »). */
@@ -375,6 +395,8 @@ export interface SuiviOffre {
   entretiens: Entretien[];
   /** Tests techniques et études de cas associés à l'offre. */
   tests: TestTechnique[];
+  /** Conditions et package de l'offre (facultatif). */
+  package?: PackageOffre | null;
   /** Dernière modification (horodatage ISO), null si jamais modifié. */
   misAJour: string | null;
 }
@@ -398,6 +420,8 @@ export interface PatchSuivi {
   entretien?: { action: 'enregistrer'; entretien: Omit<Entretien, 'id'> & { id?: string } } | { action: 'supprimer'; id: string };
   /** Ajoute ou modifie un test technique (sans `id` : nouveau test), ou le supprime. */
   test?: { action: 'enregistrer'; test: Omit<TestTechnique, 'id'> & { id?: string } } | { action: 'supprimer'; id: string };
+  /** Conditions et package de l'offre (`null` pour effacer). */
+  package?: PackageOffre | null;
 }
 
 /** Résultat d'un contrôle automatique avant envoi. */

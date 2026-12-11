@@ -26,6 +26,7 @@ import {
   type JeuDeDonnees,
   type MotifCloture,
   type Offre,
+  type PackageOffre,
   type PatchSuivi,
   type PointChecklist,
   type Rattachement,
@@ -142,6 +143,14 @@ function normaliserEntree(brut: unknown): SuiviOffre {
     }
     s.tests = trierTests(s.tests).slice(-TESTS_MAX);
   }
+  if (brut.package !== undefined && brut.package !== null) {
+    try {
+      const pkg = validerPackage(brut.package);
+      if (pkg) s.package = pkg;
+    } catch {
+      /* package abîmé : ignoré, le reste est gardé */
+    }
+  }
   if (typeof brut.misAJour === 'string') s.misAJour = brut.misAJour;
   return s;
 }
@@ -220,6 +229,43 @@ export function validerTestTechnique(brut: unknown): Omit<TestTechnique, 'id'> {
   };
 }
 
+/** Valide le bloc Conditions & package. Retourne null si tous les champs sont vides. */
+export function validerPackage(brut: unknown): PackageOffre | null {
+  if (brut === null || brut === undefined) return null;
+  if (!estObjet(brut)) throw new ErreurSuivi(400, 'Conditions & package invalides.');
+  let fixeBrutAnnuel: number | null = null;
+  if (brut.fixeBrutAnnuel !== undefined && brut.fixeBrutAnnuel !== null && brut.fixeBrutAnnuel !== '') {
+    if (typeof brut.fixeBrutAnnuel !== 'number' || !Number.isInteger(brut.fixeBrutAnnuel) || brut.fixeBrutAnnuel < 0 || brut.fixeBrutAnnuel > 2_000_000) {
+      throw new ErreurSuivi(400, 'Salaire fixe brut annuel invalide (entier entre 0 et 2 000 000 €).');
+    }
+    fixeBrutAnnuel = brut.fixeBrutAnnuel;
+  }
+  const dateDebut = brut.dateDebut === undefined || brut.dateDebut === null || brut.dateDebut === '' ? null : brut.dateDebut;
+  if (dateDebut !== null && !dateValide(dateDebut)) throw new ErreurSuivi(400, 'Date de début invalide : attendu AAAA-MM-JJ.');
+  const dateLimiteReponse = brut.dateLimiteReponse === undefined || brut.dateLimiteReponse === null || brut.dateLimiteReponse === '' ? null : brut.dateLimiteReponse;
+  if (dateLimiteReponse !== null && !dateValide(dateLimiteReponse)) throw new ErreurSuivi(400, 'Date limite de réponse invalide : attendu AAAA-MM-JJ.');
+  const pkg: PackageOffre = {
+    fixeBrutAnnuel,
+    variable: texteEntretien(brut.variable, 'Variable / bonus', 200, true),
+    interessement: texteEntretien(brut.interessement, 'Intéressement / participation', 200, true),
+    avantages: texteEntretien(brut.avantages, 'Avantages', 500, false),
+    teletravailConfirme: texteEntretien(brut.teletravailConfirme, 'Télétravail confirmé', 200, true),
+    dateDebut: dateDebut as string | null,
+    dateLimiteReponse: dateLimiteReponse as string | null,
+    notesNegociation: texteEntretien(brut.notesNegociation, 'Notes de négociation', 10_000, false),
+  };
+  const vide =
+    pkg.fixeBrutAnnuel === null &&
+    !pkg.variable &&
+    !pkg.interessement &&
+    !pkg.avantages.trim() &&
+    !pkg.teletravailConfirme &&
+    pkg.dateDebut === null &&
+    pkg.dateLimiteReponse === null &&
+    !pkg.notesNegociation.trim();
+  return vide ? null : pkg;
+}
+
 const quand = (e: Pick<Entretien, 'date' | 'heure'>) => (e.heure ? `${e.date} à ${e.heure}` : e.date);
 
 function entreeVide(s: SuiviOffre): boolean {
@@ -234,7 +280,8 @@ function entreeVide(s: SuiviOffre): boolean {
     s.historique.length === 0 &&
     Object.keys(s.rattachements).length === 0 &&
     s.entretiens.length === 0 &&
-    s.tests.length === 0
+    s.tests.length === 0 &&
+    !s.package
   );
 }
 
@@ -522,6 +569,24 @@ export class Suivi {
       }
     }
 
+    if (p.package !== undefined) {
+      const avantPkg = JSON.stringify(s.package ?? null);
+      const apresPkg = JSON.stringify(p.package ?? null);
+      if (avantPkg !== apresPkg) {
+        if (p.package) {
+          s.package = p.package;
+          evenements.push({
+            date: horodatage,
+            type: 'package',
+            texte: p.package.fixeBrutAnnuel !== null ? `conditions & package enregistrés (${p.package.fixeBrutAnnuel} € brut/an)` : 'conditions & package mis à jour',
+          });
+        } else {
+          delete s.package;
+          evenements.push({ date: horodatage, type: 'package', texte: 'conditions & package effacés' });
+        }
+      }
+    }
+
     s.historique = [...s.historique, ...evenements].slice(-HISTORIQUE_MAX);
     const change = JSON.stringify({ ...s, misAJour: null }) !== JSON.stringify({ ...avant, misAJour: null });
     if (!change) return avant;
@@ -536,7 +601,7 @@ export class Suivi {
 /** Valide le corps d'une requête de modification. Tout champ inconnu ou mal formé est refusé (400). */
 export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettre'>, points: PointChecklist[] = CHECKLIST): PatchSuivi {
   if (!estObjet(brut)) throw new ErreurSuivi(400, 'Corps de requête invalide.');
-  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'motifCloture', 'detailCloture', 'notes', 'checklist', 'rattachement', 'entretien', 'test']);
+  const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'motifCloture', 'detailCloture', 'notes', 'checklist', 'rattachement', 'entretien', 'test', 'package']);
   for (const k of Object.keys(brut)) if (!autorises.has(k)) throw new ErreurSuivi(400, `Champ inconnu : ${k}.`);
   const p: PatchSuivi = {};
   if ('statut' in brut) {
@@ -616,6 +681,9 @@ export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettr
     } else {
       throw new ErreurSuivi(400, 'Test technique : action « enregistrer » ou « supprimer » attendue.');
     }
+  }
+  if ('package' in brut) {
+    p.package = validerPackage(brut.package);
   }
   return p;
 }

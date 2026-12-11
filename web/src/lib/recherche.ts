@@ -70,6 +70,7 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Offres', lien: '/offres', motsCles: 'annonces liste' },
   { titre: 'Triage des nouvelles offres', lien: '/offres/triage', motsCles: 'triage inbox trier nouvelles file' },
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
+  { titre: 'Comparateur d’offres', lien: '/candidatures?vue=comparateur', motsCles: 'comparer comparateur package salaire conditions avantages negociation' },
   { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens tests techniques relances calendrier ics' },
   { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
   { titre: 'Carte', lien: '/carte', motsCles: 'map monde distance km lieu depart vie expatriation' },
@@ -84,6 +85,7 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
 
 function elementsOffre(o: Offre): Element {
   const texteAnnonce = o.fiche?.texteAnnonce ?? o.manuelle?.texteAnnonce;
+  const pkg = o.suivi.package;
   return {
     type: 'offre',
     cle: `o:${o.id}`,
@@ -100,6 +102,10 @@ function elementsOffre(o: Offre): Element {
       { nom: 'Motif', texte: o.motifEcart },
       { nom: 'Entretien', texte: o.suivi.entretiens.map((e) => [e.interlocuteurs, e.preparation, e.compteRendu].join(' ')).join(' ') },
       { nom: 'Test', texte: (o.suivi.tests ?? []).map((t) => [t.titre, t.notes].join(' ')).join(' ') },
+      {
+        nom: 'Package',
+        texte: pkg ? [pkg.variable, pkg.interessement, pkg.avantages, pkg.teletravailConfirme, pkg.notesNegociation].join(' ') : null,
+      },
       { nom: 'Annonce', texte: texteAnnonce },
       { nom: 'ID', texte: o.id },
     ],
