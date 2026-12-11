@@ -3,6 +3,50 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 7.0.0 — 2026-12-11
+
+### Ajouté
+
+- **Mode Triage / Inbox (`g t`) et navigation Précédente / Suivante** (#7, #10) : file de tri rapide des nouvelles
+  offres une par une au clic ou au clavier (`r` retenir, `p` à postuler, `e` écarter avec motif rapide, `u` annuler,
+  `j`/`k` ou `←`/`→` passer/précédente), et navigation directe Précédente / Suivante depuis chaque fiche offre.
+- **Liaisons transversales** (#9, #11) : contacts du carnet rattachables aux entretiens (`contactIds`), suggestion en
+  un clic des contacts déjà enregistrés chez la même entreprise, bandeau d’historique des autres offres et notes de la
+  fiche entreprise sur la page d’une offre, création rapide d’offre/contact pré-remplis depuis *Entreprises*, liens
+  visio cliquables et contacts liés dans l’*Agenda*, et sources de veille indexées dans `Ctrl + K`.
+- **Candidatures dormantes (ghosting) & motifs de clôture** (#8, #12) : détection des candidatures sans réponse ni
+  relance depuis un seuil configurable (7, 14, 21 ou 30 jours) dans la vue d’ensemble, *Candidatures* (liste et Kanban)
+  et sur la fiche offre, avec actions manuelles rapides (*Programmer une relance* / *Clôturer sans réponse*) ; motif de
+  clôture facultatif et précision libre sur les refus, avec répartition dans *Statistiques*.
+- **Bibliothèque de modèles de messages & réponses courtes ATS (`g l`)** (#4, #13) : création et gestion de modèles
+  avec variables `{{entreprise}}`, `{{poste}}`, `{{interlocuteur}}`, `{{date_candidature}}` (ou libres — jamais
+  devinées), 4 squelettes de départ volontaires, copie en un clic (OpenPiston n’envoie jamais rien), accès contextuel
+  prérempli depuis les fiches *Offre* et *Contact*, indexation `Ctrl + K`. Gardée dans `/data/modeles.json` et comprise
+  dans la sauvegarde.
+- **Vue « Briefing d’entretien » tout-en-un pendant l’appel** (#3, #14) : vue dédiée `/offres/:id/entretiens/:entretienId`
+  accessible depuis *Offre*, *Agenda* et *À faire cette semaine*, regroupant lien visio/lieu, interlocuteurs avec copie
+  rapide des coordonnées, notes de préparation éditables, banque de questions filtrée (*attendues* / *à poser*) avec
+  case *posée*, contexte poste & entreprise, aperçu PDF intégré du CV et de la lettre, accès aux modèles de
+  remerciement, et prise de notes *Compte rendu* en direct avec sauvegarde automatique dans `/data/suivi.json`.
+- **Coffre à pièces annexes & suivi des tests techniques** (#5, #15) :
+  - Coffre local sur *Documents* (`/data/pieces.json` + `/data/pieces/`) pour diplômes, relevés de notes, lettres de
+    recommandation, attestations et portfolio (PDF, PNG, JPEG, WebP, ZIP ; 15 Mo max, vérifiés par *magic bytes*),
+    aperçu intégré PDF/images, téléchargement 1 clic, rattachement aux offres, sauvegarde/restauration `.zip` stricte
+    et indexation `Ctrl + K`.
+  - Suivi des tests techniques et études de cas dans `/data/suivi.json` (titre, type, statut rapide, date limite, lien
+    cliquable/copiable, consignes & débriefing Markdown), intégré automatiquement à l’*Agenda*, *À faire cette semaine*
+    et l’export `.ics`.
+- **Comparateur d’offres & suivi des packages** (#6, #16) : bloc structuré *Conditions & package* sur chaque fiche
+  offre (salaire fixe brut annuel, variable, intéressement, avantages, télétravail confirmé, date de début, date limite
+  de réponse, notes de négociation — tous facultatifs, sans aucune estimation de net) et onglet **Comparateur** dans
+  *Candidatures* pour comparer 2 à 4 offres côte à côte (avec distance depuis *Carte* et mention explicite `non indiqué`).
+
+### Modifié
+
+- L’API et `/data` gagnent de nouveaux fichiers sauvegardés (`modeles.json`, `pieces.json`, `pieces/`) ainsi que des
+  champs étendus sur `suivi.json` (`motifCloture`, `detailCloture`, `entretiens[].contactIds`, `tests`, `package`). Les
+  données `/data` des versions 6.x restent lues sans aucune migration.
+
 ## 6.2.0 — 2026-12-11
 
 ### Ajouté
