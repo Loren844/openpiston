@@ -3,6 +3,7 @@
 import { AtSign, BellRing, Check, Copy, ExternalLink, Link2, Loader2, Pencil, Phone, Plus, Trash2, UserRound, X } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { cleEntreprise } from '@shared/entreprises';
 import { LIBELLES_ECHANGE, TYPES_ECHANGE, type ChampsContact, type Contact, type Offre, type TypeEchange } from '@shared/types';
 import { Markdown } from '@/components/markdown';
 import { Badge } from '@/components/ui/badge';
@@ -321,9 +322,9 @@ export function FicheContact({ contact, offres, onSupprime }: { contact: Contact
         <h3 className="text-[13px] font-medium">Prochaine prise de contact</h3>
         {contact.aRecontacter ? (
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
-            <Badge ton={contact.aRecontacter < jour ? 'attention' : 'neutre'}>
+            <Badge ton={contact.aRecontacter <= jour ? 'attention' : 'neutre'}>
               <BellRing aria-hidden className="size-3" /> {dateFr(contact.aRecontacter)}
-              {contact.aRecontacter < jour && ' (en retard)'}
+              {contact.aRecontacter < jour ? ' (en retard)' : contact.aRecontacter === jour ? ' (aujourd’hui)' : ''}
             </Badge>
             <Bouton taille="petit" onClick={() => setEchange({ fait: true })}>
               <Check aria-hidden /> Fait
@@ -436,7 +437,8 @@ export function CarteContactsOffre({ offre }: { offre: Offre }) {
     );
   }
   const lies = data.contacts.filter((c) => c.offres.includes(offre.id));
-  const memeEntreprise = (c: Contact) => !!offre.entreprise && !!c.entreprise && c.entreprise.toLowerCase() === offre.entreprise.toLowerCase();
+  const cleOffre = offre.cleEntreprise ?? (offre.entreprise ? cleEntreprise(offre.entreprise) : '');
+  const memeEntreprise = (c: Contact) => !!cleOffre && !!c.entreprise && cleEntreprise(c.entreprise) === cleOffre;
   const autres = data.contacts.filter((c) => !c.offres.includes(offre.id)).sort((a, b) => Number(memeEntreprise(b)) - Number(memeEntreprise(a)) || a.nom.localeCompare(b.nom));
 
   return (
@@ -466,7 +468,7 @@ export function CarteContactsOffre({ offre }: { offre: Offre }) {
                   {sousTitreContact(c) && <span className="block truncate text-[12px] text-muted">{sousTitreContact(c)}</span>}
                 </Link>
                 {c.aRecontacter && (
-                  <Badge ton={c.aRecontacter < aujourdhui() ? 'attention' : 'neutre'} title="Reprendre contact le">
+                  <Badge ton={c.aRecontacter <= aujourdhui() ? 'attention' : 'neutre'} title="Reprendre contact le">
                     <BellRing aria-hidden className="size-3" /> {dateFr(c.aRecontacter, true)}
                   </Badge>
                 )}

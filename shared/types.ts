@@ -146,7 +146,7 @@ export const CHECKLIST: { id: string; libelle: string; aide: string }[] = [
   { id: 'adequation', libelle: 'Compétences de l’annonce mises en avant', aide: 'Les points clés de l’annonce apparaissent dans le CV et la lettre.' },
   { id: 'lettre', libelle: 'Lettre datée et adressée', aide: 'Date du jour, destinataire ou formule d’appel adaptés.' },
   { id: 'relecture', libelle: 'Orthographe relue', aide: 'Relecture complète des deux documents.' },
-  { id: 'coordonnees', libelle: 'Coordonnées et liens à jour', aide: 'Téléphone, e-mail, LinkedIn, GitHub, disponibilité (septembre 2027).' },
+  { id: 'coordonnees', libelle: 'Coordonnées et liens à jour', aide: 'Téléphone, e-mail, LinkedIn, GitHub, disponibilité.' },
   { id: 'pdf', libelle: 'PDF corrects', aide: 'Mise en page intacte, CV sur une page, fichiers bien nommés.' },
 ];
 

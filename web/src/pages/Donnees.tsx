@@ -18,6 +18,9 @@ const DESCRIPTIONS: Record<string, string> = {
   'infos.json': 'Coordonnées ajoutées dans OpenPiston et sources de CV',
   'entreprises.json': 'Grands groupes et cibles prioritaires',
   'contacts.json': 'Contacts et échanges',
+  'fiches-entreprises.json': 'Fiches d’entreprise : catégories, tags, alias et notes',
+  'questions.json': 'Banque de questions d’entretien et réponses préparées',
+  'carte.json': 'Point de départ et lieux placés à la main sur la carte',
 };
 
 export function taille(octets: number): string {
@@ -198,7 +201,7 @@ export function PageDonnees() {
       </div>
 
       <Dialogue open={fichier !== null} onOpenChange={(o) => !o && !restaurer.isPending && setFichier(null)}>
-        <ContenuDialogue titre="Restaurer cette sauvegarde ?" description="Le suivi, les offres ajoutées à la main, les coordonnées, la liste des grands groupes et les CV importés seront remplacés par ceux du fichier.">
+        <ContenuDialogue titre="Restaurer cette sauvegarde ?" description="Tout le contenu de /data (suivi, offres ajoutées à la main, contacts, fiches d’entreprise, questions, carte, coordonnées, listes d’entreprises et CV importés) sera remplacé par celui du fichier.">
           <p className="mb-4 text-sm break-all">
             <span className="font-medium">{fichier?.name}</span> <span className="text-muted">· {fichier ? taille(fichier.size) : ''}</span>
           </p>

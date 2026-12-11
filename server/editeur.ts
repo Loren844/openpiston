@@ -268,7 +268,7 @@ export class Editeur {
       const patch = await this.patch();
       mkdirSync(this.options.dossierSauvegardes, { recursive: true });
       const nom = `commits-locaux-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.patch`;
-      writeFileSync(join(this.options.dossierSauvegardes, nom), patch);
+      writeFileSync(join(this.options.dossierSauvegardes, nom), patch, { mode: 0o600 });
       const r = await this.depot.commandeGit(['reset', '--hard', '-q', '@{u}'], 30_000);
       if (r.code !== 0) throw new ErreurCompilation(409, r.sortie || 'Abandon impossible.');
       this.depot.conflit = null;

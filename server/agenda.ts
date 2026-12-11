@@ -62,7 +62,7 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
       l.push('END:VEVENT');
     }
     const r = o.suivi.relance;
-    if (r && r >= depuis) {
+    if (r && r >= depuis && o.statut !== 'ecartee') {
       l.push(
         'BEGIN:VEVENT',
         `UID:${o.id}.relance@openpiston`,

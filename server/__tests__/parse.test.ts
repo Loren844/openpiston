@@ -98,6 +98,9 @@ describe('URL canonique', () => {
     expect(urlCanonique('javascript:alert(1)')).toBeNull();
     expect(urlCanonique('ftp://exemple.fr/a')).toBeNull();
   });
+  it('ne plante pas sur un pourcentage mal formé dans le chemin', () => {
+    expect(urlCanonique('https://exemple.fr/offres/100%-remote/?utm_source=x')).toBe('https://exemple.fr/offres/100%-remote');
+  });
   it('extrait les URL d’un texte Markdown', () => {
     expect(extraireUrls('[lien](https://a.fr/x) et <https://b.fr/y>, puis https://c.fr/z.')).toEqual([
       'https://a.fr/x',

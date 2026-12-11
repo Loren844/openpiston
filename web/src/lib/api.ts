@@ -99,15 +99,23 @@ export function useDonnees() {
 export function useMeta() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['meta'], queryFn: () => requete<MetaDepot>('/api/meta'), refetchInterval: 5_000 });
-  const version = useRef<string | null>(null);
+  const precedent = useRef<{ depot: number; suivi: number } | null>(null);
   useEffect(() => {
     if (!q.data) return;
-    const v = `${q.data.version}.${q.data.versionSuivi}`;
-    if (version.current !== null && version.current !== v) {
-      qc.invalidateQueries({ queryKey: ['donnees'] });
-      qc.invalidateQueries({ queryKey: ['profil'] });
+    const actuel = { depot: q.data.version, suivi: q.data.versionSuivi };
+    if (precedent.current !== null) {
+      const depotChange = precedent.current.depot !== actuel.depot;
+      const suiviChange = precedent.current.suivi !== actuel.suivi;
+      if (depotChange || suiviChange) {
+        qc.invalidateQueries({ queryKey: ['donnees'] });
+        qc.invalidateQueries({ queryKey: ['profil'] });
+      }
+      if (depotChange) {
+        qc.invalidateQueries({ queryKey: ['editeur'] });
+        qc.invalidateQueries({ queryKey: ['carte'] });
+      }
     }
-    version.current = v;
+    precedent.current = actuel;
   }, [q.data, qc]);
   return q;
 }
@@ -333,6 +341,7 @@ export function useOffreManuelle() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['donnees'] });
       qc.invalidateQueries({ queryKey: ['meta'] });
+      qc.invalidateQueries({ queryKey: ['carte'] });
     },
   });
 }

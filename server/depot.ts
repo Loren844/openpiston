@@ -261,7 +261,7 @@ export class Depot {
       ciblesPrioritaires: listes.ciblesPrioritaires,
     };
     const temporaire = `${chemin}.${process.pid}.tmp`;
-    writeFileSync(temporaire, JSON.stringify(contenu, null, 2) + '\n');
+    writeFileSync(temporaire, JSON.stringify(contenu, null, 2) + '\n', { mode: 0o600 });
     renameSync(temporaire, chemin);
   }
 

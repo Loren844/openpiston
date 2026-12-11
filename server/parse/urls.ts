@@ -61,7 +61,13 @@ export function urlCanonique(brute: string | null | undefined): string | null {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   const hote = u.hostname.toLowerCase().replace(/^www\./, '').replace(/^[a-z]{2}\.linkedin\.com$/, 'linkedin.com');
-  let chemin = decodeURIComponent(u.pathname).replace(/\/+$/, '') || '';
+  let chemin = u.pathname;
+  try {
+    chemin = decodeURIComponent(chemin);
+  } catch {
+    /* pourcentage mal formé dans l'URL : on garde le chemin tel quel */
+  }
+  chemin = chemin.replace(/\/+$/, '') || '';
   const params = new URLSearchParams();
 
   if (hote === 'linkedin.com') {

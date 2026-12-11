@@ -192,7 +192,8 @@ describe('agenda .ics', () => {
         ],
       },
     };
-    const ics = genererIcs([o], '2026-11-09', new Date('2026-12-09T10:00:00Z'));
+    const ecartee: Offre = { ...base, id: 'offre-ecartee', statut: 'ecartee', suivi: { ...suiviVide(), relance: '2026-12-22' } };
+    const ics = genererIcs([o, ecartee], '2026-11-09', new Date('2026-12-09T10:00:00Z'));
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
     expect(ics).toContain(`UID:${o.id}.e-00000001@openpiston`);
@@ -202,6 +203,7 @@ describe('agenda .ics', () => {
     expect(ics).toContain('DTSTART;VALUE=DATE:20261216\r\nDTEND;VALUE=DATE:20261217');
     expect(ics).toContain(`UID:${o.id}.relance@openpiston`);
     expect(ics).not.toContain('e-00000003'); // trop ancien
+    expect(ics).not.toContain('offre-ecartee.relance'); // offre écartée
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
   });
 

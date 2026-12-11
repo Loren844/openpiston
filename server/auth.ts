@@ -44,7 +44,8 @@ export class LimiteurEssais {
 
   bloque(cle: string, maintenant = Date.now()): number {
     const l = (this.echecs.get(cle) ?? []).filter((t) => maintenant - t < this.fenetreMs);
-    this.echecs.set(cle, l);
+    if (l.length) this.echecs.set(cle, l);
+    else this.echecs.delete(cle);
     return l.length >= this.max ? Math.ceil((l[0] + this.fenetreMs - maintenant) / 1000) : 0;
   }
 

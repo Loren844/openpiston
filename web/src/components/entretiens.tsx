@@ -68,13 +68,13 @@ function Formulaire({ base, enCours, surAnnuler, surEnregistrer }: { base: Broui
         <label htmlFor={`${id}-lieu`} className={etiquette}>
           Lieu, lien de visio ou numéro
         </label>
-        <Champ id={`${id}-lieu`} maxLength={500} value={b.lieu} onChange={(e) => maj('lieu', e.target.value)} />
+        <Champ id={`${id}-lieu`} maxLength={300} value={b.lieu} onChange={(e) => maj('lieu', e.target.value)} />
       </div>
       <div className="sm:col-span-3">
         <label htmlFor={`${id}-qui`} className={etiquette}>
           Interlocuteurs
         </label>
-        <Champ id={`${id}-qui`} maxLength={500} value={b.interlocuteurs} onChange={(e) => maj('interlocuteurs', e.target.value)} placeholder="Nom, rôle" />
+        <Champ id={`${id}-qui`} maxLength={300} value={b.interlocuteurs} onChange={(e) => maj('interlocuteurs', e.target.value)} placeholder="Nom, rôle" />
       </div>
       <div className="sm:col-span-3">
         <label htmlFor={`${id}-prep`} className={etiquette}>

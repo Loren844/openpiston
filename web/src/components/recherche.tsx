@@ -101,7 +101,7 @@ function Palette({ fermer }: { fermer: () => void }) {
     }
   };
 
-  const chargement = donnees.isPending || contacts.isPending;
+  const chargement = donnees.isPending || contacts.isPending || fiches.isPending || questions.isPending;
   const idListe = `${id}-resultats`;
   const idOption = (i: number) => `${id}-r${i}`;
 
