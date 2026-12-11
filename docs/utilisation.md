@@ -6,7 +6,8 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Page | Raccourci | Ce qu’on y trouve |
 | --- | --- | --- |
 | Vue d’ensemble | `g v` | Nouvelles offres, relances dues, *À faire cette semaine*, problèmes de lecture du dépôt |
-| Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, mode de travail, ville, distance, contrat, site, dates), sources de veille manuelle |
+| Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, mode de travail, ville, distance, contrat, site, dates), sources de veille manuelle, navigation précédente / suivante sur chaque fiche |
+| Triage | `g t` | File de triage des nouvelles offres une par une (retenir, à postuler, écarter avec motif rapide, annuler) |
 | Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
 | Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
@@ -52,6 +53,18 @@ flèches ‹ › de la carte (au clavier : Tab puis Entrée). Le choix *Liste* /
 Comme ailleurs, **rien n’est envoyé** : déplacer une carte enregistre un statut. Vers *Candidature faite*, tant que la
 checklist n’est pas complète, la carte ouvre la *Vérification avant envoi* au lieu de changer de colonne. Les offres
 nouvelles et écartées n’apparaissent pas dans le tableau (elles restent sur la page *Offres*).
+
+### Triage des nouvelles offres (`g t`) et navigation sur une fiche
+
+Depuis la vue d’ensemble ou la page *Offres*, le bouton **Trier les nouvelles** (ou le raccourci `g t`) ouvre les offres
+au statut *nouvelle* une par une : poste, entreprise, badges, distance, contrat, mode de travail, salaire, expérience et
+annonce. Décidez au clic ou au clavier : **Retenir** (`r`), **À postuler** (`p`), **Écarter** (`e`, avec motif rapide ou
+libre ajouté aux notes), **Passer** (`→` / `j`), **Précédente** (`←` / `k`), et **Annuler** (`u`) pour revenir sur la
+dernière décision.
+
+Sur n’importe quelle fiche d’offre ouverte depuis *Offres*, la vue d’ensemble ou le triage, les boutons **Précédente** /
+**Suivante** (et les touches `←` / `→` ou `k` / `j`) parcourent directement la liste filtrée en cours, et `Échap` ramène
+à la liste avec ses filtres conservés.
 
 **Copies automatiques.** Chaque écriture est atomique. Avant la première modification du jour, une copie est faite dans
 `/data/sauvegardes/suivi-AAAA-MM-JJ.json` (30 jours gardés). *Statistiques → Exporter le suivi* télécharge le fichier.

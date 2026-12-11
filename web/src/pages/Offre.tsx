@@ -1,13 +1,15 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   FileSearch,
   Hand,
   MessageSquareText,
   Pencil,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { LIBELLES_MODE_TRAVAIL } from "@shared/types";
 import { BadgesCible } from "@/components/badges";
@@ -42,6 +44,7 @@ import { Valeur } from "@/components/valeur";
 import { useRaccourcis } from "@/hooks/raccourcis";
 import { useDonnees } from "@/lib/api";
 import { dateFr } from "@/lib/format";
+import { lireNavigationOffres, voisinsOffre } from "@/lib/triage";
 
 function Info({ libelle, children }: { libelle: string; children: ReactNode }) {
   return (
@@ -78,7 +81,34 @@ export function PageOffre() {
   const { id } = useParams();
   const { data, isPending, error } = useDonnees();
   const naviguer = useNavigate();
-  useRaccourcis({ Escape: () => naviguer("/offres") });
+  const contexteNav = useMemo(() => lireNavigationOffres(), [id]);
+  const voisins = useMemo(
+    () => (id && contexteNav ? voisinsOffre(contexteNav.ids, id) : null),
+    [contexteNav, id],
+  );
+  const retour = contexteNav?.retour ?? "/offres";
+  const libelleRetour =
+    retour === "/offres/triage"
+      ? "Triage"
+      : retour === "/"
+        ? "Vue d’ensemble"
+        : "Offres";
+
+  useRaccourcis({
+    Escape: () => naviguer(retour),
+    ArrowLeft: () => {
+      if (voisins?.precedent) naviguer(`/offres/${voisins.precedent}`);
+    },
+    k: () => {
+      if (voisins?.precedent) naviguer(`/offres/${voisins.precedent}`);
+    },
+    ArrowRight: () => {
+      if (voisins?.suivant) naviguer(`/offres/${voisins.suivant}`);
+    },
+    j: () => {
+      if (voisins?.suivant) naviguer(`/offres/${voisins.suivant}`);
+    },
+  });
 
   if (isPending)
     return (
@@ -102,7 +132,7 @@ export function PageOffre() {
         icone={FileSearch}
         titre="Offre introuvable"
         action={
-          <Link className="text-sm text-accent hover:underline" to="/offres">
+          <Link className="text-sm text-accent hover:underline" to={retour}>
             Retour aux offres
           </Link>
         }
@@ -138,12 +168,47 @@ export function PageOffre() {
 
   return (
     <>
-      <Link
-        to="/offres"
-        className="mb-4 inline-flex items-center gap-1 text-[13px] text-muted hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-3.5" /> Offres
-      </Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to={retour}
+          className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-3.5" /> {libelleRetour}
+        </Link>
+        {voisins && (
+          <nav aria-label="Navigation dans la liste d’offres" className="flex items-center gap-1.5">
+            {voisins.precedent ? (
+              <Link
+                to={`/offres/${voisins.precedent}`}
+                className={variantesBouton({ variante: "secondaire", taille: "petit" })}
+                title="Offre précédente (← ou k)"
+              >
+                <ChevronLeft aria-hidden /> Précédente
+              </Link>
+            ) : (
+              <Bouton variante="secondaire" taille="petit" disabled>
+                <ChevronLeft aria-hidden /> Précédente
+              </Bouton>
+            )}
+            <span className="px-1 text-[12px] text-subtle tabular-nums">
+              {voisins.position} / {voisins.total}
+            </span>
+            {voisins.suivant ? (
+              <Link
+                to={`/offres/${voisins.suivant}`}
+                className={variantesBouton({ variante: "secondaire", taille: "petit" })}
+                title="Offre suivante (→ ou j)"
+              >
+                Suivante <ChevronRight aria-hidden />
+              </Link>
+            ) : (
+              <Bouton variante="secondaire" taille="petit" disabled>
+                Suivante <ChevronRight aria-hidden />
+              </Bouton>
+            )}
+          </nav>
+        )}
+      </div>
 
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">

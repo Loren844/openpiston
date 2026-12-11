@@ -1,10 +1,11 @@
-import { AlertCircle, ArrowRight, CalendarDays, FileQuestion, Inbox, Star } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarDays, FileQuestion, Inbox, ListChecks, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { AvecTableau, BarresHorizontales, Colonnes, TableauSimple } from '@/components/graphiques';
 import { EntetePage } from '@/components/layout';
 import { PastilleStatut } from '@/components/statut';
+import { variantesBouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, sectionsAgenda } from '@/lib/agenda';
@@ -12,6 +13,7 @@ import { useContacts, useDonnees } from '@/lib/api';
 import { LigneAgenda } from './Agenda';
 import { dateFr, pluriel, pourcentage } from '@/lib/format';
 import { activiteParSemaine, compteurs, entonnoir } from '@/lib/indicateurs';
+import { enregistrerNavigationOffres } from '@/lib/triage';
 
 function Tuile({ libelle, valeur, detail, href }: { libelle: string; valeur: number; detail?: string; href?: string }) {
   const contenu = (
@@ -63,6 +65,7 @@ export function PageVueEnsemble() {
   const etapes = entonnoir(c).map((e) => ({ ...e, etiquette: `${e.n} · ${pourcentage(e.n, c.vues)}` }));
   const activite = activiteParSemaine(offres);
   const prioritaires = offres.filter((o) => o.classification.cible || (o.classification.type === 'grand_groupe' && o.statut !== 'ecartee'));
+  const nouvelles = offres.filter((o) => o.statut === 'nouvelle');
   const recentes = offres.filter((o) => o.statut !== 'ecartee').slice(0, 6);
   const agenda = sectionsAgenda(evenementsAgenda(offres, contacts.data?.contacts));
   const cetteSemaine = [...agenda.enRetard, ...agenda.aujourdhui, ...agenda.semaine];
@@ -72,6 +75,13 @@ export function PageVueEnsemble() {
       <EntetePage
         titre="Vue d’ensemble"
         description={`${pluriel(offres.length, 'offre')} lue${offres.length > 1 ? 's' : ''} dans le dépôt · mis à jour le ${dateFr(data.luLe.slice(0, 10))}`}
+        actions={
+          nouvelles.length > 0 && (
+            <Link to="/offres/triage" className={variantesBouton({ variante: 'principal', taille: 'petit' })}>
+              <ListChecks aria-hidden /> Trier les nouvelles ({nouvelles.length})
+            </Link>
+          )
+        }
       />
 
       <section aria-label="Compteurs" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -148,7 +158,11 @@ export function PageVueEnsemble() {
           <ul className="divide-y divide-border border-t border-border">
             {recentes.map((o) => (
               <li key={o.id}>
-                <Link to={`/offres/${o.id}`} className="flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-surface-2/60">
+                <Link
+                  to={`/offres/${o.id}`}
+                  onClick={() => enregistrerNavigationOffres({ ids: recentes.map((x) => x.id), retour: '/' })}
+                  className="flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-surface-2/60"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{o.poste ?? 'Poste non indiqué'}</p>
                     <p className="truncate text-[12.5px] text-muted">
