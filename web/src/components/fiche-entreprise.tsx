@@ -5,7 +5,9 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cleEntreprise } from '@shared/entreprises';
 import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, type CategorieEntreprise, type ChampsFicheEntreprise } from '@shared/types';
+import { DialogueContact } from '@/components/contacts';
 import { Markdown } from '@/components/markdown';
+import { DialogueOffreManuelle } from '@/components/offre-manuelle';
 import { PastilleStatut } from '@/components/statut';
 import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
@@ -15,6 +17,7 @@ import { useActionFiche, useFichesEntreprises } from '@/lib/api';
 import { normaliserRecherche } from '@/lib/recherche';
 import type { GroupeEntreprise } from '@/lib/entreprises';
 import { dateFr } from '@/lib/format';
+import { enregistrerNavigationOffres } from '@/lib/triage';
 
 const ORIGINE: Record<string, string> = {
   saisie: 'choisie ici',
@@ -310,14 +313,33 @@ export function DetailEntreprise({ groupe, onSupprime }: { groupe: GroupeEntrepr
       )}
 
       <section className="space-y-2">
-        <h3 className="text-[13px] font-medium">Offres ({offres.length})</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[13px] font-medium">Offres ({offres.length})</h3>
+          <DialogueOffreManuelle
+            prerempli={{ entreprise: groupe.nom }}
+            declencheur={
+              <Bouton variante="fantome" taille="petit" className="h-7 text-[12px]">
+                <Plus aria-hidden /> Ajouter une offre
+              </Bouton>
+            }
+          />
+        </div>
         {offres.length === 0 ? (
           <p className="text-[12.5px] text-subtle">Aucune offre de cette entreprise pour l’instant.</p>
         ) : (
           <ul className="space-y-1 text-[13px]">
             {offres.map((o) => (
               <li key={o.id} className="flex items-center gap-3">
-                <Link to={`/offres/${o.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                <Link
+                  to={`/offres/${o.id}`}
+                  onClick={() =>
+                    enregistrerNavigationOffres({
+                      ids: offres.map((x) => x.id),
+                      retour: `/entreprises?e=${encodeURIComponent(groupe.cle)}`,
+                    })
+                  }
+                  className="min-w-0 flex-1 truncate hover:underline"
+                >
                   <span className="font-medium">{o.poste ?? 'Poste non indiqué'}</span>
                   <span className="text-muted"> — {o.ville ?? o.lieu ?? 'lieu non indiqué'}</span>
                 </Link>
@@ -330,7 +352,17 @@ export function DetailEntreprise({ groupe, onSupprime }: { groupe: GroupeEntrepr
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-[13px] font-medium">Contacts ({groupe.contacts.length})</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[13px] font-medium">Contacts ({groupe.contacts.length})</h3>
+          <DialogueContact
+            prerempli={{ entreprise: groupe.nom }}
+            declencheur={
+              <Bouton variante="fantome" taille="petit" className="h-7 text-[12px]">
+                <Plus aria-hidden /> Ajouter un contact
+              </Bouton>
+            }
+          />
+        </div>
         {groupe.contacts.length === 0 ? (
           <p className="text-[12.5px] text-subtle">Aucun contact noté chez cette entreprise.</p>
         ) : (

@@ -1,6 +1,6 @@
-import { AlertCircle, BellRing, CalendarDays, CalendarPlus, MapPin, UserRound } from 'lucide-react';
+import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, ExternalLink, MapPin, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LIBELLES_ENTRETIEN } from '@shared/types';
+import { LIBELLES_ENTRETIEN, type Contact } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
@@ -14,11 +14,16 @@ import { cn } from '@/lib/utils';
 
 const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const jourFr = (iso: string) => FORMAT_JOUR.format(new Date(`${iso}T00:00:00Z`));
+const estUrlHttp = (v: string) => /^https?:\/\/\S+$/i.test(v.trim());
 
 /** Une ligne d'agenda : entretien ou relance (lien vers l'offre), ou contact à reprendre (lien vers le contact). */
 export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: EvenementAgenda; jour?: string; avecDate?: boolean }) {
   const retard = e.date < jour;
   const entretien = e.entretien;
+  const { data: donneesContacts } = useContacts();
+  const contactsEntretien = (entretien?.contactIds ?? [])
+    .map((cid) => donneesContacts?.contacts.find((c) => c.id === cid))
+    .filter((c): c is Contact => !!c);
   return (
     <li className="flex items-start gap-3 py-2 text-[13px]">
       <span className={cn('w-12 shrink-0 pt-px text-right text-[12px] tabular-nums', retard ? 'font-medium text-warning-fg' : 'text-muted')}>
@@ -53,7 +58,28 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
         )}
         {entretien?.lieu && (
           <span className="mt-0.5 flex items-center gap-1 text-[12px] break-all text-muted">
-            <MapPin aria-hidden className="size-3 shrink-0" /> {entretien.lieu}
+            <MapPin aria-hidden className="size-3 shrink-0" />
+            {estUrlHttp(entretien.lieu) ? (
+              <a href={entretien.lieu.trim()} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-accent hover:underline">
+                {entretien.lieu.trim()} <ExternalLink aria-hidden className="size-3 shrink-0" />
+              </a>
+            ) : (
+              entretien.lieu
+            )}
+          </span>
+        )}
+        {(contactsEntretien.length > 0 || e.offre?.cleEntreprise) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-subtle">
+            {e.offre?.cleEntreprise && (
+              <Link to={`/entreprises?e=${encodeURIComponent(e.offre.cleEntreprise)}`} className="inline-flex items-center gap-1 hover:text-accent hover:underline">
+                <Building2 aria-hidden className="size-3" /> Fiche entreprise
+              </Link>
+            )}
+            {contactsEntretien.map((c) => (
+              <Link key={c.id} to={`/contacts?c=${c.id}`} className="inline-flex items-center gap-1 hover:text-accent hover:underline">
+                <UserRound aria-hidden className="size-3" /> {c.nom}
+              </Link>
+            ))}
           </span>
         )}
       </span>

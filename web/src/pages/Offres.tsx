@@ -127,9 +127,10 @@ export function PageOffres() {
     setParams(p, { replace: true });
   };
 
-  // `/` depuis une autre page arrive avec ?recherche=1.
+  // `/` depuis une autre page arrive avec ?recherche=1 ; Ctrl+K sur une source arrive avec ?sources=1.
   useEffect(() => {
     if (params.get('recherche') === '1') recherche.current?.focus();
+    if (params.get('sources') === '1') setSourcesOuvertes(true);
     const f = () => recherche.current?.focus();
     window.addEventListener('openpiston:recherche', f);
     return () => window.removeEventListener('openpiston:recherche', f);

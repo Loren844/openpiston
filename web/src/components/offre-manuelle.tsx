@@ -21,7 +21,15 @@ function Etiquette({ htmlFor, children, obligatoire }: { htmlFor: string; childr
 }
 
 /** Formulaire d'ajout (sans `offre`) ou de modification d'une offre ajoutée à la main. */
-export function DialogueOffreManuelle({ offre, declencheur }: { offre?: Offre; declencheur: ReactNode }) {
+export function DialogueOffreManuelle({
+  offre,
+  prerempli,
+  declencheur,
+}: {
+  offre?: Offre;
+  prerempli?: Partial<ChampsOffreManuelle>;
+  declencheur: ReactNode;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const [champs, setChamps] = useState<ChampsOffreManuelle>(VIDE);
   const m = useOffreManuelle();
@@ -33,7 +41,11 @@ export function DialogueOffreManuelle({ offre, declencheur }: { offre?: Offre; d
   const ouvrir = (o: boolean) => {
     if (o) {
       const base = offre?.manuelle;
-      setChamps(base ? { poste: base.poste, entreprise: base.entreprise, lieu: base.lieu, contrat: base.contrat, url: base.url, origine: base.origine, publiee: base.publiee, texteAnnonce: base.texteAnnonce } : VIDE);
+      setChamps(
+        base
+          ? { poste: base.poste, entreprise: base.entreprise, lieu: base.lieu, contrat: base.contrat, url: base.url, origine: base.origine, publiee: base.publiee, texteAnnonce: base.texteAnnonce }
+          : { ...VIDE, ...prerempli },
+      );
       m.reset();
     }
     setOuvert(o);

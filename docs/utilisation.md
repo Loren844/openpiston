@@ -161,14 +161,16 @@ comprise dans la sauvegarde.
 ## Entretiens et agenda
 
 Carte *Entretiens* sur la page d’une offre : date, heure (facultative), type (téléphone, visio, sur
-place, technique, RH, autre), lieu ou lien, interlocuteurs, préparation et compte rendu en Markdown. Enregistrés dans
-`suivi.json` et dans l’historique. Ajouter un entretien à une offre au statut *candidature faite* la passe à
-*entretien* ; aucun autre statut ne change tout seul. Un entretien passé sans compte rendu est signalé.
+place, technique, RH, autre), lieu ou lien (les URL `http(s)` sont directement cliquables), interlocuteurs, **contacts
+liés** du carnet (avec accès rapide à leur fiche ou création d’un nouveau contact), préparation et compte rendu en
+Markdown. Enregistrés dans `suivi.json` et dans l’historique. Ajouter un entretien à une offre au statut *candidature
+faite* la passe à *entretien* ; aucun autre statut ne change tout seul. Un entretien passé sans compte rendu est signalé.
 
-**Agenda** (`g a`) : entretiens, relances et contacts à reprendre en retard, du jour, des 7 prochains jours et plus tard, plus les
-entretiens des 30 derniers jours. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)**
-télécharge un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée
-entière ; relances en journée entière). OpenPiston ne se connecte à aucun calendrier.
+**Agenda** (`g a`) : entretiens, relances et contacts à reprendre en retard, du jour, des 7 prochains jours et plus
+tard, plus les entretiens des 30 derniers jours, avec accès direct à l’offre, la fiche entreprise, les contacts liés à
+l’entretien et le lien visio. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)** télécharge
+un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée entière ; relances
+en journée entière). OpenPiston ne se connecte à aucun calendrier.
 
 ## Questions d’entretien (`g q`)
 
@@ -189,7 +191,8 @@ Tout est dans **`/data/questions.json`**, jamais dans le dépôt, et compris dan
 
 ## Entreprises (`g e`)
 
-Une fiche par entreprise, avec ses offres (statut, date) et ses contacts. Les offres d’une même entreprise sont
+Une fiche par entreprise, avec ses offres (statut, date) et ses contacts, et deux raccourcis pour **ajouter une offre**
+ou **ajouter un contact** déjà pré-remplis avec le nom de l’entreprise. Les offres d’une même entreprise sont
 regroupées sans tenir compte de la casse, des accents, de ce qui est entre parenthèses ni de la forme juridique :
 « Cortex Mobilité SAS » et « cortex mobilite » sont la même entreprise. Pour un autre nom (filiale, ancien nom),
 ajoutez un **alias**.
@@ -203,8 +206,9 @@ ajoutez un **alias**.
   ne se remplit pas de doublons. Plus un **site** et des **notes** en Markdown.
 - On choisit l’entreprise dans une **liste déroulante** (nom, nombre d’offres, catégorie, tags ; ★ pour une cible
   prioritaire), filtrée par texte, catégorie, cible prioritaire et tag ; les flèches ‹ › passent à la suivante. Sa
-  fiche s’affiche en dessous, sur toute la largeur. La page *Offres* a aussi des filtres catégorie et
-  tag ; le nom de l’entreprise sur la page d’une offre mène à sa fiche.
+  fiche s’affiche en dessous, sur toute la largeur. La page *Offres* a aussi des filtres catégorie et tag ; la page
+  d’une offre mène à la fiche entreprise, affiche directement son site et ses notes dans la colonne latérale, et signale
+  les autres offres déjà vues chez cette même entreprise.
 
 Les fiches sont dans **`/data/fiches-entreprises.json`**, jamais dans le dépôt, et comprises dans la sauvegarde.
 
@@ -249,8 +253,9 @@ Un carnet pour les recruteurs, les personnes rencontrées en salon ou par le ré
   récent au plus ancien.
 - **À recontacter le** : une date de relance. Le contact apparaît alors dans l’agenda, la carte *À faire cette
   semaine* et l’export `.ics`. Noter un échange avec *Fait* efface la date.
-- **Offres liées** : depuis la fiche du contact, ou depuis la carte *Contacts* de la page d’une offre (qui permet aussi
-  de créer un contact pré-rempli avec l’entreprise de l’offre).
+- **Offres liées** : depuis la fiche du contact, ou depuis la carte *Contacts* de la page d’une offre (qui suggère en
+  un clic les contacts déjà enregistrés chez la même entreprise, sans les lier automatiquement, et permet aussi d’en
+  créer un pré-rempli).
 - **E-mail, téléphone et lien** se copient en un clic ; le lien s’ouvre aussi dans un nouvel onglet. OpenPiston
   **n’écrit à personne** : il garde la trace de ce que vous avez fait ailleurs.
 
@@ -268,6 +273,7 @@ une palette qui cherche dans :
 - les **entreprises** : nom, alias, catégorie, tags, notes ;
 - les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
 - les **questions d’entretien** : question, réponse préparée, entreprise ;
+- les **sources de veille manuelle** : nom, URL, notes ;
 - les **documents** : nom du CV ou de la lettre (ouvre l’éditeur s’il y a un `.tex`) ;
 - les **pages** de l’application.
 

@@ -1,15 +1,18 @@
 import {
   AlertCircle,
   ArrowLeft,
+  Building2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  ExternalLink,
   FileSearch,
   Hand,
   MessageSquareText,
   Pencil,
 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { LIBELLES_MODE_TRAVAIL } from "@shared/types";
 import { BadgesCible } from "@/components/badges";
@@ -42,9 +45,11 @@ import {
 import { Squelette } from "@/components/ui/skeleton";
 import { Valeur } from "@/components/valeur";
 import { useRaccourcis } from "@/hooks/raccourcis";
-import { useDonnees } from "@/lib/api";
-import { dateFr } from "@/lib/format";
+import { useDonnees, useFichesEntreprises } from "@/lib/api";
+import { dateFr, pluriel } from "@/lib/format";
+import { libelleStatut } from "@/lib/statuts";
 import { lireNavigationOffres, voisinsOffre } from "@/lib/triage";
+import { cn } from "@/lib/utils";
 
 function Info({ libelle, children }: { libelle: string; children: ReactNode }) {
   return (
@@ -80,7 +85,10 @@ function Section({
 export function PageOffre() {
   const { id } = useParams();
   const { data, isPending, error } = useDonnees();
+  const fiches = useFichesEntreprises();
   const naviguer = useNavigate();
+  const [historiqueOuvert, setHistoriqueOuvert] = useState(false);
+  const [notesEntrepriseOuvertes, setNotesEntrepriseOuvertes] = useState(true);
   const contexteNav = useMemo(() => lireNavigationOffres(), [id]);
   const voisins = useMemo(
     () => (id && contexteNav ? voisinsOffre(contexteNav.ids, id) : null),
@@ -92,7 +100,9 @@ export function PageOffre() {
       ? "Triage"
       : retour === "/"
         ? "Vue d’ensemble"
-        : "Offres";
+        : retour.startsWith("/entreprises")
+          ? "Entreprises"
+          : "Offres";
 
   useRaccourcis({
     Escape: () => naviguer(retour),
@@ -165,6 +175,26 @@ export function PageOffre() {
           ),
       )
     : [];
+  const autresOffres = o.cleEntreprise
+    ? data.offres
+        .filter((x) => x.id !== o.id && x.cleEntreprise === o.cleEntreprise)
+        .sort((a, b) =>
+          (b.dateDigest ?? b.publiee ?? b.manuelle?.ajouteeLe.slice(0, 10) ?? "").localeCompare(
+            a.dateDigest ?? a.publiee ?? a.manuelle?.ajouteeLe.slice(0, 10) ?? "",
+          ),
+        )
+    : [];
+  const resumeAutresOffres = (() => {
+    const comptes = new Map<string, number>();
+    for (const x of autresOffres) {
+      const l = libelleStatut(x.statut).toLowerCase();
+      comptes.set(l, (comptes.get(l) ?? 0) + 1);
+    }
+    return [...comptes.entries()].map(([l, n]) => `${n} ${l}`).join(", ");
+  })();
+  const ficheEntreprise = o.cleEntreprise
+    ? (fiches.data?.fiches.find((fe) => fe.cle === o.cleEntreprise) ?? null)
+    : null;
 
   return (
     <>
@@ -262,6 +292,47 @@ export function PageOffre() {
           </Link>
         </div>
       </header>
+
+      {autresOffres.length > 0 && (
+        <div className="mb-6 rounded-xl border border-border bg-surface px-4 py-2.5 text-[13px] shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setHistoriqueOuvert((v) => !v)}
+              aria-expanded={historiqueOuvert}
+              className="inline-flex items-center gap-1.5 text-left font-medium text-foreground hover:text-accent"
+            >
+              <Building2 aria-hidden className="size-4 shrink-0 text-muted" />
+              <span>
+                {pluriel(autresOffres.length, "autre offre", "autres offres")} chez {o.entreprise ?? "cette entreprise"}
+                {resumeAutresOffres ? ` (${resumeAutresOffres})` : ""}
+              </span>
+              <ChevronDown aria-hidden className={cn("size-4 text-muted transition-transform", historiqueOuvert && "rotate-180")} />
+            </button>
+            {o.cleEntreprise && (
+              <Link to={`/entreprises?e=${encodeURIComponent(o.cleEntreprise)}`} className="text-[12px] text-accent hover:underline">
+                Voir la fiche entreprise
+              </Link>
+            )}
+          </div>
+          {historiqueOuvert && (
+            <ul className="mt-2.5 divide-y divide-border border-t border-border pt-1.5">
+              {autresOffres.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 py-1.5">
+                  <Link to={`/offres/${x.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                    <span className="font-medium">{x.poste ?? "Poste non indiqué"}</span>
+                    {x.ville && <span className="text-muted"> — {x.ville}</span>}
+                  </Link>
+                  <span className="hidden shrink-0 text-[12px] text-subtle sm:inline">
+                    {dateFr(x.dateDigest ?? x.publiee ?? x.manuelle?.ajouteeLe.slice(0, 10), true) ?? ""}
+                  </span>
+                  <PastilleStatut statut={x.statut} className="shrink-0" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
@@ -424,6 +495,51 @@ export function PageOffre() {
               </dl>
             </CorpsCarte>
           </Carte>
+
+          {ficheEntreprise && (ficheEntreprise.notes || ficheEntreprise.site) && (
+            <Carte>
+              <EnteteCarte>
+                <TitreCarte className="flex items-center gap-1.5">
+                  <Building2 aria-hidden className="size-4 text-muted" /> Fiche entreprise
+                </TitreCarte>
+                {o.cleEntreprise && (
+                  <Link to={`/entreprises?e=${encodeURIComponent(o.cleEntreprise)}`} className="text-[12px] text-accent hover:underline">
+                    Ouvrir
+                  </Link>
+                )}
+              </EnteteCarte>
+              <CorpsCarte className="space-y-2.5 text-[13px]">
+                {ficheEntreprise.site && (
+                  <a
+                    href={ficheEntreprise.site}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1 break-all text-accent hover:underline"
+                  >
+                    {ficheEntreprise.site.replace(/^https?:\/\//, "").replace(/\/$/, "")} <ExternalLink aria-hidden className="size-3 shrink-0" />
+                  </a>
+                )}
+                {ficheEntreprise.notes && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setNotesEntrepriseOuvertes((v) => !v)}
+                      aria-expanded={notesEntrepriseOuvertes}
+                      className="inline-flex items-center gap-1 text-[12px] text-muted hover:text-foreground"
+                    >
+                      <ChevronDown aria-hidden className={cn("size-3.5 transition-transform", notesEntrepriseOuvertes && "rotate-180")} />
+                      {notesEntrepriseOuvertes ? "Masquer les notes" : "Afficher les notes"}
+                    </button>
+                    {notesEntrepriseOuvertes && (
+                      <div className="mt-2 max-h-60 overflow-y-auto rounded-md bg-surface-2/50 p-2.5">
+                        <Markdown texte={ficheEntreprise.notes} />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CorpsCarte>
+            </Carte>
+          )}
 
           <Carte>
             <EnteteCarte>
