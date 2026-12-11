@@ -2,9 +2,10 @@
 // qui ne sont pas encore sur GitHub (envoi manuel, export en patch, abandon avec copie).
 import { AlertTriangle, CloudUpload, Download, FileCode2, FileText, GitCommitHorizontal, Loader2, Mail, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { DocumentCandidature, Offre } from '@shared/types';
 import { EntetePage } from '@/components/layout';
+import { CoffrePieces } from '@/components/pieces';
 import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
@@ -216,6 +217,7 @@ function LigneDoc({ d, offre }: { d: DocumentCandidature; offre: Offre | undefin
 
 export default function PageDocuments() {
   const { data, isPending } = useDonnees();
+  const [params] = useSearchParams();
   const offreDe = useMemo(() => {
     const m = new Map<string, Offre>();
     for (const o of data?.offres ?? []) {
@@ -229,7 +231,10 @@ export default function PageDocuments() {
 
   return (
     <div className="space-y-6">
-      <EntetePage titre="Documents" description="CV et lettres du dépôt. Modifiez un .tex, compilez, relisez les différences, enregistrez : un commit local sur le serveur." />
+      <EntetePage
+        titre="Documents"
+        description="CV et lettres du dépôt (éditeur LaTeX et commits locaux) et coffre à pièces annexes stocké localement dans /data."
+      />
       <ModificationsLocales />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-2">
         {(['cv', 'lettre'] as const).map((type) => {
@@ -257,6 +262,7 @@ export default function PageDocuments() {
           );
         })}
       </div>
+      <CoffrePieces idSurligne={params.get('piece')} />
     </div>
   );
 }

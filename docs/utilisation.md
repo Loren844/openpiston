@@ -9,8 +9,8 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Offres | `g o` | Toutes les offres, recherche, filtres (statut, catégorie et tag d’entreprise, mode de travail, ville, distance, contrat, site, dates), sources de veille manuelle, navigation précédente / suivante sur chaque fiche |
 | Triage | `g t` | File de triage des nouvelles offres une par une (retenir, à postuler, écarter avec motif rapide, annuler) |
 | Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
-| Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux |
-| Agenda | `g a` | Entretiens, relances et contacts à reprendre, export `.ics` |
+| Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux, **coffre à pièces annexes** |
+| Agenda | `g a` | Entretiens, **tests techniques (échéances)**, relances et contacts à reprendre, export `.ics` |
 | Questions | `g q` | Banque de questions d’entretien et réponses préparées |
 | Modèles | `g l` | Bibliothèque de modèles de messages et réponses courtes ATS (copie en 1 clic, variables `{{…}}`) |
 | Entreprises | `g e` | Une fiche par entreprise : catégorie, tags, notes, offres et contacts |
@@ -150,6 +150,12 @@ synchronisez, puis refaites la modification dans l’éditeur. Pour l’éviter 
 Les commits ont pour auteur `OpenPiston (éditeur du dashboard) <openpiston@localhost>`, modifiable avec `OPENPISTON_GIT_NOM` et
 `OPENPISTON_GIT_EMAIL`.
 
+**Coffre à pièces annexes** (bas de la page *Documents*) : stockez localement vos diplômes, relevés de notes, lettres
+de recommandation, attestations ou portfolio (PDF, PNG, JPEG, WebP, ZIP ; 15 Mo max, format vérifié sur le contenu réel).
+Aperçu intégré pour les PDF et images, téléchargement en un clic, et rattachement facultatif à vos offres depuis la carte
+*Pièces annexes* de chaque fiche offre. Tout est gardé dans **`/data/pieces.json`** et **`/data/pieces/`**, jamais dans
+le dépôt Git, et compris dans la sauvegarde.
+
 ## Offres ajoutées à la main et sources de veille
 
 *Offres → Ajouter une offre* pour une offre que vos agents n’ont pas trouvée (salon,
@@ -167,7 +173,7 @@ carrières d’entreprises cibles, associations) avec leur date de dernière con
 n’interroge jamais ces URL lui-même. La liste est gardée dans **`/data/sources.json`**, jamais dans le dépôt, et
 comprise dans la sauvegarde.
 
-## Entretiens et agenda
+## Entretiens, tests techniques et agenda
 
 Carte *Entretiens* sur la page d’une offre : date, heure (facultative), type (téléphone, visio, sur
 place, technique, RH, autre), lieu ou lien (les URL `http(s)` sont directement cliquables), interlocuteurs, **contacts
@@ -175,10 +181,16 @@ liés** du carnet (avec accès rapide à leur fiche ou création d’un nouveau 
 Markdown. Enregistrés dans `suivi.json` et dans l’historique. Ajouter un entretien à une offre au statut *candidature
 faite* la passe à *entretien* ; aucun autre statut ne change tout seul. Un entretien passé sans compte rendu est signalé.
 
-**Agenda** (`g a`) : entretiens, relances et contacts à reprendre en retard, du jour, des 7 prochains jours et plus
-tard, plus les entretiens des 30 derniers jours, avec accès direct à l’offre, la fiche entreprise, les contacts liés à
+Carte *Tests techniques & études de cas* sur la page d’une offre : titre/sujet, type (exercice à la maison, live coding,
+étude de cas, QCM, autre), statut (*à faire*, *en cours*, *rendu*, *corrigé*), **date limite** facultative, lien vers
+l’énoncé ou le dépôt (jamais interrogé par OpenPiston), et consignes/débriefing en Markdown. Dès qu’une date limite est
+renseignée, le test apparaît dans l’**Agenda**, *À faire cette semaine* et l’export **`.ics`** (un test passé non rendu
+remonte dans *En retard*).
+
+**Agenda** (`g a`) : entretiens, échéances de tests techniques, relances et contacts à reprendre en retard, du jour, des 7 prochains jours et plus
+tard, plus les entretiens et tests terminés des 30 derniers jours, avec accès direct à l’offre, la fiche entreprise, les contacts liés à
 l’entretien et le lien visio. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)** télécharge
-un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée entière ; relances
+un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée entière ; tests et relances
 en journée entière). OpenPiston ne se connecte à aucun calendrier.
 
 **Briefing d’entretien** : depuis la carte *Entretiens* d’une offre, l’*Agenda* ou *À faire cette semaine*, le bouton
@@ -307,6 +319,7 @@ une palette qui cherche dans :
 - les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
 - les **questions d’entretien** : question, réponse préparée, entreprise ;
 - les **modèles de messages** : titre, catégorie, tags, texte ;
+- les **pièces annexes** : titre, nom de fichier, catégorie, notes ;
 - les **sources de veille manuelle** : nom, URL, notes ;
 - les **documents** : nom du CV ou de la lettre (ouvre l’éditeur s’il y a un `.tex`) ;
 - les **pages** de l’application.
@@ -347,7 +360,7 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 
 
 - **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
-  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `modeles.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
+  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `modeles.json`, `pieces.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`), les pièces annexes (`pieces/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
   automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout

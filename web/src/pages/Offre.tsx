@@ -21,6 +21,8 @@ import { BadgesCible } from "@/components/badges";
 import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
 import { DialogueCopierModele } from "@/components/modeles";
+import { CartePiecesOffre } from "@/components/pieces";
+import { CarteTestsTechniques } from "@/components/tests-techniques";
 import {
   DialogueOffreManuelle,
   SupprimerOffreManuelle,
@@ -399,6 +401,9 @@ export function PageOffre() {
           {entretiensEnTete && (
             <CarteEntretiens offre={o} lectureSeule={lectureSeule} />
           )}
+          {(o.suivi.tests?.length ?? 0) > 0 && (
+            <CarteTestsTechniques offre={o} lectureSeule={lectureSeule} />
+          )}
 
           <Section titre="Texte de l’annonce">
             {texteAnnonce ? (
@@ -444,6 +449,9 @@ export function PageOffre() {
           <CarteNotes key={o.id} offre={o} lectureSeule={lectureSeule} />
           {!entretiensEnTete && (
             <CarteEntretiens offre={o} lectureSeule={lectureSeule} />
+          )}
+          {(o.suivi.tests?.length ?? 0) === 0 && (
+            <CarteTestsTechniques offre={o} lectureSeule={lectureSeule} />
           )}
           <CarteContactsOffre offre={o} />
         </div>
@@ -617,6 +625,8 @@ export function PageOffre() {
               )}
             </CorpsCarte>
           </Carte>
+
+          <CartePiecesOffre offre={o} />
 
           <Historique offre={o} />
         </aside>

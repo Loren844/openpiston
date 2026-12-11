@@ -3,11 +3,13 @@
 import {
   LIBELLES_CATEGORIE,
   LIBELLES_MODELE,
+  LIBELLES_PIECE,
   LIBELLES_QUESTION,
   type Contact,
   type DocumentCandidature,
   type ModeleMessage,
   type Offre,
+  type PieceAnnexe,
   type Question,
   type SourceVeille,
 } from '@shared/types';
@@ -31,7 +33,7 @@ export const correspond = (texteNormalise: string, mots: string[]) => mots.every
 
 // --- Recherche globale -----------------------------------------------------------
 
-export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'question' | 'modele' | 'source' | 'document';
+export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'question' | 'modele' | 'piece' | 'source' | 'document';
 
 export interface Resultat {
   type: TypeResultat;
@@ -68,13 +70,13 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Offres', lien: '/offres', motsCles: 'annonces liste' },
   { titre: 'Triage des nouvelles offres', lien: '/offres/triage', motsCles: 'triage inbox trier nouvelles file' },
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
-  { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens relances calendrier ics' },
+  { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens tests techniques relances calendrier ics' },
   { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
   { titre: 'Carte', lien: '/carte', motsCles: 'map monde distance km lieu depart vie expatriation' },
   { titre: 'Questions d’entretien', lien: '/questions', motsCles: 'banque reponses preparer entretiens' },
   { titre: 'Modèles de messages', lien: '/modeles', motsCles: 'templates relance remerciement ats messages copier' },
   { titre: 'Contacts', lien: '/contacts', motsCles: 'reseau recruteurs personnes' },
-  { titre: 'Documents', lien: '/documents', motsCles: 'cv lettres latex editeur' },
+  { titre: 'Documents & coffre à pièces', lien: '/documents', motsCles: 'cv lettres latex editeur coffre pieces annexes diplomes releves attestations portfolio' },
   { titre: 'Statistiques', lien: '/statistiques', motsCles: 'graphiques taux delais export' },
   { titre: 'Profil', lien: '/profil', motsCles: 'coordonnees cv entreprises cibles prioritaires grands groupes' },
   { titre: 'Données', lien: '/donnees', motsCles: 'sauvegarde restauration zip' },
@@ -97,6 +99,7 @@ function elementsOffre(o: Offre): Element {
       { nom: 'Notes', texte: o.suivi.notes },
       { nom: 'Motif', texte: o.motifEcart },
       { nom: 'Entretien', texte: o.suivi.entretiens.map((e) => [e.interlocuteurs, e.preparation, e.compteRendu].join(' ')).join(' ') },
+      { nom: 'Test', texte: (o.suivi.tests ?? []).map((t) => [t.titre, t.notes].join(' ')).join(' ') },
       { nom: 'Annonce', texte: texteAnnonce },
       { nom: 'ID', texte: o.id },
     ],
@@ -170,6 +173,22 @@ function elementsModele(m: ModeleMessage): Element {
   };
 }
 
+function elementsPiece(p: PieceAnnexe): Element {
+  return {
+    type: 'piece',
+    cle: `pi:${p.id}`,
+    titre: p.titre,
+    sousTitre: `${LIBELLES_PIECE[p.categorie]} · ${p.nomFichier}`,
+    lien: `/documents?piece=${p.id}#${p.id}`,
+    champs: [
+      { nom: 'Titre', texte: p.titre, titre: true },
+      { nom: 'Fichier', texte: p.nomFichier, visible: true },
+      { nom: 'Catégorie', texte: LIBELLES_PIECE[p.categorie], visible: true },
+      { nom: 'Notes', texte: p.notes },
+    ],
+  };
+}
+
 function elementsSource(s: SourceVeille): Element {
   return {
     type: 'source',
@@ -208,7 +227,7 @@ export function extraire(texte: string, mot: string): string {
   return `${debut > 0 ? '…' : ''}${plat.slice(debut, fin).trim()}${fin < plat.length ? '…' : ''}`;
 }
 
-/** Cherche dans les pages, les offres, les entreprises, les contacts, les questions, les modèles, les sources de veille et les documents. Tous les mots doivent apparaître. */
+/** Cherche dans les pages, les offres, les entreprises, les contacts, les questions, les modèles, les pièces annexes, les sources de veille et les documents. Tous les mots doivent apparaître. */
 export function rechercher(
   q: string,
   sources: {
@@ -218,9 +237,10 @@ export function rechercher(
     entreprises?: GroupeEntreprise[];
     questions?: Question[];
     modeles?: ModeleMessage[];
+    pieces?: PieceAnnexe[];
     sourcesVeille?: SourceVeille[];
   },
-  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, question: 4, modele: 4, source: 4, document: 5 },
+  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, question: 4, modele: 4, piece: 4, source: 4, document: 5 },
 ): Resultat[] {
   const mots = motsRecherche(q);
   if (!mots.length) return [];
@@ -231,6 +251,7 @@ export function rechercher(
     ...sources.contacts.map(elementsContact),
     ...(sources.questions ?? []).map(elementsQuestion),
     ...(sources.modeles ?? []).map(elementsModele),
+    ...(sources.pieces ?? []).map(elementsPiece),
     ...(sources.sourcesVeille ?? []).map(elementsSource),
     ...sources.documents.map(elementsDocument),
   ];
@@ -251,7 +272,7 @@ export function rechercher(
     }
     res.push({ type: el.type, cle: el.cle, titre: el.titre, sousTitre: el.sousTitre, lien: el.lien, extrait, score });
   }
-  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'question', 'modele', 'source', 'document'];
+  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'question', 'modele', 'piece', 'source', 'document'];
   return ordre.flatMap((t) =>
     res
       .filter((r) => r.type === t)

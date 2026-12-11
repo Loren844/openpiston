@@ -16,6 +16,7 @@ import { Carte, FICHIER_CARTE } from './carte.ts';
 import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
 import { FICHIER_SOURCES, SourcesVeille } from './sources-veille.ts';
 import { FICHIER_MODELES, Modeles } from './modeles.ts';
+import { DOSSIER_PIECES, FICHIER_PIECES, Pieces, TAILLE_MAX_PIECE, detecterFormatPiece } from './pieces.ts';
 import { ErreurSuivi, FICHIER_SUIVI, Suivi } from './suivi.ts';
 import type { CopieAuto, ResultatRestauration } from '../shared/types.ts';
 
@@ -33,8 +34,10 @@ export const FICHIERS_JSON = [
   FICHIER_CHECKLIST,
   FICHIER_SOURCES,
   FICHIER_MODELES,
+  FICHIER_PIECES,
 ] as const;
 const RE_CV = new RegExp(`^${DOSSIER_CV}/[0-9a-f]{16}\\.pdf$`);
+const RE_PIECE = new RegExp(`^${DOSSIER_PIECES}/p-[0-9a-f]{12}\\.(pdf|png|jpg|webp|zip)$`);
 /** Taille maximale d'un zip envoyé pour restauration. */
 export const TAILLE_MAX_ZIP = 120 * 1024 * 1024;
 const TAILLE_MAX_JSON = 20 * 1024 * 1024;
@@ -210,11 +213,15 @@ export function fichiersSauvegardes(dossier: string): string[] {
   if (existsSync(cv)) {
     for (const f of readdirSync(cv).sort()) if (RE_CV.test(`${DOSSIER_CV}/${f}`)) res.push(`${DOSSIER_CV}/${f}`);
   }
+  const pieces = join(dossier, DOSSIER_PIECES);
+  if (existsSync(pieces)) {
+    for (const f of readdirSync(pieces).sort()) if (RE_PIECE.test(`${DOSSIER_PIECES}/${f}`)) res.push(`${DOSSIER_PIECES}/${f}`);
+  }
   return res;
 }
 
 /**
- * Zip de /data : suivi, infos, liste des grands groupes, offres ajoutées à la main et CV importés.
+ * Zip de /data : suivi, infos, liste des grands groupes, offres ajoutées à la main, CV importés et pièces annexes.
  * Les fichiers sont copiés tels quels, même illisibles (une sauvegarde ne corrige rien).
  * Les copies automatiques de /data/sauvegardes n'y sont pas.
  */
@@ -247,7 +254,9 @@ function horodatage(d: Date): string {
 export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = new Date()): ResultatRestauration {
   let entrees: Map<string, Buffer>;
   try {
-    entrees = lireZip(zip, (nom) => (nom.startsWith(`${DOSSIER_CV}/`) ? TAILLE_MAX_CV : TAILLE_MAX_JSON));
+    entrees = lireZip(zip, (nom) =>
+      nom.startsWith(`${DOSSIER_PIECES}/`) ? TAILLE_MAX_PIECE : nom.startsWith(`${DOSSIER_CV}/`) ? TAILLE_MAX_CV : TAILLE_MAX_JSON,
+    );
   } catch (e) {
     throw new ErreurSuivi(400, `Restauration refusée : ${(e as Error).message}.`);
   }
@@ -267,7 +276,7 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
   const ignores: string[] = [];
   for (const [nom, contenu] of entrees) {
     if (nom === MANIFESTE) continue;
-    if ((FICHIERS_JSON as readonly string[]).includes(nom) || RE_CV.test(nom)) retenues.push([nom, contenu]);
+    if ((FICHIERS_JSON as readonly string[]).includes(nom) || RE_CV.test(nom) || RE_PIECE.test(nom)) retenues.push([nom, contenu]);
     else ignores.push(nom);
   }
   const avertissements: string[] = [];
@@ -281,13 +290,18 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
   let echangeCommence = false;
   try {
     mkdirSync(join(prep, DOSSIER_CV), { recursive: true, mode: 0o700 });
+    mkdirSync(join(prep, DOSSIER_PIECES), { recursive: true, mode: 0o700 });
     for (const [nom, contenu] of retenues) writeFileSync(join(prep, nom), contenu, { mode: 0o600 });
 
     // Validation avec les mêmes lecteurs que l'application.
     const problemes: string[] = [];
     for (const [nom, contenu] of retenues) {
-      if (nom.endsWith('.pdf') && contenu.subarray(0, 5).toString('latin1') !== '%PDF-') problemes.push(`${nom} n’est pas un PDF`);
-      else if (nom.endsWith('.json')) {
+      if (nom.startsWith(`${DOSSIER_CV}/`) && contenu.subarray(0, 5).toString('latin1') !== '%PDF-') problemes.push(`${nom} n’est pas un PDF`);
+      else if (nom.startsWith(`${DOSSIER_PIECES}/`)) {
+        const format = detecterFormatPiece(contenu);
+        const ext = nom.split('.').pop();
+        if (!format || format.extension !== ext) problemes.push(`${nom} : format invalide ou incohérent`);
+      } else if (nom.endsWith('.json')) {
         try {
           JSON.parse(contenu.toString('utf8'));
         } catch (e) {
@@ -308,6 +322,13 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
       if (new Checklist(prep).erreur) problemes.push(`${FICHIER_CHECKLIST} illisible`);
       if (new SourcesVeille(prep).erreur) problemes.push(`${FICHIER_SOURCES} illisible`);
       if (new Modeles(prep).erreur) problemes.push(`${FICHIER_MODELES} illisible`);
+      const pieces = new Pieces(prep);
+      const listePieces = pieces.pieces;
+      if (pieces.erreur) problemes.push(`${FICHIER_PIECES} illisible`);
+      else {
+        const manquantes = listePieces.filter((p) => !entrees.has(`${DOSSIER_PIECES}/${p.id}.${p.extension}`));
+        if (manquantes.length) avertissements.push(`${manquantes.length} pièce(s) annexe(s) sans fichier dans la sauvegarde.`);
+      }
       const infos = new InfosPerso(prep);
       const d = infos.lireTout();
       if (infos.erreur) problemes.push(`${FICHIER_INFOS} illisible`);
@@ -347,14 +368,18 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
         supprimes.push(f);
       }
     }
-    const ancienCv = join(dossier, `.cv-ancien-${randomBytes(6).toString('hex')}`);
-    const avantCv = existsSync(join(dossier, DOSSIER_CV)) ? fichiersSauvegardes(dossier).filter((f) => f.startsWith(`${DOSSIER_CV}/`)) : [];
-    if (existsSync(join(dossier, DOSSIER_CV))) renameSync(join(dossier, DOSSIER_CV), ancienCv);
-    renameSync(join(prep, DOSSIER_CV), join(dossier, DOSSIER_CV));
-    rmSync(ancienCv, { recursive: true, force: true });
-    const apresCv = retenues.map(([n]) => n).filter((n) => n.startsWith(`${DOSSIER_CV}/`)).sort();
-    restaures.push(...apresCv);
-    supprimes.push(...avantCv.filter((f) => !apresCv.includes(f)));
+    const echangerDossier = (nomDossier: string) => {
+      const ancien = join(dossier, `.${nomDossier}-ancien-${randomBytes(6).toString('hex')}`);
+      const avant = existsSync(join(dossier, nomDossier)) ? fichiersSauvegardes(dossier).filter((f) => f.startsWith(`${nomDossier}/`)) : [];
+      if (existsSync(join(dossier, nomDossier))) renameSync(join(dossier, nomDossier), ancien);
+      renameSync(join(prep, nomDossier), join(dossier, nomDossier));
+      rmSync(ancien, { recursive: true, force: true });
+      const apres = retenues.map(([n]) => n).filter((n) => n.startsWith(`${nomDossier}/`)).sort();
+      restaures.push(...apres);
+      supprimes.push(...avant.filter((f) => !apres.includes(f)));
+    };
+    echangerDossier(DOSSIER_CV);
+    echangerDossier(DOSSIER_PIECES);
 
     return { restaures, supprimes, ignores, avertissements, copieAvant, creeeLe: typeof manifeste.creeeLe === 'string' ? manifeste.creeeLe : '' };
   } catch (e) {

@@ -1,6 +1,6 @@
-// Export de l'agenda au format iCalendar (.ics) : entretiens, relances et contacts à reprendre, à importer dans un calendrier.
+// Export de l'agenda au format iCalendar (.ics) : entretiens, tests techniques, relances et contacts à reprendre, à importer dans un calendrier.
 // Fichier téléchargé par vous ; aucun service de calendrier n'est appelé.
-import { LIBELLES_ENTRETIEN, type Contact, type Offre } from '../shared/types.ts';
+import { LIBELLES_ENTRETIEN, LIBELLES_STATUT_TEST, LIBELLES_TEST, type Contact, type Offre } from '../shared/types.ts';
 
 /** Échappe un texte iCalendar (RFC 5545 §3.3.11). */
 export function echapperIcs(t: string): string {
@@ -39,8 +39,9 @@ function horodatageUtc(d: Date): string {
 const titreOffre = (o: Offre) => `${o.poste ?? 'poste non indiqué'} — ${o.entreprise ?? 'entreprise non indiquée'}`;
 
 /**
- * Entretiens (heure locale « flottante » si l'heure est connue, sinon toute la journée) et relances prévues
- * (journée entière), depuis `depuis` (AAAA-MM-JJ). Identifiants stables : réimporter met à jour au lieu de dupliquer.
+ * Entretiens (heure locale « flottante » si l'heure est connue, sinon toute la journée), échéances de tests techniques,
+ * relances prévues et contacts à reprendre (journée entière), depuis `depuis` (AAAA-MM-JJ).
+ * Identifiants stables : réimporter met à jour au lieu de dupliquer.
  */
 export function genererIcs(offres: Offre[], depuis: string, maintenant = new Date(), contacts: Contact[] = []): string {
   const l: string[] = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OpenPiston//Agenda de recherche d’emploi//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:OpenPiston'];
@@ -60,6 +61,28 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
       const description = [e.interlocuteurs && `Interlocuteurs : ${e.interlocuteurs}`, e.preparation && `Préparation :\n${e.preparation}`].filter(Boolean).join('\n\n');
       if (description) l.push(`DESCRIPTION:${echapperIcs(description)}`);
       l.push('END:VEVENT');
+    }
+    if (o.statut !== 'ecartee') {
+      for (const t of o.suivi.tests ?? []) {
+        if (!t.echeance || t.echeance < depuis) continue;
+        l.push(
+          'BEGIN:VEVENT',
+          `UID:${o.id}.${t.id}@openpiston`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${compact(t.echeance)}`,
+          `DTEND;VALUE=DATE:${compact(lendemain(t.echeance))}`,
+          `SUMMARY:${echapperIcs(`Test (${LIBELLES_TEST[t.type].toLowerCase()}) — ${t.titre} · ${o.entreprise ?? 'entreprise non indiquée'}`)}`,
+        );
+        const descTest = [
+          `Statut : ${LIBELLES_STATUT_TEST[t.statut]}`,
+          t.lien && `Lien : ${t.lien}`,
+          t.notes && `Notes :\n${t.notes}`,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+        if (descTest) l.push(`DESCRIPTION:${echapperIcs(descTest)}`);
+        l.push('END:VEVENT');
+      }
     }
     const r = o.suivi.relance;
     if (r && r >= depuis && o.statut !== 'ecartee') {

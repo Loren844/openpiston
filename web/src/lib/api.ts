@@ -4,13 +4,16 @@ import type {
   ChampsContact,
   ChampsFicheEntreprise,
   ChampsModeleMessage,
+  ChampsPieceAnnexe,
   ChampsQuestion,
   ChampsSourceVeille,
   EtatCarte,
   EtatChecklist,
   EtatModeles,
+  EtatPieces,
   EtatSourcesVeille,
   ModeleMessage,
+  PieceAnnexe,
   PointChecklist,
   PointDepart,
   SourceVeille,
@@ -616,5 +619,53 @@ export function useActionModele() {
       }
     },
     onSuccess: (r) => qc.setQueryData<EtatModeles>(['modeles'], { modeles: r.modeles, erreur: null }),
+  });
+}
+
+// --- Coffre à pièces annexes ---------------------------------------------------
+
+export const urlFichierPiece = (id: string, telecharger = false) =>
+  `/api/pieces/${encodeURIComponent(id)}/fichier${telecharger ? '?telecharger=1' : ''}`;
+
+export function usePieces() {
+  return useQuery({ queryKey: ['pieces'], queryFn: () => requete<EtatPieces>('/api/pieces') });
+}
+
+type ReponsePiece = { piece: PieceAnnexe | null; pieces: PieceAnnexe[] };
+
+export type ActionPiece =
+  | { action: 'ajouter'; fichier: File; titre: string; categorie: ChampsPieceAnnexe['categorie']; notes: string; offreId?: string }
+  | { action: 'modifier'; id: string; champs: ChampsPieceAnnexe }
+  | { action: 'lier'; id: string; offre: string; lie: boolean }
+  | { action: 'supprimer'; id: string };
+
+export function useActionPiece() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionPiece) => {
+      switch (a.action) {
+        case 'ajouter': {
+          const qs = new URLSearchParams({
+            titre: a.titre,
+            categorie: a.categorie,
+            notes: a.notes,
+            nom: a.fichier.name,
+            ...(a.offreId ? { offre: a.offreId } : {}),
+          });
+          return requete<ReponsePiece>(`/api/pieces/fichier?${qs.toString()}`, {
+            method: 'POST',
+            body: a.fichier,
+            headers: { 'Content-Type': 'application/octet-stream' },
+          });
+        }
+        case 'modifier':
+          return requete<ReponsePiece>(`/api/pieces/${a.id}`, { method: 'PUT', body: JSON.stringify(a.champs) });
+        case 'lier':
+          return requete<ReponsePiece>(`/api/pieces/${a.id}/offres`, { method: 'PUT', body: JSON.stringify({ offre: a.offre, lie: a.lie }) });
+        case 'supprimer':
+          return requete<ReponsePiece>(`/api/pieces/${a.id}`, { method: 'DELETE' });
+      }
+    },
+    onSuccess: (r) => qc.setQueryData<EtatPieces>(['pieces'], { pieces: r.pieces, erreur: null }),
   });
 }
