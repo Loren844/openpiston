@@ -11,7 +11,7 @@ import { Bouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { ContenuDialogue, DeclencheurDialogue, Dialogue } from '@/components/ui/dialog';
 import { Champ, Liste, ZoneTexte } from '@/components/ui/input';
-import { useActionContact, useContacts } from '@/lib/api';
+import { useActionContact, useContacts, useFichesEntreprises } from '@/lib/api';
 import { copier } from '@/lib/copier';
 import { ajouterJours, aujourdhui, dateFr } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -417,9 +417,10 @@ export function FicheContact({ contact, offres, onSupprime }: { contact: Contact
   );
 }
 
-/** Carte « Contacts » de la page d'une offre : contacts liés, lier un contact existant ou en créer un. */
+/** Carte « Contacts » de la page d'une offre : contacts liés, suggestions de la même entreprise, lier un contact existant ou en créer un. */
 export function CarteContactsOffre({ offre }: { offre: Offre }) {
   const { data } = useContacts();
+  const fiches = useFichesEntreprises();
   const m = useActionContact();
   const [choix, setChoix] = useState('');
   const id = useId();
@@ -438,8 +439,21 @@ export function CarteContactsOffre({ offre }: { offre: Offre }) {
   }
   const lies = data.contacts.filter((c) => c.offres.includes(offre.id));
   const cleOffre = offre.cleEntreprise ?? (offre.entreprise ? cleEntreprise(offre.entreprise) : '');
-  const memeEntreprise = (c: Contact) => !!cleOffre && !!c.entreprise && cleEntreprise(c.entreprise) === cleOffre;
-  const autres = data.contacts.filter((c) => !c.offres.includes(offre.id)).sort((a, b) => Number(memeEntreprise(b)) - Number(memeEntreprise(a)) || a.nom.localeCompare(b.nom));
+  const clesEntreprise = new Set<string>();
+  if (cleOffre) clesEntreprise.add(cleOffre);
+  if (cleOffre && fiches.data?.fiches) {
+    const fiche = fiches.data.fiches.find((f) => f.cle === cleOffre);
+    if (fiche) {
+      for (const a of fiche.alias) {
+        const k = cleEntreprise(a);
+        if (k) clesEntreprise.add(k);
+      }
+    }
+  }
+  const memeEntreprise = (c: Contact) => clesEntreprise.size > 0 && !!c.entreprise && clesEntreprise.has(cleEntreprise(c.entreprise));
+  const nonLies = data.contacts.filter((c) => !c.offres.includes(offre.id));
+  const suggeres = nonLies.filter(memeEntreprise).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const autres = nonLies.filter((c) => !memeEntreprise(c)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
   return (
     <Carte>
@@ -479,6 +493,32 @@ export function CarteContactsOffre({ offre }: { offre: Offre }) {
             ))}
           </ul>
         )}
+        {suggeres.length > 0 && (
+          <div className="space-y-1.5 rounded-lg border border-border bg-surface-2/40 p-2.5">
+            <p className="text-[12px] font-medium text-muted">
+              Déjà noté{suggeres.length > 1 ? 's' : ''} chez {offre.entreprise ?? 'cette entreprise'} :
+            </p>
+            <ul className="divide-y divide-border/70">
+              {suggeres.map((c) => (
+                <li key={c.id} className="flex items-center gap-2 py-1 text-[13px] first:pt-0 last:pb-0">
+                  <Link to={`/contacts?c=${c.id}`} className="min-w-0 flex-1 hover:underline">
+                    <span className="font-medium">{c.nom}</span>
+                    {c.role && <span className="text-muted"> — {c.role}</span>}
+                  </Link>
+                  <Bouton
+                    variante="secondaire"
+                    taille="petit"
+                    className="h-7 shrink-0 text-[12px]"
+                    disabled={m.isPending}
+                    onClick={() => m.mutate({ action: 'lier', id: c.id, offre: offre.id, lie: true })}
+                  >
+                    <Link2 aria-hidden /> Lier
+                  </Bouton>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {autres.length > 0 && (
           <form
             className="flex gap-2"
@@ -491,7 +531,7 @@ export function CarteContactsOffre({ offre }: { offre: Offre }) {
               Lier un contact existant
             </label>
             <Liste id={`${id}-lier`} value={choix} onChange={(e) => setChoix(e.target.value)} className={cn('h-8 text-[13px]', !choix && 'text-subtle')}>
-              <option value="">Lier un contact existant…</option>
+              <option value="">Lier un autre contact…</option>
               {autres.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nom}

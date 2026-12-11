@@ -1,14 +1,16 @@
-// Entretiens d'une offre (v4) : date, heure, type, lieu, interlocuteurs, préparation, compte rendu.
+// Entretiens d'une offre (v4) : date, heure, type, lieu, interlocuteurs, contacts liés, préparation, compte rendu.
 // Enregistrés dans /data/suivi.json, comme le reste du suivi.
-import { CalendarClock, ChevronDown, Loader2, MapPin, MessageCircleQuestion, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { CalendarClock, ChevronDown, ExternalLink, Loader2, MapPin, MessageCircleQuestion, Pencil, Plus, Trash2, UserRound, Users, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LIBELLES_ENTRETIEN, TYPES_ENTRETIEN, type Entretien, type Offre, type TypeEntretien } from '@shared/types';
-import { useActionQuestion, useModifierSuivi, useQuestions } from '@/lib/api';
+import { cleEntreprise } from '@shared/entreprises';
+import { LIBELLES_ENTRETIEN, TYPES_ENTRETIEN, type Contact, type Entretien, type Offre, type TypeEntretien } from '@shared/types';
+import { useActionQuestion, useContacts, useModifierSuivi, useQuestions } from '@/lib/api';
 import { estPosee, suggestions } from '@/lib/questions';
 import { DialogueQuestion } from '@/pages/Questions';
 import { aujourdhui } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DialogueContact, sousTitreContact } from './contacts';
 import { Markdown } from './markdown';
 import { LectureSeule, Retour } from './suivi';
 import { Badge } from './ui/badge';
@@ -18,7 +20,9 @@ import { Champ, Liste, ZoneTexte } from './ui/input';
 
 type Brouillon = Omit<Entretien, 'id'> & { id?: string };
 
-const nouveau = (): Brouillon => ({ date: aujourdhui(), heure: null, type: 'visio', lieu: '', interlocuteurs: '', preparation: '', compteRendu: '' });
+const nouveau = (): Brouillon => ({ date: aujourdhui(), heure: null, type: 'visio', lieu: '', interlocuteurs: '', contactIds: [], preparation: '', compteRendu: '' });
+
+const estUrlHttp = (v: string) => /^https?:\/\/\S+$/i.test(v.trim());
 
 /** « mar. 15 déc. 2026 à 14:30 ». */
 export function quandEntretien(e: Pick<Entretien, 'date' | 'heure'>): string {
@@ -27,11 +31,45 @@ export function quandEntretien(e: Pick<Entretien, 'date' | 'heure'>): string {
   return e.heure ? `${jour} à ${e.heure}` : jour;
 }
 
-function Formulaire({ base, enCours, surAnnuler, surEnregistrer }: { base: Brouillon; enCours: boolean; surAnnuler: () => void; surEnregistrer: (b: Brouillon) => void }) {
-  const [b, setB] = useState(base);
+function Formulaire({
+  offre,
+  base,
+  enCours,
+  surAnnuler,
+  surEnregistrer,
+}: {
+  offre: Offre;
+  base: Brouillon;
+  enCours: boolean;
+  surAnnuler: () => void;
+  surEnregistrer: (b: Brouillon) => void;
+}) {
+  const [b, setB] = useState<Brouillon>({ ...base, contactIds: base.contactIds ?? [] });
+  const { data: donneesContacts } = useContacts();
   const id = useId();
   const maj = <K extends keyof Brouillon>(k: K, v: Brouillon[K]) => setB((x) => ({ ...x, [k]: v }));
   const etiquette = 'mb-1 block text-[12px] font-medium text-muted';
+
+  const tousContacts = donneesContacts?.contacts ?? [];
+  const selectionIds = b.contactIds ?? [];
+  const selectionnes = selectionIds.map((cid) => tousContacts.find((c) => c.id === cid)).filter((c): c is Contact => !!c);
+  const cleOffre = offre.cleEntreprise ?? (offre.entreprise ? cleEntreprise(offre.entreprise) : '');
+  const pertinent = (c: Contact) => c.offres.includes(offre.id) || (!!cleOffre && !!c.entreprise && cleEntreprise(c.entreprise) === cleOffre);
+  const disponibles = tousContacts
+    .filter((c) => !selectionIds.includes(c.id))
+    .sort((a, b2) => Number(pertinent(b2)) - Number(pertinent(a)) || a.nom.localeCompare(b2.nom, 'fr'));
+
+  const ajouterContactId = (cid: string) => {
+    if (!cid || selectionIds.includes(cid)) return;
+    maj('contactIds', [...selectionIds, cid]);
+  };
+  const retirerContactId = (cid: string) => {
+    maj(
+      'contactIds',
+      selectionIds.filter((x) => x !== cid),
+    );
+  };
+
   return (
     <form
       className="grid gap-3 rounded-lg border border-border bg-surface-2/50 p-3 sm:grid-cols-3"
@@ -72,10 +110,64 @@ function Formulaire({ base, enCours, surAnnuler, surEnregistrer }: { base: Broui
       </div>
       <div className="sm:col-span-3">
         <label htmlFor={`${id}-qui`} className={etiquette}>
-          Interlocuteurs
+          Interlocuteurs <span className="font-normal text-subtle">(texte libre)</span>
         </label>
         <Champ id={`${id}-qui`} maxLength={300} value={b.interlocuteurs} onChange={(e) => maj('interlocuteurs', e.target.value)} placeholder="Nom, rôle" />
       </div>
+      {!donneesContacts?.erreur && (
+        <div className="space-y-2 sm:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor={`${id}-contacts`} className={cn(etiquette, 'mb-0')}>
+              Contacts liés <span className="font-normal text-subtle">(carnet de contacts)</span>
+            </label>
+            <DialogueContact
+              prerempli={{ entreprise: offre.entreprise, offres: [offre.id] }}
+              onEnregistre={(c) => ajouterContactId(c.id)}
+              declencheur={
+                <button type="button" className="inline-flex items-center gap-1 text-[12px] text-accent hover:underline">
+                  <Plus aria-hidden className="size-3.5" /> Nouveau contact
+                </button>
+              }
+            />
+          </div>
+          {selectionnes.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {selectionnes.map((c) => (
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[12px]">
+                  <UserRound aria-hidden className="size-3 text-muted" />
+                  <span className="font-medium">{c.nom}</span>
+                  {c.role && <span className="text-muted">({c.role})</span>}
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${c.nom}`}
+                    onClick={() => retirerContactId(c.id)}
+                    className="ml-0.5 rounded-full p-0.5 text-subtle hover:bg-surface-2 hover:text-foreground"
+                  >
+                    <X aria-hidden className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {disponibles.length > 0 && (
+            <Liste
+              id={`${id}-contacts`}
+              value=""
+              onChange={(e) => ajouterContactId(e.target.value)}
+              className="h-8 text-[13px] text-muted"
+            >
+              <option value="">Associer un contact existant…</option>
+              {disponibles.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                  {sousTitreContact(c) ? ` — ${sousTitreContact(c)}` : ''}
+                  {pertinent(c) ? ' ★' : ''}
+                </option>
+              ))}
+            </Liste>
+          )}
+        </div>
+      )}
       <div className="sm:col-span-3">
         <label htmlFor={`${id}-prep`} className={etiquette}>
           Préparation <span className="font-normal text-subtle">(Markdown)</span>
@@ -163,8 +255,12 @@ function LigneEntretien({ offre, e, lectureSeule, modifier, supprimer }: { offre
   const [details, setDetails] = useState(false);
   const [questions, setQuestions] = useState(false);
   const { data } = useQuestions();
+  const { data: donneesContacts } = useContacts();
   const nbQuestions = suggestions(data?.questions ?? [], offre, e).length;
   const nbPosees = (data?.questions ?? []).filter((q) => estPosee(q, offre.id, e.id)).length;
+  const contactsLies = (e.contactIds ?? [])
+    .map((cid) => donneesContacts?.contacts.find((c) => c.id === cid))
+    .filter((c): c is Contact => !!c);
   const [confirmer, setConfirmer] = useState(false);
   const passe = e.date < aujourdhui();
   const contenu = !!(e.preparation || e.compteRendu);
@@ -182,13 +278,36 @@ function LigneEntretien({ offre, e, lectureSeule, modifier, supprimer }: { offre
           </p>
           {e.lieu && (
             <p className="mt-0.5 flex items-center gap-1 text-[12.5px] break-all text-muted">
-              <MapPin aria-hidden className="size-3.5 shrink-0" /> {e.lieu}
+              <MapPin aria-hidden className="size-3.5 shrink-0" />
+              {estUrlHttp(e.lieu) ? (
+                <a href={e.lieu.trim()} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-accent hover:underline">
+                  {e.lieu.trim()} <ExternalLink aria-hidden className="size-3 shrink-0" />
+                </a>
+              ) : (
+                e.lieu
+              )}
             </p>
           )}
           {e.interlocuteurs && (
             <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-muted">
               <Users aria-hidden className="size-3.5 shrink-0" /> {e.interlocuteurs}
             </p>
+          )}
+          {contactsLies.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {contactsLies.map((c) => (
+                <Link
+                  key={c.id}
+                  to={`/contacts?c=${c.id}`}
+                  title={[sousTitreContact(c), c.email, c.telephone].filter(Boolean).join(' · ') || undefined}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2/60 px-2 py-0.5 text-[12px] text-foreground transition-colors hover:border-border-strong hover:text-accent"
+                >
+                  <UserRound aria-hidden className="size-3 text-muted" />
+                  <span className="font-medium">{c.nom}</span>
+                  {c.role && <span className="text-muted">· {c.role}</span>}
+                </Link>
+              ))}
+            </div>
           )}
         </div>
         {!lectureSeule && (
@@ -248,7 +367,7 @@ export function CarteEntretiens({ offre, lectureSeule }: { offre: Offre; lecture
   const entretiens = offre.suivi.entretiens;
   const enregistrer = (b: Brouillon) =>
     m.mutate(
-      { entretien: { action: 'enregistrer', entretien: { ...b, heure: b.heure || null } } },
+      { entretien: { action: 'enregistrer', entretien: { ...b, heure: b.heure || null, contactIds: b.contactIds?.length ? b.contactIds : undefined } } },
       { onSuccess: () => setEdition(null) },
     );
 
@@ -266,13 +385,13 @@ export function CarteEntretiens({ offre, lectureSeule }: { offre: Offre; lecture
       </EnteteCarte>
       <CorpsCarte className="space-y-3">
         {lectureSeule && <LectureSeule />}
-        {edition === 'nouveau' && <Formulaire base={nouveau()} enCours={m.isPending} surAnnuler={() => setEdition(null)} surEnregistrer={enregistrer} />}
+        {edition === 'nouveau' && <Formulaire offre={offre} base={nouveau()} enCours={m.isPending} surAnnuler={() => setEdition(null)} surEnregistrer={enregistrer} />}
         {entretiens.length > 0 ? (
           <ul className="divide-y divide-border">
             {entretiens.map((e) =>
               edition === e.id ? (
                 <li key={e.id} className="py-3 first:pt-0">
-                  <Formulaire base={e} enCours={m.isPending} surAnnuler={() => setEdition(null)} surEnregistrer={enregistrer} />
+                  <Formulaire offre={offre} base={e} enCours={m.isPending} surAnnuler={() => setEdition(null)} surEnregistrer={enregistrer} />
                 </li>
               ) : (
                 <LigneEntretien

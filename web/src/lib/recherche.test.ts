@@ -77,6 +77,27 @@ describe('recherche globale', () => {
     const offres = Array.from({ length: 20 }, (_, i) => offre(`o${i}`, { poste: `Poste ${i}`, entreprise: 'Acme' }));
     expect(rechercher('acme', { offres, contacts: [], documents: [] })).toHaveLength(8);
   });
+
+  it('trouve les sources de veille manuelle et renvoie vers /offres?sources=1', () => {
+    const r = rechercher('rust wttj', {
+      offres: [],
+      contacts: [],
+      documents: [],
+      sourcesVeille: [
+        {
+          id: 's-1234567890',
+          nom: 'WTTJ Rust Paris',
+          url: 'https://www.welcometothejungle.com/fr/jobs?query=rust',
+          notes: 'Vérifier le mardi',
+          vueLe: null,
+          ajouteeLe: '2026-12-10T10:00:00.000Z',
+          modifieeLe: '2026-12-10T10:00:00.000Z',
+        },
+      ],
+    });
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ type: 'source', titre: 'WTTJ Rust Paris', lien: '/offres?sources=1' });
+  });
 });
 
 describe('extrait', () => {

@@ -1,6 +1,6 @@
 // Recherche plein texte côté navigateur : sans accents, sans casse, tous les mots doivent apparaître.
 // Tout se passe dans la page, sur les données déjà chargées : aucune requête de plus.
-import { LIBELLES_CATEGORIE, LIBELLES_QUESTION, type Contact, type DocumentCandidature, type Offre, type Question } from '@shared/types';
+import { LIBELLES_CATEGORIE, LIBELLES_QUESTION, type Contact, type DocumentCandidature, type Offre, type Question, type SourceVeille } from '@shared/types';
 import type { GroupeEntreprise } from './entreprises';
 
 /** Minuscules, sans accents, espaces simples. */
@@ -21,7 +21,7 @@ export const correspond = (texteNormalise: string, mots: string[]) => mots.every
 
 // --- Recherche globale -----------------------------------------------------------
 
-export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'question' | 'document';
+export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'question' | 'source' | 'document';
 
 export interface Resultat {
   type: TypeResultat;
@@ -143,6 +143,21 @@ function elementsQuestion(q: Question): Element {
   };
 }
 
+function elementsSource(s: SourceVeille): Element {
+  return {
+    type: 'source',
+    cle: `s:${s.id}`,
+    titre: s.nom,
+    sousTitre: s.url.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    lien: '/offres?sources=1',
+    champs: [
+      { nom: 'Source', texte: s.nom, titre: true },
+      { nom: 'URL', texte: s.url, visible: true },
+      { nom: 'Notes', texte: s.notes },
+    ],
+  };
+}
+
 function elementsDocument(d: DocumentCandidature): Element {
   return {
     type: 'document',
@@ -166,11 +181,18 @@ export function extraire(texte: string, mot: string): string {
   return `${debut > 0 ? '…' : ''}${plat.slice(debut, fin).trim()}${fin < plat.length ? '…' : ''}`;
 }
 
-/** Cherche dans les pages, les offres, les entreprises, les contacts, les questions et les documents. Tous les mots doivent apparaître. */
+/** Cherche dans les pages, les offres, les entreprises, les contacts, les questions, les sources de veille et les documents. Tous les mots doivent apparaître. */
 export function rechercher(
   q: string,
-  sources: { offres: Offre[]; contacts: Contact[]; documents: DocumentCandidature[]; entreprises?: GroupeEntreprise[]; questions?: Question[] },
-  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, question: 4, document: 5 },
+  sources: {
+    offres: Offre[];
+    contacts: Contact[];
+    documents: DocumentCandidature[];
+    entreprises?: GroupeEntreprise[];
+    questions?: Question[];
+    sourcesVeille?: SourceVeille[];
+  },
+  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, question: 4, source: 4, document: 5 },
 ): Resultat[] {
   const mots = motsRecherche(q);
   if (!mots.length) return [];
@@ -180,6 +202,7 @@ export function rechercher(
     ...(sources.entreprises ?? []).map(elementsEntreprise),
     ...sources.contacts.map(elementsContact),
     ...(sources.questions ?? []).map(elementsQuestion),
+    ...(sources.sourcesVeille ?? []).map(elementsSource),
     ...sources.documents.map(elementsDocument),
   ];
   const res: Resultat[] = [];
@@ -199,7 +222,7 @@ export function rechercher(
     }
     res.push({ type: el.type, cle: el.cle, titre: el.titre, sousTitre: el.sousTitre, lien: el.lien, extrait, score });
   }
-  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'question', 'document'];
+  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'question', 'source', 'document'];
   return ordre.flatMap((t) =>
     res
       .filter((r) => r.type === t)

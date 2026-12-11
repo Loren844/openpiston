@@ -234,4 +234,43 @@ describe('API du suivi', () => {
     expect(readFileSync(join(tmp, 'depot', 'offres', 'envoyees.md'), 'utf8')).toBe(avant);
     expect(existsSync(join(tmp, 'depot', 'suivi.json'))).toBe(false);
   });
+
+  it('valide et persiste les contacts liés à un entretien (contactIds)', async () => {
+    const o = offre('Ingénieur BSP Linux');
+    const bad = await app.inject({
+      method: 'PATCH',
+      url: `/api/suivi/${o.id}`,
+      payload: {
+        entretien: {
+          action: 'enregistrer',
+          entretien: { date: '2026-12-20', heure: '14:00', type: 'visio', lieu: 'https://visio.example', interlocuteurs: '', contactIds: ['mauvais'], preparation: '', compteRendu: '' },
+        },
+      },
+      headers: { cookie },
+    });
+    expect(bad.statusCode).toBe(400);
+
+    const ok = await app.inject({
+      method: 'PATCH',
+      url: `/api/suivi/${o.id}`,
+      payload: {
+        entretien: {
+          action: 'enregistrer',
+          entretien: {
+            date: '2026-12-20',
+            heure: '14:00',
+            type: 'visio',
+            lieu: 'https://visio.example',
+            interlocuteurs: 'Alex',
+            contactIds: ['c-0123456789', 'c-0123456789', 'c-abcdef0123'],
+            preparation: '',
+            compteRendu: '',
+          },
+        },
+      },
+      headers: { cookie },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().offre.suivi.entretiens[0].contactIds).toEqual(['c-0123456789', 'c-abcdef0123']);
+  });
 });

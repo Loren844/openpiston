@@ -290,6 +290,8 @@ export interface Entretien {
   /** Adresse, lien de visio ou numéro, tel que saisi. */
   lieu: string;
   interlocuteurs: string;
+  /** Identifiants de contacts (/data/contacts.json) liés à cet entretien (facultatif). */
+  contactIds?: string[];
   /** Préparation (Markdown). */
   preparation: string;
   /** Compte rendu après l'entretien (Markdown). */

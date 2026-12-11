@@ -129,6 +129,9 @@ function texteEntretien(v: unknown, nom: string, max: number, uneLigne: boolean)
   return t;
 }
 
+const RE_ID_CONTACT = /^c-[0-9a-f]{10}$/;
+const MAX_CONTACTS_ENTRETIEN = 20;
+
 /** Champs d'un entretien, validés (sans l'id). */
 export function validerEntretien(brut: unknown): Omit<Entretien, 'id'> {
   if (!estObjet(brut)) throw new ErreurSuivi(400, 'Entretien invalide.');
@@ -136,12 +139,28 @@ export function validerEntretien(brut: unknown): Omit<Entretien, 'id'> {
   const heure = brut.heure === undefined || brut.heure === null || brut.heure === '' ? null : brut.heure;
   if (heure !== null && (typeof heure !== 'string' || !RE_HEURE.test(heure))) throw new ErreurSuivi(400, 'Heure invalide : attendu HH:MM.');
   if (typeof brut.type !== 'string' || !(TYPES_ENTRETIEN as readonly string[]).includes(brut.type)) throw new ErreurSuivi(400, 'Type d’entretien inconnu.');
+  let contactIds: string[] | undefined;
+  if (brut.contactIds !== undefined && brut.contactIds !== null) {
+    if (!Array.isArray(brut.contactIds)) throw new ErreurSuivi(400, 'Contacts de l’entretien : liste attendue.');
+    const propres: string[] = [];
+    const vus = new Set<string>();
+    for (const cid of brut.contactIds) {
+      if (typeof cid !== 'string' || !RE_ID_CONTACT.test(cid)) throw new ErreurSuivi(400, 'Identifiant de contact invalide.');
+      if (!vus.has(cid)) {
+        vus.add(cid);
+        propres.push(cid);
+      }
+    }
+    if (propres.length > MAX_CONTACTS_ENTRETIEN) throw new ErreurSuivi(400, `${MAX_CONTACTS_ENTRETIEN} contacts au plus par entretien.`);
+    if (propres.length > 0) contactIds = propres;
+  }
   return {
     date: brut.date,
     heure: heure as string | null,
     type: brut.type as Entretien['type'],
     lieu: texteEntretien(brut.lieu, 'Lieu', 300, true),
     interlocuteurs: texteEntretien(brut.interlocuteurs, 'Interlocuteurs', 300, true),
+    ...(contactIds ? { contactIds } : {}),
     preparation: texteEntretien(brut.preparation, 'Préparation', TEXTE_ENTRETIEN_MAX, false),
     compteRendu: texteEntretien(brut.compteRendu, 'Compte rendu', TEXTE_ENTRETIEN_MAX, false),
   };
