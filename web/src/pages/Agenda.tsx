@@ -1,4 +1,4 @@
-import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, ExternalLink, MapPin, UserRound } from 'lucide-react';
+import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, ExternalLink, MapPin, Presentation, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LIBELLES_ENTRETIEN, type Contact } from '@shared/types';
 import { EtatVide } from '@/components/etat-vide';
@@ -9,6 +9,7 @@ import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, parJour, sectionsAgenda, type EvenementAgenda } from '@/lib/agenda';
 import { URL_AGENDA_ICS, useContacts, useDonnees } from '@/lib/api';
+import { urlBriefing } from '@/lib/briefing';
 import { aujourdhui, pluriel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -68,8 +69,17 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
             )}
           </span>
         )}
-        {(contactsEntretien.length > 0 || e.offre?.cleEntreprise) && (
+        {(entretien || contactsEntretien.length > 0 || e.offre?.cleEntreprise) && (
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-subtle">
+            {entretien && e.offre && (
+              <Link
+                to={urlBriefing(e.offre.id, entretien.id)}
+                className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                title="Ouvrir la vue Briefing d’entretien tout-en-un"
+              >
+                <Presentation aria-hidden className="size-3" /> Briefing
+              </Link>
+            )}
             {e.offre?.cleEntreprise && (
               <Link to={`/entreprises?e=${encodeURIComponent(e.offre.cleEntreprise)}`} className="inline-flex items-center gap-1 hover:text-accent hover:underline">
                 <Building2 aria-hidden className="size-3" /> Fiche entreprise
