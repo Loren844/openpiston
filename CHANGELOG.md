@@ -3,6 +3,32 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 6.2.0 — 2026-12-11
+
+### Ajouté
+
+- **Mode de travail** : détection stricte du télétravail, de l’hybride et du présentiel dans les offres (sans deviner
+  ni confondre avec des mentions techniques comme « véhicules hybrides » ou « cloud hybride »), affichage avec extrait
+  source sur la page d’une offre et filtre dédié sur *Offres*.
+- **Checklist avant envoi configurable** : personnalisation des points exigés avant de passer une offre en
+  *candidature faite* (modifier, réordonner, ajouter, supprimer, réinitialiser par défaut) depuis *Profil → Checklist
+  avant envoi*. Gardée dans `/data/checklist.json` et comprise dans la sauvegarde.
+- **Sources de veille manuelle** : panneau pliable *Offres → Sources de veille* pour regrouper ses recherches
+  sauvegardées et pages carrières, triées de la moins récemment consultée à la plus récente, avec marquage à la date du
+  jour au clic (aucun appel réseau côté serveur). Gardées dans `/data/sources.json` et comprises dans la sauvegarde.
+- **Statistiques de conversion** : carte *Taux d’entretien*, répartition *Par mode de travail* et affichage des taux
+  de réponse et d’entretien dans les infobulles et tableaux par site, type d’entreprise, mode de travail, ville et
+  contrat.
+- **Export des démarches** (*Statistiques → Exporter les démarches…*) : export local dans le navigateur sur une période
+  choisie en CSV (UTF-8 BOM, séparateur `;`, protection contre l’injection de formules tableur) ou en bilan Markdown
+  téléchargeable et copiable.
+
+### Corrigé
+
+- Retrait des dernières mentions personnelles dans la checklist par défaut et les placeholders de l’interface.
+- Correctifs serveur et interface : gestion des URLs mal encodées, export `.ics`, droits de fichiers, suppression
+  d’offres manuelles, rafraîchissement des caches, formulaires et affichages.
+
 ## 6.1.0 — 2026-12-10
 
 ### Ajouté
