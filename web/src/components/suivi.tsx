@@ -1,15 +1,26 @@
-// Composants de suivi : statut, dates, relance, notes, historique, checklist avant envoi.
+// Composants de suivi : statut, dates, relance, motif de clôture, notes, historique, checklist avant envoi.
 // Tout est enregistré dans /data/suivi.json. Rien n'est jamais envoyé à un recruteur.
-import { BellRing, Check, CheckCircle2, ClipboardCheck, History, Lock, NotebookPen, RotateCcw, Send } from 'lucide-react';
+import { BellRing, Check, CheckCircle2, ClipboardCheck, History, Hourglass, Lock, NotebookPen, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CHECKLIST, STATUTS, type EvenementSuivi, type Offre, type PatchSuivi, type PointChecklist } from '@shared/types';
+import {
+  CHECKLIST,
+  LIBELLES_MOTIF_CLOTURE,
+  MOTIFS_CLOTURE,
+  STATUTS,
+  type EvenementSuivi,
+  type MotifCloture,
+  type Offre,
+  type PatchSuivi,
+  type PointChecklist,
+} from '@shared/types';
 import { useModifierSuivi } from '@/lib/api';
 import { ajouterJours, aujourdhui, dateFr, dateHeureFr } from '@/lib/format';
 import { COULEUR_STATUT, etapeAtteinte, libelleStatut } from '@/lib/statuts';
-import { candidatureBloquee, etatRelance, nbCoches } from '@/lib/suivi';
+import { candidatureBloquee, etatRelance, joursSansReponse, lireSeuilDormante, nbCoches } from '@/lib/suivi';
 import { cn } from '@/lib/utils';
 import { PastilleStatut } from './statut';
+import { Badge } from './ui/badge';
 import { Bouton } from './ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from './ui/card';
 import { Champ, Liste, ZoneTexte } from './ui/input';
@@ -57,7 +68,32 @@ export function BadgeRelance({ relance, className }: { relance: string | null; c
   );
 }
 
-/** Statut, date de candidature et relance d'une offre. */
+/** Signale une candidature en attente ou en entretien sans activité ni relance programmée depuis `seuil` jours. */
+export function BadgeDormante({ offre, seuil = lireSeuilDormante(), className }: { offre: Offre; seuil?: number; className?: string }) {
+  const j = joursSansReponse(offre);
+  if (j === null || j < seuil) return null;
+  return (
+    <Badge
+      ton="attention"
+      className={cn('whitespace-nowrap', className)}
+      title={`Aucune activité ni relance programmée depuis ${j} jours (seuil : ${seuil} j)`}
+    >
+      <Hourglass aria-hidden className="size-3" /> Sans réponse · {j} j
+    </Badge>
+  );
+}
+
+/** Motif de clôture affiché pour une offre au statut « refus » quand il a été saisi. */
+export function BadgeMotifCloture({ offre, className }: { offre: Offre; className?: string }) {
+  if (offre.statut !== 'refus' || !offre.suivi.motifCloture) return null;
+  return (
+    <Badge ton="neutre" className={className} title={offre.suivi.detailCloture || undefined}>
+      {LIBELLES_MOTIF_CLOTURE[offre.suivi.motifCloture]}
+    </Badge>
+  );
+}
+
+/** Statut, date de candidature, motif de clôture et relance d'une offre. */
 export function CarteSuivi({ offre, lectureSeule, checklist = CHECKLIST }: { offre: Offre; lectureSeule: boolean; checklist?: PointChecklist[] }) {
   const m = useModifierSuivi(offre.id);
   const id = useId();
@@ -66,6 +102,19 @@ export function CarteSuivi({ offre, lectureSeule, checklist = CHECKLIST }: { off
   const jour = aujourdhui();
   const modifier = (p: PatchSuivi) => m.mutate(p);
   const envoyee = etapeAtteinte(offre.statut) >= 2;
+  const seuil = lireSeuilDormante();
+  const sansReponseJours = joursSansReponse(offre, jour);
+  const dormante = sansReponseJours !== null && sansReponseJours >= seuil;
+  const [detail, setDetail] = useState(s.detailCloture ?? '');
+
+  useEffect(() => {
+    setDetail(s.detailCloture ?? '');
+  }, [offre.id, s.detailCloture]);
+
+  const enregistrerDetail = () => {
+    const propre = detail.trim();
+    if (propre !== (s.detailCloture ?? '')) modifier({ detailCloture: propre });
+  };
 
   return (
     <Carte>
@@ -75,6 +124,26 @@ export function CarteSuivi({ offre, lectureSeule, checklist = CHECKLIST }: { off
       </EnteteCarte>
       <CorpsCarte className="space-y-4">
         {lectureSeule && <LectureSeule />}
+        {dormante && !lectureSeule && (
+          <div className="space-y-2 rounded-lg border border-border bg-warning-bg/70 p-2.5 text-[12.5px] text-warning-fg">
+            <p className="flex items-center gap-1.5 font-medium">
+              <Hourglass aria-hidden className="size-3.5 shrink-0" /> Sans réponse depuis {sansReponseJours} jours
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <Bouton variante="secondaire" taille="petit" className="h-7 text-[12px]" onClick={() => modifier({ relance: jour })}>
+                <BellRing aria-hidden /> Programmer une relance
+              </Bouton>
+              <Bouton
+                variante="secondaire"
+                taille="petit"
+                className="h-7 text-[12px]"
+                onClick={() => modifier({ statut: 'refus', motifCloture: 'sans_reponse' })}
+              >
+                Clôturer (sans réponse)
+              </Bouton>
+            </div>
+          </div>
+        )}
         <fieldset disabled={lectureSeule} className="space-y-4">
           <Ligne libelle="Statut" htmlFor={`${id}-statut`}>
             <Liste id={`${id}-statut`} value={offre.statut} onChange={(e) => modifier({ statut: e.target.value as Offre['statut'] })}>
@@ -103,6 +172,41 @@ export function CarteSuivi({ offre, lectureSeule, checklist = CHECKLIST }: { off
               </p>
             )}
           </Ligne>
+
+          {offre.statut === 'refus' && (
+            <div className="space-y-2.5 rounded-lg border border-border bg-surface-2/40 p-3">
+              <Ligne libelle="Motif de clôture (facultatif)" htmlFor={`${id}-cloture`}>
+                <Liste
+                  id={`${id}-cloture`}
+                  value={s.motifCloture ?? ''}
+                  onChange={(e) => modifier({ motifCloture: (e.target.value || null) as MotifCloture | null })}
+                >
+                  <option value="">Non précisé</option>
+                  {MOTIFS_CLOTURE.map((mc) => (
+                    <option key={mc} value={mc}>
+                      {LIBELLES_MOTIF_CLOTURE[mc]}
+                    </option>
+                  ))}
+                </Liste>
+              </Ligne>
+              <Ligne libelle="Précision (facultative)" htmlFor={`${id}-detail-cloture`}>
+                <Champ
+                  id={`${id}-detail-cloture`}
+                  maxLength={300}
+                  value={detail}
+                  placeholder="Retour du recruteur, raison de l’abandon…"
+                  onChange={(e) => setDetail(e.target.value)}
+                  onBlur={enregistrerDetail}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      enregistrerDetail();
+                    }
+                  }}
+                />
+              </Ligne>
+            </div>
+          )}
 
           {envoyee && (
             <Ligne libelle="Candidature envoyée le" htmlFor={`${id}-date`}>

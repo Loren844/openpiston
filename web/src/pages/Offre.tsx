@@ -30,6 +30,8 @@ import { Markdown } from "@/components/markdown";
 import { LiensSources } from "@/components/sources";
 import { PastilleStatut } from "@/components/statut";
 import {
+  BadgeDormante,
+  BadgeMotifCloture,
   BadgeRelance,
   CarteNotes,
   CarteSuivi,
@@ -244,6 +246,8 @@ export function PageOffre() {
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <PastilleStatut statut={o.statut} />
+            <BadgeMotifCloture offre={o} />
+            <BadgeDormante offre={o} />
             <BadgesCible classification={o.classification} />
             <BadgeRelance relance={o.suivi.relance} />
             {o.manuelle && (

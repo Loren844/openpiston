@@ -1,18 +1,19 @@
-import { AlertCircle, ArrowRight, CalendarDays, FileQuestion, Inbox, ListChecks, Star } from 'lucide-react';
+import { AlertCircle, ArrowRight, BellRing, CalendarDays, FileQuestion, Hourglass, Inbox, ListChecks, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { AvecTableau, BarresHorizontales, Colonnes, TableauSimple } from '@/components/graphiques';
 import { EntetePage } from '@/components/layout';
 import { PastilleStatut } from '@/components/statut';
-import { variantesBouton } from '@/components/ui/button';
+import { Bouton, variantesBouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, sectionsAgenda } from '@/lib/agenda';
-import { useContacts, useDonnees } from '@/lib/api';
+import { useContacts, useDonnees, useModifierSuiviOffre } from '@/lib/api';
 import { LigneAgenda } from './Agenda';
-import { dateFr, pluriel, pourcentage } from '@/lib/format';
+import { aujourdhui, dateFr, pluriel, pourcentage } from '@/lib/format';
 import { activiteParSemaine, compteurs, entonnoir } from '@/lib/indicateurs';
+import { candidaturesDormantes, lireSeuilDormante } from '@/lib/suivi';
 import { enregistrerNavigationOffres } from '@/lib/triage';
 
 function Tuile({ libelle, valeur, detail, href }: { libelle: string; valeur: number; detail?: string; href?: string }) {
@@ -35,6 +36,7 @@ function Tuile({ libelle, valeur, detail, href }: { libelle: string; valeur: num
 export function PageVueEnsemble() {
   const { data, isPending, error } = useDonnees();
   const contacts = useContacts();
+  const modifierSuivi = useModifierSuiviOffre();
 
   if (isPending)
     return (
@@ -69,6 +71,10 @@ export function PageVueEnsemble() {
   const recentes = offres.filter((o) => o.statut !== 'ecartee').slice(0, 6);
   const agenda = sectionsAgenda(evenementsAgenda(offres, contacts.data?.contacts));
   const cetteSemaine = [...agenda.enRetard, ...agenda.aujourdhui, ...agenda.semaine];
+  const seuilDormante = lireSeuilDormante();
+  const dormantes = candidaturesDormantes(offres, seuilDormante);
+  const lectureSeule = data.etatSuivi.lectureSeule;
+  const jour = aujourdhui();
 
   return (
     <>
@@ -208,6 +214,62 @@ export function PageVueEnsemble() {
               )}
             </CorpsCarte>
           </Carte>
+
+          {dormantes.length > 0 && (
+            <Carte>
+              <EnteteCarte>
+                <TitreCarte className="flex items-center gap-1.5">
+                  <Hourglass aria-hidden className="size-4 text-warning-fg" /> Sans réponse ({dormantes.length})
+                </TitreCarte>
+                <Link to="/candidatures" className="text-[13px] text-accent hover:underline">
+                  Candidatures
+                </Link>
+              </EnteteCarte>
+              <CorpsCarte>
+                <p className="mb-2 text-[12px] text-muted">Sans activité ni relance prévue depuis {seuilDormante} jours ou plus.</p>
+                <ul className="-my-1 divide-y divide-border">
+                  {dormantes.slice(0, 5).map(({ offre: o, jours }) => (
+                    <li key={o.id} className="space-y-1.5 py-2 text-[13px]">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <Link to={`/offres/${o.id}`} className="min-w-0 truncate hover:underline">
+                          <span className="font-medium">{o.entreprise ?? 'Entreprise non indiquée'}</span>{' '}
+                          <span className="text-muted">— {o.poste}</span>
+                        </Link>
+                        <span className="shrink-0 text-[12px] font-medium text-warning-fg tabular-nums">{jours} j</span>
+                      </div>
+                      {!lectureSeule && (
+                        <div className="flex flex-wrap gap-1.5">
+                          <Bouton
+                            taille="petit"
+                            variante="secondaire"
+                            className="h-6 px-2 text-[11.5px]"
+                            disabled={modifierSuivi.isPending}
+                            onClick={() => modifierSuivi.mutate({ id: o.id, patch: { relance: jour } })}
+                          >
+                            <BellRing aria-hidden className="size-3" /> Relancer
+                          </Bouton>
+                          <Bouton
+                            taille="petit"
+                            variante="fantome"
+                            className="h-6 px-2 text-[11.5px]"
+                            disabled={modifierSuivi.isPending}
+                            onClick={() => modifierSuivi.mutate({ id: o.id, patch: { statut: 'refus', motifCloture: 'sans_reponse' } })}
+                          >
+                            Clôturer
+                          </Bouton>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {dormantes.length > 5 && (
+                  <Link to="/candidatures" className="mt-2 inline-flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+                    {pluriel(dormantes.length - 5, 'autre')} <ArrowRight aria-hidden className="size-3.5" />
+                  </Link>
+                )}
+              </CorpsCarte>
+            </Carte>
+          )}
 
           <Carte>
             <EnteteCarte>

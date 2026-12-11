@@ -1,20 +1,30 @@
-import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, List } from 'lucide-react';
-import { useId } from 'react';
+import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, Hourglass, List } from 'lucide-react';
+import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CHECKLIST, STATUTS, type Offre, type PointChecklist, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { TableauKanban } from '@/components/kanban';
 import { EntetePage } from '@/components/layout';
-import { BadgeRelance } from '@/components/suivi';
+import { BadgeDormante, BadgeMotifCloture, BadgeRelance } from '@/components/suivi';
 import { Bouton } from '@/components/ui/button';
 import { Carte } from '@/components/ui/card';
 import { Liste } from '@/components/ui/input';
 import { Squelette } from '@/components/ui/skeleton';
 import { useDonnees, useModifierSuivi } from '@/lib/api';
-import { aujourdhui, dateFr, pluriel } from '@/lib/format';
+import { aujourdhui, dateFr } from '@/lib/format';
 import { etapeAtteinte, libelleStatut } from '@/lib/statuts';
-import { candidatureBloquee, etatRelance, nbCoches, relances } from '@/lib/suivi';
+import {
+  candidatureBloquee,
+  candidaturesDormantes,
+  enregistrerSeuilDormante,
+  etatRelance,
+  lireSeuilDormante,
+  nbCoches,
+  relances,
+  SEUILS_DORMANTE,
+  type CandidatureDormante,
+} from '@/lib/suivi';
 import { cn } from '@/lib/utils';
 
 function joursDepuis(iso: string): number {
@@ -55,7 +65,19 @@ function ChoixStatut({ o, lectureSeule, checklist }: { o: Offre; lectureSeule: b
   );
 }
 
-function LigneCandidature({ o, noms, lectureSeule, checklist }: { o: Offre; noms: (id?: string) => string | undefined; lectureSeule: boolean; checklist: PointChecklist[] }) {
+function LigneCandidature({
+  o,
+  noms,
+  lectureSeule,
+  checklist,
+  seuilDormante,
+}: {
+  o: Offre;
+  noms: (id?: string) => string | undefined;
+  lectureSeule: boolean;
+  checklist: PointChecklist[];
+  seuilDormante: number;
+}) {
   const envoyee = etapeAtteinte(o.statut) >= 2;
   const d = o.suivi.dateCandidature;
   return (
@@ -63,6 +85,8 @@ function LigneCandidature({ o, noms, lectureSeule, checklist }: { o: Offre; noms
       <div className="min-w-0 flex-1 basis-64">
         <Link to={`/offres/${o.id}`} className="group flex flex-wrap items-center gap-1.5 text-sm font-medium hover:underline">
           {o.poste ?? 'Poste non indiqué'} <BadgesCible classification={o.classification} compact />
+          <BadgeDormante offre={o} seuil={seuilDormante} />
+          <BadgeMotifCloture offre={o} />
         </Link>
         <p className="text-[12.5px] text-muted">
           {o.entreprise ?? 'Entreprise non indiquée'}
@@ -150,6 +174,84 @@ function LigneRelance({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) 
   );
 }
 
+function LigneDormante({ d, lectureSeule }: { d: CandidatureDormante; lectureSeule: boolean }) {
+  const m = useModifierSuivi(d.offre.id);
+  const jour = aujourdhui();
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 text-[13px]">
+      <span className="w-24 shrink-0 font-medium text-warning-fg tabular-nums">{d.jours} j sans rép.</span>
+      <Link to={`/offres/${d.offre.id}`} className="min-w-0 flex-1 truncate hover:underline">
+        <span className="font-medium">{d.offre.entreprise ?? 'Entreprise non indiquée'}</span> <span className="text-muted">— {d.offre.poste}</span>
+      </Link>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Bouton taille="petit" variante="secondaire" className="h-7 text-[12px]" disabled={lectureSeule || m.isPending} onClick={() => m.mutate({ relance: jour })}>
+          <BellRing aria-hidden /> Programmer relance
+        </Bouton>
+        <Bouton
+          taille="petit"
+          variante="fantome"
+          className="h-7 text-[12px]"
+          disabled={lectureSeule || m.isPending}
+          onClick={() => m.mutate({ statut: 'refus', motifCloture: 'sans_reponse' })}
+        >
+          Clôturer (sans réponse)
+        </Bouton>
+      </div>
+    </li>
+  );
+}
+
+function CarteDormantes({
+  offres,
+  seuil,
+  surSeuil,
+  lectureSeule,
+}: {
+  offres: Offre[];
+  seuil: number;
+  surSeuil: (s: number) => void;
+  lectureSeule: boolean;
+}) {
+  const liste = candidaturesDormantes(offres, seuil);
+  const idSeuil = useId();
+  const aDesEnCours = offres.some((o) => o.statut === 'candidature_faite' || o.statut === 'entretien');
+  if (!aDesEnCours) return null;
+  if (liste.length === 0) return null;
+  return (
+    <section aria-label="Candidatures sans réponse" className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Hourglass aria-hidden className="size-4 text-warning-fg" /> Sans réponse depuis {seuil} jours ou plus
+          <span className="font-normal text-subtle tabular-nums">· {liste.length}</span>
+        </h2>
+        <div className="flex items-center gap-1.5 text-[12px] text-muted">
+          <label htmlFor={idSeuil}>Seuil :</label>
+          <Liste
+            id={idSeuil}
+            value={String(seuil)}
+            onChange={(e) => surSeuil(Number(e.target.value))}
+            className="h-7 w-24 text-[12px]"
+          >
+            {SEUILS_DORMANTE.map((n) => (
+              <option key={n} value={n}>
+                {n} jours
+              </option>
+            ))}
+          </Liste>
+        </div>
+      </div>
+      <p className="mb-2 text-[12px] text-muted">
+        Candidatures envoyées ou entretiens passés sans relance programmée (les offres sans date d’envoi ne sont jamais supposées dormantes).
+      </p>
+      <ul className="divide-y divide-border">
+        {liste.map((d) => (
+          <LigneDormante key={d.offre.id} d={d} lectureSeule={lectureSeule} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const CLE_VUE = 'openpiston-vue-candidatures';
 
 /** Liste ou tableau : dans l'adresse (`?vue=tableau`), sinon le dernier choix. */
@@ -195,6 +297,13 @@ function ChoixVue({ vue, choisir }: { vue: 'liste' | 'tableau'; choisir: (v: 'li
 export function PageCandidatures() {
   const { data, isPending, error } = useDonnees();
   const [vue, choisirVue] = useVue();
+  const [seuilDormante, setSeuilDormante] = useState(() => lireSeuilDormante());
+
+  const majSeuil = (s: number) => {
+    setSeuilDormante(s);
+    enregistrerSeuilDormante(s);
+  };
+
   if (isPending) return <Squelette className="h-96" />;
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les données">{error.message}</EtatVide>;
   const noms = (id?: string) => data.documents.find((d) => d.id === id)?.nom;
@@ -206,7 +315,7 @@ export function PageCandidatures() {
   const entretiens = actives.filter((o) => o.statut === 'entretien');
   const terminees = actives.filter((o) => o.statut === 'offre' || o.statut === 'refus');
   const parDateEnvoi = (a: Offre, b: Offre) => (a.suivi.dateCandidature ?? '9999').localeCompare(b.suivi.dateCandidature ?? '9999');
-  const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} checklist={checklist} />;
+  const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} checklist={checklist} seuilDormante={seuilDormante} />;
 
   if (aPreparer.length + enAttente.length + entretiens.length + terminees.length === 0)
     return (
@@ -232,11 +341,13 @@ export function PageCandidatures() {
       {vue === 'tableau' ? (
         <div className="space-y-6">
           <CarteRelances offres={actives} lectureSeule={lectureSeule} />
-          <TableauKanban offres={actives} lectureSeule={lectureSeule} checklist={checklist} />
+          <CarteDormantes offres={actives} seuil={seuilDormante} surSeuil={majSeuil} lectureSeule={lectureSeule} />
+          <TableauKanban offres={actives} lectureSeule={lectureSeule} checklist={checklist} seuilDormante={seuilDormante} />
         </div>
       ) : (
         <div className="space-y-8">
           <CarteRelances offres={actives} lectureSeule={lectureSeule} />
+          <CarteDormantes offres={actives} seuil={seuilDormante} surSeuil={majSeuil} lectureSeule={lectureSeule} />
           <Groupe titre="À préparer" description="Retenues ou à postuler, et nouvelles offres qui ont déjà un CV ou une lettre." offres={aPreparer}>
             {ligne}
           </Groupe>
