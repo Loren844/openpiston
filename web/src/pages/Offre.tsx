@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { LIBELLES_MODE_TRAVAIL } from "@shared/types";
 import { BadgesCible } from "@/components/badges";
 import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
@@ -201,7 +202,7 @@ export function PageOffre() {
         <div className="min-w-0 space-y-6">
           {/* Téléphone : le suivi en premier ; grand écran : dans la colonne de droite. */}
           <div className="lg:hidden">
-            <CarteSuivi offre={o} lectureSeule={lectureSeule} />
+            <CarteSuivi offre={o} lectureSeule={lectureSeule} checklist={data.checklist} />
           </div>
           {o.remarques && (
             <div className="flex gap-2.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
@@ -277,7 +278,7 @@ export function PageOffre() {
 
         <aside className="space-y-6">
           <div className="hidden lg:block">
-            <CarteSuivi offre={o} lectureSeule={lectureSeule} />
+            <CarteSuivi offre={o} lectureSeule={lectureSeule} checklist={data.checklist} />
           </div>
 
           <Carte>
@@ -335,6 +336,16 @@ export function PageOffre() {
                         ? "fiche"
                         : "texte de l’annonce"}
                     </span>
+                  </Valeur>
+                </Info>
+                <Info libelle="Télétravail">
+                  <Valeur v={o.teletravail.mode === "non_indique" ? null : LIBELLES_MODE_TRAVAIL[o.teletravail.mode]}>
+                    {LIBELLES_MODE_TRAVAIL[o.teletravail.mode]}
+                    {o.teletravail.extrait && (
+                      <span className="block text-[11px] text-subtle" title={o.teletravail.extrait}>
+                        « {o.teletravail.extrait.length > 90 ? `${o.teletravail.extrait.slice(0, 90)}…` : o.teletravail.extrait} »
+                      </span>
+                    )}
                   </Valeur>
                 </Info>
                 {o.statutDepot && (

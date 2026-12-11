@@ -54,6 +54,24 @@ export interface InfoSalaire {
   origine: 'fiche' | 'annonce' | null;
 }
 
+/** Mode de travail lu dans l'offre (jamais deviné). */
+export const MODES_TRAVAIL = ['teletravail', 'hybride', 'presentiel'] as const;
+export type ModeTravail = (typeof MODES_TRAVAIL)[number];
+export type ModeTravailOuInconnu = ModeTravail | 'non_indique';
+export const LIBELLES_MODE_TRAVAIL: Record<ModeTravailOuInconnu, string> = {
+  teletravail: 'Télétravail',
+  hybride: 'Hybride',
+  presentiel: 'Présentiel',
+  non_indique: 'Non indiqué',
+};
+
+export interface InfoTeletravail {
+  mode: ModeTravailOuInconnu;
+  /** Extrait du texte qui justifie le mode, tel qu'écrit. */
+  extrait: string | null;
+  origine: 'fiche' | 'lieu' | 'annonce' | 'remarques' | 'poste' | null;
+}
+
 /** Catégories d'entreprise (v6). Une entreprise sans catégorie connue est « non classée ». */
 export const CATEGORIES_ENTREPRISE = ['startup', 'pme', 'eti', 'grand_groupe', 'esn', 'cabinet'] as const;
 export type CategorieEntreprise = (typeof CATEGORIES_ENTREPRISE)[number];
@@ -139,8 +157,14 @@ export interface Rattachement {
   confiance: 'auto' | 'suggestion' | 'manuel';
 }
 
-/** Points à vérifier avant d'envoyer une candidature. Tous cochés = bouton « candidature faite » actif. */
-export const CHECKLIST: { id: string; libelle: string; aide: string }[] = [
+export interface PointChecklist {
+  id: string;
+  libelle: string;
+  aide: string;
+}
+
+/** Points à vérifier avant d'envoyer une candidature (par défaut). Tous cochés = bouton « candidature faite » actif. */
+export const CHECKLIST: PointChecklist[] = [
   { id: 'entreprise', libelle: 'Entreprise et poste exacts', aide: 'Nom de l’entreprise et intitulé du poste identiques à l’annonce, dans le CV et la lettre.' },
   { id: 'copier-coller', libelle: 'Aucune trace d’une autre candidature', aide: 'Pas d’autre entreprise, d’autre poste ni d’autre ville oubliés d’un envoi précédent.' },
   { id: 'adequation', libelle: 'Compétences de l’annonce mises en avant', aide: 'Les points clés de l’annonce apparaissent dans le CV et la lettre.' },
@@ -149,6 +173,13 @@ export const CHECKLIST: { id: string; libelle: string; aide: string }[] = [
   { id: 'coordonnees', libelle: 'Coordonnées et liens à jour', aide: 'Téléphone, e-mail, LinkedIn, GitHub, disponibilité.' },
   { id: 'pdf', libelle: 'PDF corrects', aide: 'Mise en page intacte, CV sur une page, fichiers bien nommés.' },
 ];
+
+export interface EtatChecklist {
+  points: PointChecklist[];
+  /** true si personnalisée dans /data/checklist.json, false si liste par défaut. */
+  personnalisee: boolean;
+  erreur: string | null;
+}
 
 export const TYPES_ENTRETIEN = ['telephone', 'visio', 'sur_place', 'technique', 'rh', 'autre'] as const;
 export type TypeEntretien = (typeof TYPES_ENTRETIEN)[number];
@@ -426,6 +457,7 @@ export interface Offre {
   classification: Classification;
   experience: InfoExperience;
   salaire: InfoSalaire;
+  teletravail: InfoTeletravail;
   cv: Rattachement | null;
   lettre: Rattachement | null;
   /** Saisies du dashboard (vides tant que rien n'a été saisi). */
@@ -447,6 +479,8 @@ export interface JeuDeDonnees {
   profilPresent: boolean;
   /** État du fichier de suivi. */
   etatSuivi: { lectureSeule: boolean; erreur: string | null; nbSuivies: number };
+  /** Checklist avant envoi active (personnalisée dans /data/checklist.json, ou par défaut). */
+  checklist?: PointChecklist[];
   /** Horodatage ISO de la dernière lecture du dépôt. */
   luLe: string;
   version: number;
@@ -647,5 +681,28 @@ export interface EtatFichesEntreprises {
 export interface EtatContacts {
   contacts: Contact[];
   /** contacts.json illisible : contacts masqués et non modifiables. */
+  erreur: string | null;
+}
+
+// --- Sources de veille manuelle ----------------------------------------------
+
+/** Une source de veille manuelle (recherche enregistrée, page carrières…), dans /data/sources.json. */
+export interface SourceVeille {
+  /** `s-` suivi de 8 caractères hexadécimaux. */
+  id: string;
+  nom: string;
+  url: string;
+  notes: string;
+  /** Date de dernière consultation (AAAA-MM-JJ), ou null si jamais marquée. */
+  vueLe: string | null;
+  ajouteeLe: string;
+  modifieeLe: string;
+}
+
+export type ChampsSourceVeille = Pick<SourceVeille, 'nom' | 'url' | 'notes' | 'vueLe'>;
+
+export interface EtatSourcesVeille {
+  sources: SourceVeille[];
+  /** sources.json illisible : sources masquées et non modifiables. */
   erreur: string | null;
 }

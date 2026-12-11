@@ -4,8 +4,13 @@ import type {
   ChampsContact,
   ChampsFicheEntreprise,
   ChampsQuestion,
+  ChampsSourceVeille,
   EtatCarte,
+  EtatChecklist,
+  EtatSourcesVeille,
+  PointChecklist,
   PointDepart,
+  SourceVeille,
   Ville,
   EtatQuestions,
   Question,
@@ -503,5 +508,62 @@ export function useActionCarte() {
         ? requete<EtatCarte>('/api/carte/depart', { method: 'PUT', body: JSON.stringify(a.depart) })
         : requete<EtatCarte>('/api/carte/placement', { method: 'PUT', body: JSON.stringify({ lieu: a.lieu, position: a.position }) }),
     onSuccess: (r) => qc.setQueryData<EtatCarte>(['carte'], r),
+  });
+}
+
+// --- Checklist avant envoi configurable ----------------------------------------
+
+export function useChecklist() {
+  return useQuery({ queryKey: ['checklist'], queryFn: () => requete<EtatChecklist>('/api/checklist') });
+}
+
+export type ActionChecklist = { action: 'enregistrer'; points: PointChecklist[] } | { action: 'reinitialiser' };
+
+export function useActionChecklist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionChecklist) =>
+      a.action === 'enregistrer'
+        ? requete<EtatChecklist>('/api/checklist', { method: 'PUT', body: JSON.stringify({ points: a.points }) })
+        : requete<EtatChecklist>('/api/checklist', { method: 'DELETE' }),
+    onSuccess: (r) => {
+      qc.setQueryData<EtatChecklist>(['checklist'], r);
+      void qc.invalidateQueries({ queryKey: ['donnees'] });
+    },
+  });
+}
+
+// --- Sources de veille manuelle ------------------------------------------------
+
+export function useSourcesVeille() {
+  return useQuery({ queryKey: ['sources-veille'], queryFn: () => requete<EtatSourcesVeille>('/api/sources-veille') });
+}
+
+type ReponseSource = { source: SourceVeille | null; sources: SourceVeille[] };
+
+export type ActionSourceVeille =
+  | { action: 'ajouter'; champs: ChampsSourceVeille }
+  | { action: 'modifier'; id: string; champs: ChampsSourceVeille }
+  | { action: 'supprimer'; id: string }
+  | { action: 'vue'; id: string };
+
+export function useActionSourceVeille() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionSourceVeille) => {
+      const json = (methode: string, url: string, corps?: unknown) =>
+        requete<ReponseSource>(url, { method: methode, body: corps === undefined ? undefined : JSON.stringify(corps) });
+      switch (a.action) {
+        case 'ajouter':
+          return json('POST', '/api/sources-veille', a.champs);
+        case 'modifier':
+          return json('PUT', `/api/sources-veille/${a.id}`, a.champs);
+        case 'supprimer':
+          return json('DELETE', `/api/sources-veille/${a.id}`);
+        case 'vue':
+          return json('POST', `/api/sources-veille/${a.id}/vue`, {});
+      }
+    },
+    onSuccess: (r) => qc.setQueryData<EtatSourcesVeille>(['sources-veille'], { sources: r.sources, erreur: null }),
   });
 }

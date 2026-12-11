@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suiviVide, type Offre, type Statut, type SuiviOffre } from '@shared/types';
-import { candidaturesParSemaine, mediane, repartition, synthese, tranchesDelai, typeEntreprise } from './statistiques';
+import { candidaturesParSemaine, mediane, modeTravail, repartition, synthese, tranchesDelai, typeEntreprise } from './statistiques';
 
 function offre(statut: Statut, extra: Partial<Offre> = {}, suivi: Partial<SuiviOffre> = {}): Offre {
   return {
@@ -27,6 +27,7 @@ function offre(statut: Statut, extra: Partial<Offre> = {}, suivi: Partial<SuiviO
     classification: { type: 'non_classee', origine: null, cible: null, tags: [] },
     experience: { niveau: 'non_indique', annees: null, extrait: null, origine: null },
     salaire: { texte: null, origine: null },
+    teletravail: { mode: 'non_indique', extrait: null, origine: null },
     cv: null,
     lettre: null,
     ...extra,
@@ -81,20 +82,28 @@ describe('statistiques', () => {
     ]);
   });
 
-  it('répartition par source et par type, écartées exclues, « non indiqué » si absent', () => {
+  it('répartition par source, type et mode de travail avec taux de conversion, écartées exclues', () => {
     const src = (site: string) => ({ site, url: 'https://x', canonique: 'x', origine: 'journal' as const });
     const offres = [
-      offre('candidature_faite', { sources: [src('LinkedIn'), src('Indeed')] }),
+      offre('entretien', { sources: [src('LinkedIn'), src('Indeed')], teletravail: { mode: 'hybride', extrait: 'Hybride', origine: 'annonce' } }),
+      offre('refus', { sources: [src('LinkedIn')], teletravail: { mode: 'teletravail', extrait: 'Full remote', origine: 'annonce' } }),
+      offre('candidature_faite', { sources: [src('LinkedIn')], teletravail: { mode: 'hybride', extrait: 'Hybride', origine: 'annonce' } }),
       offre('nouvelle', { sources: [src('LinkedIn')] }),
       offre('ecartee', { sources: [src('LinkedIn')] }),
       offre('nouvelle'),
     ];
-    expect(repartition(offres, (o) => o.sources.map((s) => s.site))).toEqual([
-      { cle: 'LinkedIn', vues: 2, postulees: 1 },
-      { cle: 'Indeed', vues: 1, postulees: 1 },
-      { cle: 'non indiqué', vues: 1, postulees: 0 },
+    const parSite = repartition(offres, (o) => o.sources.map((s) => s.site));
+    expect(parSite).toEqual([
+      { cle: 'LinkedIn', vues: 4, postulees: 3, reponses: 2, entretiens: 1, tauxReponse: 2 / 3, tauxEntretien: 1 / 3 },
+      { cle: 'Indeed', vues: 1, postulees: 1, reponses: 1, entretiens: 1, tauxReponse: 1, tauxEntretien: 1 },
+      { cle: 'non indiqué', vues: 1, postulees: 0, reponses: 0, entretiens: 0, tauxReponse: null, tauxEntretien: null },
     ]);
     expect(typeEntreprise(offre('nouvelle', { classification: { type: 'grand_groupe', origine: 'liste', cible: null, tags: [] } }))).toBe('Grand groupe');
+    expect(repartition(offres, (o) => [modeTravail(o)]).map((l) => [l.cle, l.vues, l.entretiens])).toEqual([
+      ['Hybride', 2, 1],
+      ['Non indiqué', 2, 0],
+      ['Télétravail', 1, 0],
+    ]);
   });
 
   it('tranches de délai entre publication et candidature', () => {

@@ -1,7 +1,7 @@
 import { AlertCircle, BellRing, ChevronRight, Columns3, FileCheck2, List } from 'lucide-react';
 import { useId } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CHECKLIST, STATUTS, type Offre, type Statut } from '@shared/types';
+import { CHECKLIST, STATUTS, type Offre, type PointChecklist, type Statut } from '@shared/types';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { TableauKanban } from '@/components/kanban';
@@ -27,10 +27,10 @@ function depuis(j: number): string {
   return `il y a ${j} jours`;
 }
 
-function ChoixStatut({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) {
+function ChoixStatut({ o, lectureSeule, checklist }: { o: Offre; lectureSeule: boolean; checklist: PointChecklist[] }) {
   const m = useModifierSuivi(o.id);
   const id = useId();
-  const bloque = candidatureBloquee(o);
+  const bloque = candidatureBloquee(o, checklist);
   return (
     <div className="w-44 shrink-0">
       <label htmlFor={id} className="sr-only">
@@ -55,7 +55,7 @@ function ChoixStatut({ o, lectureSeule }: { o: Offre; lectureSeule: boolean }) {
   );
 }
 
-function LigneCandidature({ o, noms, lectureSeule }: { o: Offre; noms: (id?: string) => string | undefined; lectureSeule: boolean }) {
+function LigneCandidature({ o, noms, lectureSeule, checklist }: { o: Offre; noms: (id?: string) => string | undefined; lectureSeule: boolean; checklist: PointChecklist[] }) {
   const envoyee = etapeAtteinte(o.statut) >= 2;
   const d = o.suivi.dateCandidature;
   return (
@@ -88,12 +88,12 @@ function LigneCandidature({ o, noms, lectureSeule }: { o: Offre; noms: (id?: str
           )
         ) : (
           <Link to={`/offres/${o.id}/verification`} className="inline-flex items-center gap-0.5 text-accent hover:underline">
-            Vérifier et envoyer ({nbCoches(o.suivi)}/{CHECKLIST.length}) <ChevronRight aria-hidden className="size-3.5" />
+            Vérifier et envoyer ({nbCoches(o.suivi, checklist)}/{checklist.length}) <ChevronRight aria-hidden className="size-3.5" />
           </Link>
         )}
         <BadgeRelance relance={o.suivi.relance} className="mt-0.5 flex" />
       </div>
-      <ChoixStatut o={o} lectureSeule={lectureSeule} />
+      <ChoixStatut o={o} lectureSeule={lectureSeule} checklist={checklist} />
     </li>
   );
 }
@@ -199,13 +199,14 @@ export function PageCandidatures() {
   if (error) return <EtatVide icone={AlertCircle} titre="Impossible de charger les données">{error.message}</EtatVide>;
   const noms = (id?: string) => data.documents.find((d) => d.id === id)?.nom;
   const lectureSeule = data.etatSuivi.lectureSeule;
+  const checklist = data.checklist ?? CHECKLIST;
   const actives = data.offres.filter((o) => o.statut !== 'ecartee');
   const aPreparer = actives.filter((o) => etapeAtteinte(o.statut) === 1 || (o.statut === 'nouvelle' && (o.cv || o.lettre)));
   const enAttente = actives.filter((o) => o.statut === 'candidature_faite');
   const entretiens = actives.filter((o) => o.statut === 'entretien');
   const terminees = actives.filter((o) => o.statut === 'offre' || o.statut === 'refus');
   const parDateEnvoi = (a: Offre, b: Offre) => (a.suivi.dateCandidature ?? '9999').localeCompare(b.suivi.dateCandidature ?? '9999');
-  const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} />;
+  const ligne = (o: Offre) => <LigneCandidature key={o.id} o={o} noms={noms} lectureSeule={lectureSeule} checklist={checklist} />;
 
   if (aPreparer.length + enAttente.length + entretiens.length + terminees.length === 0)
     return (
@@ -231,7 +232,7 @@ export function PageCandidatures() {
       {vue === 'tableau' ? (
         <div className="space-y-6">
           <CarteRelances offres={actives} lectureSeule={lectureSeule} />
-          <TableauKanban offres={actives} lectureSeule={lectureSeule} />
+          <TableauKanban offres={actives} lectureSeule={lectureSeule} checklist={checklist} />
         </div>
       ) : (
         <div className="space-y-8">

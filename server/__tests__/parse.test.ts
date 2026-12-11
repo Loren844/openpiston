@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { analyserExperience, analyserSalaire } from '../parse/analyse.ts';
+import { analyserExperience, analyserSalaire, analyserTeletravail } from '../parse/analyse.ts';
 import { lireDate, lundiDeLaSemaine } from '../parse/dates.ts';
 import { inventorierDocuments, estGenerique } from '../parse/documents.ts';
 import { ciblePrioritaire, classifier, GRANDS_GROUPES_PAR_DEFAUT, validerListe, validerListes, validerSaisieEntreprises } from '../parse/entreprises.ts';
@@ -219,6 +219,23 @@ describe('analyse : salaire', () => {
   it('n’invente rien (« package attractif », milliards)', () => {
     const t = '- Un package de rémunération attractif\nLe Groupe investit près de 4,5 milliards d’euros par an';
     expect(analyserSalaire(null, t)).toEqual({ texte: null, origine: null });
+  });
+});
+
+describe('analyse : télétravail', () => {
+  it('détecte le télétravail complet, l’hybride et le présentiel explicites', () => {
+    expect(analyserTeletravail([{ texte: 'Poste en full remote depuis la France.', origine: 'annonce' }]).mode).toBe('teletravail');
+    expect(analyserTeletravail([{ texte: 'Télétravail 2 jours par semaine possible.', origine: 'annonce' }]).mode).toBe('hybride');
+    expect(analyserTeletravail([{ texte: 'Organisation en travail hybride.', origine: 'annonce' }]).mode).toBe('hybride');
+    expect(analyserTeletravail([{ texte: 'Paris (hybride)', origine: 'lieu' }]).mode).toBe('hybride');
+    expect(analyserTeletravail([{ texte: 'Poste en présentiel uniquement, pas de télétravail.', origine: 'annonce' }]).mode).toBe('presentiel');
+    expect(analyserTeletravail([{ texte: 'Lyon (sur site)', origine: 'lieu' }]).mode).toBe('presentiel');
+  });
+
+  it('n’invente rien et évite les faux positifs techniques', () => {
+    expect(analyserTeletravail([{ texte: 'Début, salaire, télétravail : non précisés.', origine: 'remarques' }]).mode).toBe('non_indique');
+    expect(analyserTeletravail([{ texte: 'Développement logiciel pour véhicules hybrides et architectures cloud hybride.', origine: 'annonce' }]).mode).toBe('non_indique');
+    expect(analyserTeletravail([{ texte: 'CDI basé à Toulouse.', origine: 'annonce' }]).mode).toBe('non_indique');
   });
 });
 

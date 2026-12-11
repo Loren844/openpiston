@@ -1,5 +1,5 @@
 // Expérience demandée et salaire : uniquement ce qui est écrit, avec l'extrait qui le prouve.
-import type { InfoExperience, InfoSalaire } from '../../shared/types.ts';
+import type { InfoExperience, InfoSalaire, InfoTeletravail } from '../../shared/types.ts';
 
 export interface TexteSource {
   texte: string | null;
@@ -90,4 +90,50 @@ export function analyserSalaire(champFiche: string | null, texteAnnonce: string 
     }
   }
   return { texte: null, origine: null };
+}
+
+export interface SourceTeletravail {
+  texte: string | null;
+  origine: NonNullable<InfoTeletravail['origine']>;
+}
+
+const RE_TT_NON_INDIQUE = /t[ée]l[ée]travail\s*:?\s*non\s+(?:pr[ée]cis[ée]|indiqu[ée]|renseign[ée]|communiqu[ée]|sp[ée]cifi[ée])/gi;
+const RE_PRESENTIEL_STRICT =
+  /\b(?:pas\s+de\s+(?:t[ée]l[ée]travail|remote)|sans\s+(?:t[ée]l[ée]travail|remote)|aucun\s+(?:t[ée]l[ée]travail|remote)|non\s+[ée]ligible\s+au\s+t[ée]l[ée]travail|t[ée]l[ée]travail\s*(?::\s*)?(?:non|impossible|exclu|interdit)\b|no\s+remote|100\s*%\s*pr[ée]sentiel|pr[ée]sentiel\s+(?:uniquement|obligatoire|int[ée]gral|complet)|sur\s+site\s+uniquement|on[-\s]?site\s+only|full\s+on[-\s]?site)\b/i;
+const RE_HYBRIDE_EXPLICITE =
+  /\b(?:(?:mode|travail|organisation|rythme|format|poste|politique|fonctionnement)\s+hybride|en\s+hybride|hybrid\s+(?:work|mode|role|position)|t[ée]l[ée]travail\s+(?:partiel|possible|ponctuel|occasionnel|flexible|autoris[ée]|envisageable|r[ée]gulier|hybride)|remote\s+partiel|partial\s+remote|\d\s*(?:[àa-]\s*\d\s*)?j(?:ours?)?(?:\s*\/\s*sem(?:aine)?|\s+par\s+semaine)?\s+(?:de\s+|en\s+)?(?:t[ée]l[ée]travail|remote)|(?:t[ée]l[ée]travail|remote)\s*:?\s*(?:jusqu['’][àa]\s+)?\d\s*(?:[àa-]\s*\d\s*)?j(?:ours?)?)\b/i;
+const RE_HYBRIDE_CHAMP = /\bhybride?\b/i;
+const RE_FULL_REMOTE =
+  /\b(?:full[\s-]?remote|fully\s+remote|100\s*%\s*(?:t[ée]l[ée]travail|remote|[àa]\s+distance)|t[ée]l[ée]travail\s+(?:total|complet|int[ée]gral|permanent)|enti[èe]rement\s+[àa]\s+distance)\b/i;
+const RE_SUR_SITE = /\b(?:sur\s+site|pr[ée]sentiel|on[-\s]?site)\b/i;
+const RE_LIEU_REMOTE = /^\s*(?:t[ée]l[ée]travail|remote|[àa]\s+distance)\s*$/i;
+
+/** Mode de travail (télétravail, hybride, présentiel) : uniquement ce qui est explicitement écrit. */
+export function analyserTeletravail(sources: SourceTeletravail[]): InfoTeletravail {
+  for (const s of sources) {
+    if (!s.texte) continue;
+    const texte = s.texte.replace(RE_TT_NON_INDIQUE, ' ');
+    const strict = texte.match(RE_PRESENTIEL_STRICT);
+    if (strict && strict.index !== undefined) {
+      return { mode: 'presentiel', extrait: phraseAutour(texte, strict.index, strict.index + strict[0].length), origine: s.origine };
+    }
+    const hybride = texte.match(RE_HYBRIDE_EXPLICITE) ?? (s.origine === 'lieu' || s.origine === 'fiche' ? texte.match(RE_HYBRIDE_CHAMP) : null);
+    if (hybride && hybride.index !== undefined) {
+      return { mode: 'hybride', extrait: phraseAutour(texte, hybride.index, hybride.index + hybride[0].length), origine: s.origine };
+    }
+    const remote = texte.match(RE_FULL_REMOTE);
+    if (remote && remote.index !== undefined) {
+      return { mode: 'teletravail', extrait: phraseAutour(texte, remote.index, remote.index + remote[0].length), origine: s.origine };
+    }
+    if (s.origine === 'lieu' || s.origine === 'fiche') {
+      if (RE_LIEU_REMOTE.test(texte)) {
+        return { mode: 'teletravail', extrait: s.texte.trim(), origine: s.origine };
+      }
+      const surSite = texte.match(RE_SUR_SITE);
+      if (surSite && surSite.index !== undefined) {
+        return { mode: 'presentiel', extrait: phraseAutour(texte, surSite.index, surSite.index + surSite[0].length), origine: s.origine };
+      }
+    }
+  }
+  return { mode: 'non_indique', extrait: null, origine: null };
 }

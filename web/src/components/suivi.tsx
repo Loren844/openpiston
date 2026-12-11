@@ -3,7 +3,7 @@
 import { BellRing, Check, CheckCircle2, ClipboardCheck, History, Lock, NotebookPen, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CHECKLIST, STATUTS, type EvenementSuivi, type Offre, type PatchSuivi } from '@shared/types';
+import { CHECKLIST, STATUTS, type EvenementSuivi, type Offre, type PatchSuivi, type PointChecklist } from '@shared/types';
 import { useModifierSuivi } from '@/lib/api';
 import { ajouterJours, aujourdhui, dateFr, dateHeureFr } from '@/lib/format';
 import { COULEUR_STATUT, etapeAtteinte, libelleStatut } from '@/lib/statuts';
@@ -58,11 +58,11 @@ export function BadgeRelance({ relance, className }: { relance: string | null; c
 }
 
 /** Statut, date de candidature et relance d'une offre. */
-export function CarteSuivi({ offre, lectureSeule }: { offre: Offre; lectureSeule: boolean }) {
+export function CarteSuivi({ offre, lectureSeule, checklist = CHECKLIST }: { offre: Offre; lectureSeule: boolean; checklist?: PointChecklist[] }) {
   const m = useModifierSuivi(offre.id);
   const id = useId();
   const s = offre.suivi;
-  const bloque = candidatureBloquee(offre);
+  const bloque = candidatureBloquee(offre, checklist);
   const jour = aujourdhui();
   const modifier = (p: PatchSuivi) => m.mutate(p);
   const envoyee = etapeAtteinte(offre.statut) >= 2;
@@ -91,7 +91,7 @@ export function CarteSuivi({ offre, lectureSeule }: { offre: Offre; lectureSeule
                 <Link className="text-accent hover:underline" to={`/offres/${offre.id}/verification`}>
                   vérification avant envoi
                 </Link>{' '}
-                ({nbCoches(s)}/{CHECKLIST.length} points cochés).
+                ({nbCoches(s, checklist)}/{checklist.length} points cochés).
               </p>
             )}
             {s.statut !== null && s.statut !== offre.statutLu && (
@@ -255,14 +255,14 @@ export function Historique({ offre }: { offre: Offre }) {
 }
 
 /** Checklist avant envoi + bouton « candidature faite » (page Vérification). */
-export function ChecklistEnvoi({ offre, lectureSeule }: { offre: Offre; lectureSeule: boolean }) {
+export function ChecklistEnvoi({ offre, lectureSeule, checklist = CHECKLIST }: { offre: Offre; lectureSeule: boolean; checklist?: PointChecklist[] }) {
   const m = useModifierSuivi(offre.id);
   const s = offre.suivi;
   // État local : la case change dès le clic, le serveur suit (et fait foi s'il refuse).
   const [coche, setCoche] = useState<Record<string, boolean>>(s.checklist);
   useEffect(() => setCoche(s.checklist), [s.checklist]);
-  const coches = CHECKLIST.filter((c) => coche[c.id]).length;
-  const complet = coches === CHECKLIST.length;
+  const coches = checklist.filter((c) => coche[c.id]).length;
+  const complet = coches === checklist.length;
   const deja = etapeAtteinte(offre.statut) >= 2;
   const [date, setDate] = useState(aujourdhui());
   const [deplie, setDeplie] = useState(false);
@@ -273,7 +273,7 @@ export function ChecklistEnvoi({ offre, lectureSeule }: { offre: Offre; lectureS
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold">
           <ClipboardCheck aria-hidden className="size-4" /> Checklist avant envoi
           <span className={cn('font-normal tabular-nums', complet ? 'text-ok-fg' : 'text-muted')}>
-            {coches}/{CHECKLIST.length}
+            {coches}/{checklist.length}
           </span>
         </h2>
         {lectureSeule && <LectureSeule />}
@@ -284,7 +284,7 @@ export function ChecklistEnvoi({ offre, lectureSeule }: { offre: Offre; lectureS
         )}
       </div>
       <fieldset disabled={lectureSeule || deja} hidden={deja && !deplie} className="grid gap-x-4 gap-y-1 sm:grid-cols-2 xl:grid-cols-4">
-        {CHECKLIST.map((c) => (
+        {checklist.map((c) => (
           <label key={c.id} title={c.aide} className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 text-[12.5px] hover:bg-surface-2/70 has-disabled:cursor-default">
             <input
               type="checkbox"
@@ -298,7 +298,7 @@ export function ChecklistEnvoi({ offre, lectureSeule }: { offre: Offre; lectureS
             />
             <span>
               <span className="font-medium">{c.libelle}</span>
-              <span className="block text-[11.5px] text-subtle">{c.aide}</span>
+              {c.aide && <span className="block text-[11.5px] text-subtle">{c.aide}</span>}
             </span>
           </label>
         ))}

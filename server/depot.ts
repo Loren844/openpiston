@@ -13,6 +13,8 @@ import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
 import { Questions } from './questions.ts';
 import { Carte } from './carte.ts';
+import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
+import { SourcesVeille } from './sources-veille.ts';
 import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -148,6 +150,10 @@ export class Depot {
   readonly questions: Questions;
   /** Point de départ et lieux placés à la main (/data/carte.json). */
   readonly carte: Carte;
+  /** Checklist avant envoi configurable (/data/checklist.json). */
+  readonly checklist: Checklist;
+  /** Répertoire de sources de veille manuelle (/data/sources.json). */
+  readonly sourcesVeille: SourcesVeille;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -167,6 +173,8 @@ export class Depot {
     this.fichesEntreprises = new FichesEntreprises(dossierDonnees);
     this.questions = new Questions(dossierDonnees);
     this.carte = new Carte(dossierDonnees);
+    this.checklist = new Checklist(dossierDonnees);
+    this.sourcesVeille = new SourcesVeille(dossierDonnees);
     this.jeu = this.lire();
   }
 
@@ -179,8 +187,11 @@ export class Depot {
   get donnees(): JeuDeDonnees {
     const jeu = fusionner(this.jeu, this.suivi);
     const fiches = this.fichesEntreprises;
-    const avertissements = fiches.erreur ? [{ fichier: FICHIER_FICHES_ENTREPRISES, message: fiches.erreur }, ...jeu.avertissements] : jeu.avertissements;
-    return { ...jeu, offres: appliquerEntreprises(jeu.offres, fiches.fiches), avertissements };
+    const checklist = this.checklist.points;
+    const avertissements = [...jeu.avertissements];
+    if (fiches.erreur) avertissements.unshift({ fichier: FICHIER_FICHES_ENTREPRISES, message: fiches.erreur });
+    if (this.checklist.erreur) avertissements.unshift({ fichier: FICHIER_CHECKLIST, message: this.checklist.erreur });
+    return { ...jeu, offres: appliquerEntreprises(jeu.offres, fiches.fiches), checklist, avertissements };
   }
 
   /** Dossier du clone. */

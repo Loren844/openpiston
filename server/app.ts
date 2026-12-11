@@ -207,7 +207,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       if (!offre) return reply.code(404).send({ erreur: 'Offre introuvable : le dépôt a peut-être changé. Rechargez la page.' });
       const documents = new Map(jeu.documents.map((d) => [d.id, d.type] as const));
       try {
-        depot.suivi.appliquer(offre, req.body, documents);
+        depot.suivi.appliquer(offre, req.body, documents, new Date(), depot.checklist.points);
       } catch (e) {
         if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
         throw e;
@@ -287,6 +287,44 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
     prive.get<{ Querystring: { q?: string } }>('/api/carte/villes', async (req) => ({ villes: lesVilles().chercher(String(req.query.q ?? '').slice(0, 100)) }));
     prive.put('/api/carte/depart', async (req, reply) => enCarte(reply, () => depot.carte.definirDepart(req.body ?? null)));
     prive.put('/api/carte/placement', async (req, reply) => enCarte(reply, () => depot.carte.placer(req.body)));
+
+    // --- Checklist avant envoi (/data/checklist.json), jamais dans le dépôt -----------
+    const etatChecklist = () => ({ points: depot.checklist.points, personnalisee: depot.checklist.personnalisee, erreur: depot.checklist.erreur });
+    prive.get('/api/checklist', async () => etatChecklist());
+    prive.put('/api/checklist', async (req, reply) => {
+      try {
+        depot.checklist.enregistrer(req.body);
+        return etatChecklist();
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    });
+    prive.delete('/api/checklist', async (_req, reply) => {
+      try {
+        depot.checklist.reinitialiser();
+        return etatChecklist();
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    });
+
+    // --- Sources de veille manuelle (/data/sources.json), jamais dans le dépôt --------
+    const enSources = async (reply: FastifyReply, fn: () => unknown) => {
+      try {
+        const source = fn();
+        return { source: source ?? null, sources: depot.sourcesVeille.sources };
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    prive.get('/api/sources-veille', async () => ({ sources: depot.sourcesVeille.sources, erreur: depot.sourcesVeille.erreur }));
+    prive.post('/api/sources-veille', async (req, reply) => enSources(reply, () => depot.sourcesVeille.ajouter(req.body)));
+    prive.put<{ Params: { id: string } }>('/api/sources-veille/:id', async (req, reply) => enSources(reply, () => depot.sourcesVeille.modifier(req.params.id, req.body)));
+    prive.delete<{ Params: { id: string } }>('/api/sources-veille/:id', async (req, reply) => enSources(reply, () => depot.sourcesVeille.supprimer(req.params.id)));
+    prive.post<{ Params: { id: string } }>('/api/sources-veille/:id/vue', async (req, reply) => enSources(reply, () => depot.sourcesVeille.marquerVue(req.params.id)));
 
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
@@ -394,6 +432,8 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.fichesEntreprises.recharger();
         depot.questions.recharger();
         depot.carte.recharger();
+        depot.checklist.recharger();
+        depot.sourcesVeille.recharger();
         depot.relireManuelles();
       };
       try {

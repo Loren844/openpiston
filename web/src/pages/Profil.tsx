@@ -2,6 +2,7 @@ import { AtSign, Check, Copy, Download, ExternalLink, FilePen, FileQuestion, Fil
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CvProfil, InfoPerso, ProfilComplet } from '@shared/types';
+import { ChecklistConfigurable } from '@/components/checklist-config';
 import { EntreprisesSuivies } from '@/components/entreprises';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
@@ -597,6 +598,8 @@ export default function PageProfil() {
       </div>
 
       <EntreprisesSuivies />
+
+      <ChecklistConfigurable />
 
       <Carte className="mt-6 px-5 py-6 sm:px-8">
         {data.markdown ? (

@@ -67,7 +67,7 @@ export default function PageVerification() {
       </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <ChecklistEnvoi offre={o} lectureSeule={data.etatSuivi.lectureSeule} />
+        <ChecklistEnvoi offre={o} lectureSeule={data.etatSuivi.lectureSeule} checklist={data.checklist} />
         {/* Grand écran : hauteur bornée pour laisser la place aux PDF. */}
         <div className="min-w-0 lg:max-h-64 lg:overflow-y-auto lg:rounded-xl">
           <CarteControles offreId={o.id} />

@@ -1,7 +1,7 @@
 // Assemblage : journal + fiches + documents → jeu de données de l'application.
 // Fonction pure (le système de fichiers est abstrait par `Lecteur`) pour être testable.
 import { suiviVide, type Avertissement, type JeuDeDonnees, type Offre, type OffreManuelle, type SourceLien } from '../../shared/types.ts';
-import { analyserExperience, analyserSalaire, type TexteSource } from './analyse.ts';
+import { analyserExperience, analyserSalaire, analyserTeletravail, type SourceTeletravail, type TexteSource } from './analyse.ts';
 import { lireDate } from './dates.ts';
 import { inventorierDocuments, rattacherDocuments, scoreDocument, estGenerique, type CibleRattachement } from './documents.ts';
 import { classifier, type ListesEntreprises } from './entreprises.ts';
@@ -69,6 +69,11 @@ function depuisManuelle(m: OffreManuelle, listes: ListesEntreprises): Offre {
       { texte: m.poste, origine: 'poste' },
     ]),
     salaire: analyserSalaire(null, m.texteAnnonce),
+    teletravail: analyserTeletravail([
+      { texte: m.lieu, origine: 'lieu' },
+      { texte: m.texteAnnonce, origine: 'annonce' },
+      { texte: m.poste, origine: 'poste' },
+    ]),
     cv: null,
     lettre: null,
     suivi: suiviVide(),
@@ -241,6 +246,18 @@ export function construireJeu(lecteur: Lecteur, listes: ListesEntreprises, versi
         (f.sections.find((s) => /^(salaire|remuneration)/.test(normaliser(s.titre)))?.contenu.trim() || null))
       : null;
 
+    const sourcesTt: SourceTeletravail[] = [];
+    if (f) {
+      const champTt = trouverChamp(f.champs, /^(teletravail|mode de travail|travail a distance|remote)/);
+      if (champTt) sourcesTt.push({ texte: champTt, origine: 'fiche' });
+      const champContrat = trouverChamp(f.champs, /^contrat/);
+      if (champContrat) sourcesTt.push({ texte: champContrat, origine: 'annonce' });
+    }
+    sourcesTt.push({ texte: lieu, origine: 'lieu' });
+    if (f) sourcesTt.push({ texte: f.texteAnnonce, origine: 'annonce' });
+    sourcesTt.push({ texte: l?.remarques ?? null, origine: 'remarques' });
+    sourcesTt.push({ texte: poste, origine: 'poste' });
+
     return {
       id,
       idDepot: l?.id ?? null,
@@ -278,6 +295,7 @@ export function construireJeu(lecteur: Lecteur, listes: ListesEntreprises, versi
       classification: classifier(entreprise, f?.categorie ?? null, listes),
       experience: analyserExperience(sourcesExp),
       salaire: analyserSalaire(champSalaire, f?.texteAnnonce ?? null),
+      teletravail: analyserTeletravail(sourcesTt),
       cv: null,
       lettre: null,
       suivi: suiviVide(),

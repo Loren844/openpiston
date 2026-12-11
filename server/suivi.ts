@@ -20,6 +20,7 @@ import {
   type JeuDeDonnees,
   type Offre,
   type PatchSuivi,
+  type PointChecklist,
   type Rattachement,
   type Statut,
   type SuiviOffre,
@@ -31,7 +32,7 @@ const VERSION_FORMAT = 1;
 const NOTES_MAX = 20_000;
 const HISTORIQUE_MAX = 300;
 const SAUVEGARDES_GARDEES = 30;
-const IDS_CHECKLIST = new Set(CHECKLIST.map((c) => c.id));
+const RE_ID_CHECKLIST = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const ENTRETIENS_MAX = 30;
 const TEXTE_ENTRETIEN_MAX = 20_000;
 const RE_ID_ENTRETIEN = /^e-[0-9a-f]{8}$/;
@@ -89,7 +90,7 @@ function normaliserEntree(brut: unknown): SuiviOffre {
   if (dateValide(brut.relance)) s.relance = brut.relance;
   if (typeof brut.notes === 'string') s.notes = brut.notes.slice(0, NOTES_MAX);
   if (estObjet(brut.checklist)) {
-    for (const [k, v] of Object.entries(brut.checklist)) if (IDS_CHECKLIST.has(k) && v === true) s.checklist[k] = true;
+    for (const [k, v] of Object.entries(brut.checklist)) if (RE_ID_CHECKLIST.test(k) && v === true) s.checklist[k] = true;
   }
   if (Array.isArray(brut.historique)) {
     s.historique = brut.historique
@@ -161,8 +162,8 @@ function entreeVide(s: SuiviOffre): boolean {
   );
 }
 
-export function checklistComplete(s: SuiviOffre): boolean {
-  return CHECKLIST.every((c) => s.checklist[c.id] === true);
+export function checklistComplete(s: SuiviOffre, points: PointChecklist[] = CHECKLIST): boolean {
+  return points.every((c) => s.checklist[c.id] === true);
 }
 
 export class Suivi {
@@ -276,10 +277,10 @@ export class Suivi {
    * Applique une modification à l'offre `offre` (telle que lue dans le dépôt, avant fusion) et enregistre.
    * `documents` : ids des documents existants, pour valider un rattachement manuel.
    */
-  appliquer(offre: Offre, patch: unknown, documents: Map<string, 'cv' | 'lettre'>, maintenant = new Date()): SuiviOffre {
+  appliquer(offre: Offre, patch: unknown, documents: Map<string, 'cv' | 'lettre'>, maintenant = new Date(), points: PointChecklist[] = CHECKLIST): SuiviOffre {
     this.charger();
     if (this.lectureSeule) throw new ErreurSuivi(423, this.erreur!);
-    const p = validerPatch(patch, documents);
+    const p = validerPatch(patch, documents, points);
     const avant = this.get(offre.id);
     const s: SuiviOffre = structuredClone(avant);
     const horodatage = maintenant.toISOString();
@@ -297,7 +298,7 @@ export class Suivi {
     if (p.statut !== undefined) {
       const effectifAvant = avant.statut ?? offre.statutLu;
       const effectifApres = p.statut ?? offre.statutLu;
-      if (p.statut === 'candidature_faite' && etape(effectifAvant) < 2 && !checklistComplete(s)) {
+      if (p.statut === 'candidature_faite' && etape(effectifAvant) < 2 && !checklistComplete(s, points)) {
         throw new ErreurSuivi(409, 'Cochez toute la checklist de vérification avant d’indiquer la candidature comme faite.');
       }
       if (p.statut !== avant.statut) {
@@ -401,7 +402,7 @@ export class Suivi {
 }
 
 /** Valide le corps d'une requête de modification. Tout champ inconnu ou mal formé est refusé (400). */
-export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettre'>): PatchSuivi {
+export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettre'>, points: PointChecklist[] = CHECKLIST): PatchSuivi {
   if (!estObjet(brut)) throw new ErreurSuivi(400, 'Corps de requête invalide.');
   const autorises = new Set(['statut', 'dateCandidature', 'relance', 'relanceFaite', 'notes', 'checklist', 'rattachement', 'entretien']);
   for (const k of Object.keys(brut)) if (!autorises.has(k)) throw new ErreurSuivi(400, `Champ inconnu : ${k}.`);
@@ -428,8 +429,9 @@ export function validerPatch(brut: unknown, documents: Map<string, 'cv' | 'lettr
   }
   if ('checklist' in brut) {
     if (!estObjet(brut.checklist)) throw new ErreurSuivi(400, 'Checklist invalide.');
+    const idsChecklist = new Set(points.map((c) => c.id));
     for (const [k, v] of Object.entries(brut.checklist)) {
-      if (!IDS_CHECKLIST.has(k) || typeof v !== 'boolean') throw new ErreurSuivi(400, `Point de checklist invalide : ${k}.`);
+      if (!idsChecklist.has(k) || typeof v !== 'boolean') throw new ErreurSuivi(400, `Point de checklist invalide : ${k}.`);
     }
     p.checklist = brut.checklist as Record<string, boolean>;
   }
