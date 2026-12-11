@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowDown, ArrowUp, Bookmark, ChevronsUpDown, FileText, Hand, Inbox, Mail, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Bookmark, ChevronsUpDown, FileText, Hand, Inbox, ListChecks, Mail, Plus, Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CATEGORIES_ENTREPRISE, LIBELLES_CATEGORIE, LIBELLES_MODE_TRAVAIL, MODES_TRAVAIL, type Offre, type Statut } from '@shared/types';
@@ -11,7 +11,7 @@ import { LiensSources } from '@/components/sources';
 import { PanneauSourcesVeille } from '@/components/sources-veille';
 import { PastilleStatut } from '@/components/statut';
 import { BadgeRelance } from '@/components/suivi';
-import { Bouton } from '@/components/ui/button';
+import { Bouton, variantesBouton } from '@/components/ui/button';
 import { Champ, Liste } from '@/components/ui/input';
 import { Touche } from '@/components/ui/kbd';
 import { Squelette } from '@/components/ui/skeleton';
@@ -20,6 +20,7 @@ import { useCarte, useDonnees, useSourcesVeille } from '@/lib/api';
 import { distancesParOffre, formatDistance } from '@/lib/carte';
 import { dateFr } from '@/lib/format';
 import { libelleStatut, ORDRE_STATUT } from '@/lib/statuts';
+import { enregistrerNavigationOffres } from '@/lib/triage';
 import { cn } from '@/lib/utils';
 
 type CleTri = 'poste' | 'entreprise' | 'ville' | 'distance' | 'contrat' | 'publiee' | 'digest' | 'statut';
@@ -186,12 +187,23 @@ export function PageOffres() {
     corps.current?.querySelector<HTMLElement>(`[data-index="${selection}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [selection]);
 
+  const memoriserListe = () => {
+    const qs = params.toString();
+    enregistrerNavigationOffres({
+      ids: filtrees.map((o) => o.id),
+      retour: qs ? `/offres?${qs}` : '/offres',
+    });
+  };
+
   useRaccourcis({
     j: () => setSelection((s) => Math.min(filtrees.length - 1, s + 1)),
     k: () => setSelection((s) => Math.max(0, s - 1)),
     Enter: () => {
       const o = filtrees[selection];
-      if (o) naviguer(`/offres/${o.id}`);
+      if (o) {
+        memoriserListe();
+        naviguer(`/offres/${o.id}`);
+      }
     },
     Escape: () => setSelection(-1),
   });
@@ -207,6 +219,7 @@ export function PageOffres() {
     </Bouton>
   );
   const nbSources = sourcesVeille.data?.sources.length ?? 0;
+  const nbNouvelles = data?.offres.filter((o) => o.statut === 'nouvelle').length ?? 0;
   const total = data?.offres.filter((o) => ecartees || o.statut !== 'ecartee').length ?? 0;
 
   return (
@@ -216,6 +229,12 @@ export function PageOffres() {
         description={data ? `${filtrees.length} affichée${filtrees.length > 1 ? 's' : ''} sur ${total}${ecartees ? ' (écartées comprises)' : ''}` : undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {nbNouvelles > 0 && (
+              <Link to="/offres/triage" className={variantesBouton({ variante: 'principal', taille: 'petit' })}>
+                <ListChecks aria-hidden />
+                Trier les nouvelles ({nbNouvelles})
+              </Link>
+            )}
             <Bouton
               variante={sourcesOuvertes ? 'principal' : 'secondaire'}
               taille="petit"
@@ -416,13 +435,23 @@ export function PageOffres() {
                       key={o.id}
                       data-index={i}
                       aria-selected={selection === i}
-                      onClick={() => naviguer(`/offres/${o.id}`)}
+                      onClick={() => {
+                        memoriserListe();
+                        naviguer(`/offres/${o.id}`);
+                      }}
                       className={cn('cursor-pointer transition-colors hover:bg-surface-2/60', selection === i && 'bg-accent-soft/60 hover:bg-accent-soft/60', o.statut === 'ecartee' && 'text-muted')}
                     >
                       <td className="relative px-3 py-2.5">
                         {selection === i && <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-accent" />}
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <Link to={`/offres/${o.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-foreground hover:underline">
+                          <Link
+                            to={`/offres/${o.id}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              memoriserListe();
+                            }}
+                            className="font-medium text-foreground hover:underline"
+                          >
                             {o.poste ?? <span className="text-subtle italic">poste non indiqué</span>}
                           </Link>
                           <BadgesCible classification={o.classification} compact />
@@ -460,7 +489,11 @@ export function PageOffres() {
           <ul className="space-y-2 md:hidden">
             {filtrees.map((o, i) => (
               <li key={o.id} data-index={i}>
-                <Link to={`/offres/${o.id}`} className={cn('block rounded-xl border border-border bg-surface p-3.5 shadow-xs', selection === i && 'ring-2 ring-ring')}>
+                <Link
+                  to={`/offres/${o.id}`}
+                  onClick={memoriserListe}
+                  className={cn('block rounded-xl border border-border bg-surface p-3.5 shadow-xs', selection === i && 'ring-2 ring-ring')}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-medium leading-snug">{o.poste ?? 'Poste non indiqué'}</p>
                     <PastilleStatut statut={o.statut} className="shrink-0 text-[12px]" />

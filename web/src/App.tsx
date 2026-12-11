@@ -8,6 +8,7 @@ import { PageConnexion, PageInjoignable } from './pages/Connexion';
 import { PageVueEnsemble } from './pages/VueEnsemble';
 import { PageOffres } from './pages/Offres';
 import { PageOffre } from './pages/Offre';
+import { PageTriage } from './pages/Triage';
 import { PageCandidatures } from './pages/Candidatures';
 import { PageStatistiques } from './pages/Statistiques';
 import { PageAgenda } from './pages/Agenda';
@@ -58,6 +59,7 @@ export function Application() {
         <Route element={<Mise />}>
           <Route index element={<PageVueEnsemble />} />
           <Route path="offres" element={<PageOffres />} />
+          <Route path="offres/triage" element={<PageTriage />} />
           <Route path="offres/:id" element={<PageOffre />} />
           <Route path="contacts" element={<PageContacts />} />
           <Route path="entreprises" element={<PageEntreprises />} />

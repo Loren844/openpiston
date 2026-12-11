@@ -56,6 +56,7 @@ interface Element {
 export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Vue d’ensemble', lien: '/', motsCles: 'accueil tableau de bord resume' },
   { titre: 'Offres', lien: '/offres', motsCles: 'annonces liste' },
+  { titre: 'Triage des nouvelles offres', lien: '/offres/triage', motsCles: 'triage inbox trier nouvelles file' },
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
   { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens relances calendrier ics' },
   { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
