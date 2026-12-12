@@ -3,6 +3,31 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 7.1.0 — 2026-12-12
+
+### Ajouté
+
+- **Messages — réception automatique des e-mails de candidatures en lecture seule (`g i`)** (#17) :
+  - Client IMAP-TLS autonome (zéro dépendance externe) strictement en **lecture seule** (`EXAMINE` + `BODY.PEEK[]`) :
+    aucun client SMTP, aucune commande de modification ou de suppression, ne touche même pas au statut lu dans Gmail.
+  - Guide pas-à-pas Gmail intégré directement dans la page *Messages* : création et choix libre du nom du libellé
+    (avec sélection en 1 clic parmi les libellés détectés au test), filtre automatique via l’alias `+candidatures`,
+    création du mot de passe d’application Google et encart détaillant pourquoi la connexion est sûre.
+  - Affichage en **texte brut anti-tracking** (HTML, scripts et images distantes bloqués), détection des liens visio
+    (Meet, Teams, Zoom, Whereby, Webex) et liste des pièces jointes.
+  - Moteur de **rattachement automatique conservateur** (`auto` / `suggestion` / `manuel`) aux offres et contacts
+    selon le contact connu, le domaine pro de l’expéditeur (hors webmails et ATS génériques) ou le nom de l’entreprise.
+  - Intégrations complètes : badge de messages non lus dans le menu latéral, carte *Messages* sur la *Vue d’ensemble*,
+    carte *E-mails reçus* sur chaque fiche *Offre*, ajout 1 clic aux *Contacts*, accès aux *Modèles de réponse*, et
+    indexation dans la recherche globale `Ctrl + K`.
+  - Sécurité stockage : e-mails importés dans `/data/mails.json` (inclus dans la sauvegarde `.zip`, lecture seule `423`
+    si corrompu) ; identifiants isolés dans `/data/imap.json` (droits `0600`), **volontairement exclus des sauvegardes
+    `.zip`** et jamais exposés par l’API. Variables d’environnement `OPENPISTON_IMAP_*` optionnelles.
+
+### Modifié
+
+- Mise à jour complète de `README.md` et `docs/utilisation.md` avec l’ensemble des fonctionnalités des versions 6.2, 7.0 et 7.1.
+
 ## 7.0.0 — 2026-12-11
 
 ### Ajouté
