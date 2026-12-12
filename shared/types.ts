@@ -862,3 +862,76 @@ export interface EtatPieces {
   /** pieces.json illisible : pièces masquées et non modifiables. */
   erreur: string | null;
 }
+
+// --- Boîte de réception IMAP lecture seule (Messages) -------------------------
+
+/** Configuration IMAP exposée à l'interface (le mot de passe n'est jamais renvoyé). */
+export interface ConfigImapPublique {
+  configure: boolean;
+  /** `env` : défini par variables d'environnement ; `fichier` : /data/imap.json ; `aucune` : non configuré. */
+  source: 'env' | 'fichier' | 'aucune';
+  /** Modifiable depuis l'interface (false quand piloté par variables d'environnement). */
+  modifiable: boolean;
+  hote: string;
+  port: number;
+  utilisateur: string;
+  motDePasseConfigure: boolean;
+  /** Nom du dossier ou libellé Gmail à lire (ex. « OpenPiston »). */
+  dossier: string;
+  /** Synchronisation automatique en minutes (0 = manuelle uniquement). */
+  synchroMinutes: number;
+}
+
+export interface PieceJointeMail {
+  nom: string;
+  type: string;
+  taille: number;
+}
+
+/** Un e-mail importé en lecture seule depuis le dossier IMAP configuré (/data/mails.json). */
+export interface MailCandidature {
+  /** `mail-` suivi de 12 caractères hexadécimaux (déterministe pour éviter les doublons). */
+  id: string;
+  uid: number;
+  uidValidity: number;
+  messageId: string | null;
+  /** Horodatage ISO de réception / envoi. */
+  date: string;
+  expediteurNom: string | null;
+  expediteurEmail: string;
+  objet: string;
+  extrait: string;
+  /** Texte brut nettoyé (aucun HTML ni image externe). */
+  texte: string;
+  /** Liens visio repérés dans le texte (Meet, Teams, Zoom…), à titre indicatif. */
+  liensVisio: string[];
+  piecesJointes: PieceJointeMail[];
+  /** État lu dans OpenPiston uniquement (le drapeau \Seen du serveur mail n'est jamais modifié). */
+  lu: boolean;
+  /** Masqué dans OpenPiston uniquement (jamais supprimé sur le serveur mail). */
+  ignore: boolean;
+  /** Rattachement choisi à la main : absent = automatique, null = détaché, sinon ID de l'offre. */
+  offreManuelle?: string | null;
+  importeLe: string;
+}
+
+export interface RattachementMail {
+  offreId: string;
+  confiance: 'auto' | 'suggestion' | 'manuel';
+  raison: string;
+}
+
+export interface MailResolu extends MailCandidature {
+  rattachement: RattachementMail | null;
+  /** Identifiant du contact correspondant dans /data/contacts.json (par adresse e-mail exacte), ou null. */
+  contactId: string | null;
+}
+
+export interface EtatMails {
+  mails: MailResolu[];
+  config: ConfigImapPublique;
+  derniereSynchro: string | null;
+  derniereErreur: string | null;
+  erreurStockage: string | null;
+  enCours: boolean;
+}

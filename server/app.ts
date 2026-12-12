@@ -21,6 +21,7 @@ import { genererIcs } from './agenda.ts';
 import { aujourdhui } from './suivi.ts';
 import { controler } from './controles.ts';
 import { FICHIER_VILLES, Villes } from './geo.ts';
+import type { OptionsImap } from './imap.ts';
 import { readFileSync, statSync } from 'node:fs';
 
 const CSP = [
@@ -37,7 +38,11 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-export function creerApp(config: Config, depot: Depot, options: { logger?: boolean; compilateur?: Compilateur } = {}): FastifyInstance {
+export function creerApp(
+  config: Config,
+  depot: Depot,
+  options: { logger?: boolean; compilateur?: Compilateur; imap?: OptionsImap; autoriserImapLocal?: boolean } = {},
+): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false, trustProxy: false, bodyLimit: 64 * 1024 });
   const limiteur = new LimiteurEssais();
   const dureeMs = config.dureeSessionJours * 86_400_000;
@@ -387,6 +392,47 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
       return reply.send(createReadStream(chemin));
     });
 
+    // --- Boîte de réception IMAP lecture seule (/data/mails.json + /data/imap.json) ----
+    const enMail = async <T>(reply: FastifyReply, fn: () => T | Promise<T>) => {
+      try {
+        return await fn();
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+    };
+    const etatMails = () =>
+      depot.mails.resoudre(depot.donnees.offres, depot.contacts.contacts, depot.fichesEntreprises.fiches);
+    prive.get('/api/mails', async () => etatMails());
+    prive.put('/api/mails/config', async (req, reply) =>
+      enMail(reply, () => ({ config: depot.mails.enregistrerConfig(req.body, options.autoriserImapLocal) })),
+    );
+    prive.delete('/api/mails/config', async (_req, reply) =>
+      enMail(reply, () => ({ config: depot.mails.supprimerConfig() })),
+    );
+    prive.post('/api/mails/tester', async (req, reply) =>
+      enMail(reply, () => depot.mails.tester(req.body, options.imap, options.autoriserImapLocal)),
+    );
+    prive.post('/api/mails/synchroniser', async (_req, reply) =>
+      enMail(reply, async () => {
+        const res = await depot.mails.synchroniser(options.imap);
+        return { ...res, etat: etatMails() };
+      }),
+    );
+    prive.patch<{ Params: { id: string } }>('/api/mails/:id', async (req, reply) =>
+      enMail(reply, () => {
+        depot.mails.modifierMail(req.params.id, req.body);
+        const etat = etatMails();
+        return { mail: etat.mails.find((m) => m.id === req.params.id) ?? null, etat };
+      }),
+    );
+    prive.delete<{ Params: { id: string } }>('/api/mails/:id', async (req, reply) =>
+      enMail(reply, () => {
+        depot.mails.supprimerMail(req.params.id);
+        return { ok: true };
+      }),
+    );
+
     // --- Offres ajoutées à la main (/data/offres.json), jamais dans le dépôt -----------
     const enOffre = async (reply: FastifyReply, fn: () => string | null) => {
       let id: string | null;
@@ -497,6 +543,7 @@ export function creerApp(config: Config, depot: Depot, options: { logger?: boole
         depot.sourcesVeille.recharger();
         depot.modeles.recharger();
         depot.pieces.recharger();
+        depot.mails.recharger();
         depot.relireManuelles();
       };
       try {

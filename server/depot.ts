@@ -17,6 +17,7 @@ import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
 import { SourcesVeille } from './sources-veille.ts';
 import { Modeles } from './modeles.ts';
 import { Pieces } from './pieces.ts';
+import { Mails, type ConfigImapStockee } from './mails.ts';
 import { FICHIER_FICHES_ENTREPRISES, FichesEntreprises, appliquerEntreprises } from './fiches-entreprises.ts';
 
 const DOSSIERS = ['offres', 'cv', 'lettres'];
@@ -160,6 +161,8 @@ export class Depot {
   readonly modeles: Modeles;
   /** Coffre à pièces annexes (/data/pieces.json + /data/pieces/). */
   readonly pieces: Pieces;
+  /** Boîte de réception IMAP lecture seule (/data/mails.json + /data/imap.json). */
+  readonly mails: Mails;
   private erreurClone: string | null = null;
   /** Conflit lors de la dernière synchronisation (vos commits locaux contre ceux du dépôt), ou null. */
   conflit: string | null = null;
@@ -171,6 +174,7 @@ export class Depot {
     private polling = false,
     /** Dépôt à cloner si le dossier ne contient pas encore de clone. */
     private distant: { url: string; branche: string } | null = null,
+    configImapEnv: ConfigImapStockee | null = null,
   ) {
     this.lecteur = new LecteurFs(racine);
     this.suivi = new Suivi(dossierDonnees);
@@ -183,6 +187,7 @@ export class Depot {
     this.sourcesVeille = new SourcesVeille(dossierDonnees);
     this.modeles = new Modeles(dossierDonnees);
     this.pieces = new Pieces(dossierDonnees);
+    this.mails = new Mails(dossierDonnees, configImapEnv);
     this.jeu = this.lire();
   }
 

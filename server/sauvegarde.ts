@@ -17,11 +17,13 @@ import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
 import { FICHIER_SOURCES, SourcesVeille } from './sources-veille.ts';
 import { FICHIER_MODELES, Modeles } from './modeles.ts';
 import { DOSSIER_PIECES, FICHIER_PIECES, Pieces, TAILLE_MAX_PIECE, detecterFormatPiece } from './pieces.ts';
+import { FICHIER_MAILS, Mails } from './mails.ts';
 import { ErreurSuivi, FICHIER_SUIVI, Suivi } from './suivi.ts';
 import type { CopieAuto, ResultatRestauration } from '../shared/types.ts';
 
 export const FORMAT_SAUVEGARDE = 'openpiston-sauvegarde';
 export const MANIFESTE = 'openpiston-sauvegarde.json';
+/** Note de sécurité : imap.json (mot de passe d'application IMAP) est volontairement EXCLU des sauvegardes .zip. */
 export const FICHIERS_JSON = [
   FICHIER_SUIVI,
   FICHIER_INFOS,
@@ -35,6 +37,7 @@ export const FICHIERS_JSON = [
   FICHIER_SOURCES,
   FICHIER_MODELES,
   FICHIER_PIECES,
+  FICHIER_MAILS,
 ] as const;
 const RE_CV = new RegExp(`^${DOSSIER_CV}/[0-9a-f]{16}\\.pdf$`);
 const RE_PIECE = new RegExp(`^${DOSSIER_PIECES}/p-[0-9a-f]{12}\\.(pdf|png|jpg|webp|zip)$`);
@@ -322,6 +325,7 @@ export function restaurerSauvegarde(dossier: string, zip: Buffer, maintenant = n
       if (new Checklist(prep).erreur) problemes.push(`${FICHIER_CHECKLIST} illisible`);
       if (new SourcesVeille(prep).erreur) problemes.push(`${FICHIER_SOURCES} illisible`);
       if (new Modeles(prep).erreur) problemes.push(`${FICHIER_MODELES} illisible`);
+      if (new Mails(prep).erreur) problemes.push(`${FICHIER_MAILS} illisible`);
       const pieces = new Pieces(prep);
       const listePieces = pieces.pieces;
       if (pieces.erreur) problemes.push(`${FICHIER_PIECES} illisible`);

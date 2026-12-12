@@ -10,6 +10,7 @@ import {
   Keyboard,
   LayoutDashboard,
   LogOut,
+  Mail,
   Map as IconeCarte,
   MessageCircleQuestion,
   MessageSquareQuote,
@@ -24,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useDeconnexion, useDonnees, useEtatEditeur, useMeta, useSynchroniser } from '@/lib/api';
+import { useDeconnexion, useDonnees, useEtatEditeur, useMails, useMeta, useSynchroniser } from '@/lib/api';
 import { nbRelancesDues } from '@/lib/suivi';
 import { dateHeureFr } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,7 @@ const NAVIGATION = [
   { to: '/', libelle: 'Vue d’ensemble', icone: LayoutDashboard, raccourci: 'v' },
   { to: '/offres', libelle: 'Offres', icone: Briefcase, raccourci: 'o' },
   { to: '/candidatures', libelle: 'Candidatures', icone: FileCheck2, raccourci: 'c' },
+  { to: '/messages', libelle: 'Messages', icone: Mail, raccourci: 'i' },
   { to: '/agenda', libelle: 'Agenda', icone: CalendarDays, raccourci: 'a' },
   { to: '/questions', libelle: 'Questions', icone: MessageCircleQuestion, raccourci: 'q' },
   { to: '/modeles', libelle: 'Modèles', icone: MessageSquareQuote, raccourci: 'l' },
@@ -54,6 +56,8 @@ const NAVIGATION = [
 function Navigation({ surClic }: { surClic?: () => void }) {
   const { data } = useDonnees();
   const dues = data ? nbRelancesDues(data.offres.filter((o) => o.statut !== 'ecartee')) : 0;
+  const mails = useMails();
+  const mailsNonLus = (mails.data?.mails ?? []).filter((m) => !m.ignore && !m.lu).length;
   const editeur = useEtatEditeur();
   const locaux = editeur.data?.commitsLocaux.length ?? 0;
   const conflit = !!editeur.data?.conflit;
@@ -78,6 +82,12 @@ function Navigation({ surClic }: { surClic?: () => void }) {
             <span className="rounded-full bg-warning-bg px-1.5 text-[11px] font-semibold text-warning-fg tabular-nums" title={`${dues} relance(s) à faire`}>
               {dues}
               <span className="sr-only"> relance{dues > 1 ? 's' : ''} à faire</span>
+            </span>
+          )}
+          {to === '/messages' && mailsNonLus > 0 && (
+            <span className="rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent tabular-nums" title={`${mailsNonLus} message(s) non lu(s)`}>
+              {mailsNonLus}
+              <span className="sr-only"> message{mailsNonLus > 1 ? 's' : ''} non lu{mailsNonLus > 1 ? 's' : ''}</span>
             </span>
           )}
           {to === '/documents' && (conflit || locaux > 0) && (
@@ -168,6 +178,7 @@ function AideRaccourcis({ ouvert, onChange }: { ouvert: boolean; onChange: (o: b
     [<><Touche>g</Touche> <Touche>o</Touche></>, 'Offres'],
     [<><Touche>g</Touche> <Touche>t</Touche></>, 'Triage des nouvelles offres'],
     [<><Touche>g</Touche> <Touche>c</Touche></>, 'Candidatures'],
+    [<><Touche>g</Touche> <Touche>i</Touche></>, 'Messages (e-mails reçus)'],
     [<><Touche>g</Touche> <Touche>a</Touche></>, 'Agenda'],
     [<><Touche>g</Touche> <Touche>q</Touche></>, 'Questions d’entretien'],
     [<><Touche>g</Touche> <Touche>l</Touche></>, 'Modèles de messages'],
@@ -279,6 +290,7 @@ export function Mise() {
     'g o': () => naviguer('/offres'),
     'g t': () => naviguer('/offres/triage'),
     'g c': () => naviguer('/candidatures'),
+    'g i': () => naviguer('/messages'),
     'g d': () => naviguer('/documents'),
     'g s': () => naviguer('/statistiques'),
     'g p': () => naviguer('/profil'),

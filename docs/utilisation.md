@@ -315,6 +315,35 @@ La liste se filtre par texte et par « à reprendre ». Tout est enregistré dan
 le dépôt, et compris dans la sauvegarde. Ce sont des données personnelles de tiers : n’y mettez que ce qui vous sert
 pour votre recherche.
 
+## Messages (`g i`)
+
+La page **Messages** centralise automatiquement les e-mails liés à vos candidatures (accusés de réception, convocations
+d’entretien, tests techniques, réponses) en lisant un **libellé Gmail dédié** (ou n’importe quel dossier IMAP).
+
+- **Lecture seule stricte** : OpenPiston utilise uniquement les commandes IMAP `EXAMINE` et `BODY.PEEK[]`. Aucun client
+  SMTP n’existe dans le code : OpenPiston ne peut ni envoyer de mail, ni supprimer, ni déplacer, ni marquer vos mails
+  comme lus dans Gmail.
+- **Un seul libellé consulté** : vous choisissez librement le nom du libellé (par défaut `OpenPiston`, modifiable à
+  volonté). Un guide pas-à-pas intégré dans la page explique comment créer le libellé dans Gmail, filtrer
+  automatiquement vos candidatures (via l’alias `prenom.nom+candidatures@gmail.com`) et créer un mot de passe
+  d’application Google révocable en 1 clic.
+- **Texte brut anti-tracking** : les e-mails sont affichés en texte brut uniquement — aucun HTML ni image distante
+  n’est chargé (pixels espions et scripts bloqués). Les liens visio (Meet, Teams, Zoom…) et les noms des pièces jointes
+  sont signalés à titre indicatif.
+- **Rattachement automatique conservateur** : chaque message est rattaché à l’offre correspondante (et au contact si son
+  e-mail est connu) selon le contact, le domaine professionnel de l’expéditeur (hors webmails et ATS génériques) ou le
+  nom de l’entreprise dans l’objet. En cas d’ambiguïté entre plusieurs offres actives, OpenPiston propose une *suggestion*
+  à confirmer en 1 clic, et vous pouvez toujours rattacher ou détacher manuellement.
+- **Intégration dans le dashboard** : les messages rattachés s’affichent aussi sur la fiche de l’offre correspondante,
+  un compteur de non-lus apparaît dans la barre latérale et une carte *Messages* s’affiche dans la vue d’ensemble dès
+  qu’un e-mail attend votre attention. Depuis chaque message : ajout 1 clic aux *Contacts* et ouverture des *Modèles de
+  réponse*.
+- **Stockage et sécurité** : les e-mails importés sont enregistrés dans **`/data/mails.json`** (inclus dans la
+  sauvegarde `.zip`). Vos identifiants IMAP sont gardés séparément dans **`/data/imap.json`** (droits `0600`),
+  **volontairement exclus des sauvegardes `.zip`** et jamais renvoyés au navigateur. La configuration peut aussi être
+  fournie par variables d’environnement (`OPENPISTON_IMAP_USER`, `OPENPISTON_IMAP_PASSWORD`, `OPENPISTON_IMAP_HOST`,
+  `OPENPISTON_IMAP_PORT`, `OPENPISTON_IMAP_FOLDER`, `OPENPISTON_IMAP_SYNCHRO_MINUTES`).
+
 ## Recherche globale (`Ctrl + K`)
 
 `Ctrl + K` (`⌘ + K` sur Mac), le bouton *Rechercher…* du menu ou la loupe en haut de l’écran sur téléphone ouvrent
@@ -322,6 +351,7 @@ une palette qui cherche dans :
 
 - les **offres** : poste, entreprise, lieu, contrat, remarques, motif d’écart, texte de l’annonce, notes de suivi,
   entretiens (interlocuteurs, préparation, compte rendu) ;
+- les **messages** : objet, expéditeur, adresse e-mail, texte du message ;
 - les **entreprises** : nom, alias, catégorie, tags, notes ;
 - les **contacts** : nom, entreprise, fonction, e-mail, origine, notes, échanges ;
 - les **questions d’entretien** : question, réponse préparée, entreprise ;
@@ -367,8 +397,11 @@ Rien n’est corrigé tout seul ; les textes sont lus dans les `.tex`, le nombre
 
 
 - **Télécharger la sauvegarde** : un `.zip` avec `suivi.json`, `offres.json`, `contacts.json`, `infos.json`,
-  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `modeles.json`, `pieces.json`, `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`), les pièces annexes (`pieces/`) et un manifeste. Le dépôt n’y est pas (il est sur GitHub), ni les copies
-  automatiques. Il contient vos notes, vos contacts et vos coordonnées : gardez-le en lieu sûr.
+  `entreprises.json`, `fiches-entreprises.json`, `questions.json`, `modeles.json`, `pieces.json`, `mails.json`,
+  `carte.json`, `checklist.json`, `sources.json`, les CV importés (`cv/`), les pièces annexes (`pieces/`) et un manifeste.
+  Le dépôt n’y est pas (il est sur GitHub), ni les copies automatiques, **ni vos identifiants IMAP (`imap.json`)** afin
+  qu’aucun mot de passe d’application ne sorte dans une archive. Il contient vos notes, vos contacts et vos coordonnées :
+  gardez-le en lieu sûr.
 - **Restaurer** : choisissez un `.zip` fait par OpenPiston, confirmez. Tout est vérifié avant de toucher à `/data`
   (zip intact, manifeste, JSON lisibles, PDF valides) ; seuls les fichiers de la liste ci-dessus sont repris, tout
   autre chemin du zip est ignoré. L’état actuel est d’abord copié dans

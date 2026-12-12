@@ -1,8 +1,8 @@
 import * as D from '@radix-ui/react-dialog';
-import { Bookmark, Briefcase, Building2, FileCode2, FolderArchive, LayoutDashboard, MessageCircleQuestion, MessageSquareQuote, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { Bookmark, Briefcase, Building2, FileCode2, FolderArchive, LayoutDashboard, Mail, MessageCircleQuestion, MessageSquareQuote, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useContacts, useDonnees, useFichesEntreprises, useModeles, usePieces, useQuestions, useSourcesVeille } from '@/lib/api';
+import { useContacts, useDonnees, useFichesEntreprises, useMails, useModeles, usePieces, useQuestions, useSourcesVeille } from '@/lib/api';
 import { regrouperEntreprises } from '@/lib/entreprises';
 import { rechercher, type Resultat, type TypeResultat } from '@/lib/recherche';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { Touche } from './ui/kbd';
 const GROUPES: Record<TypeResultat, { libelle: string; icone: LucideIcon }> = {
   page: { libelle: 'Pages', icone: LayoutDashboard },
   offre: { libelle: 'Offres', icone: Briefcase },
+  mail: { libelle: 'Messages', icone: Mail },
   entreprise: { libelle: 'Entreprises', icone: Building2 },
   contact: { libelle: 'Contacts', icone: UserRound },
   question: { libelle: 'Questions d’entretien', icone: MessageCircleQuestion },
@@ -34,7 +35,7 @@ export function useOuvrirRecherche(ouvrir: () => void) {
   }, [ouvrir]);
 }
 
-/** Palette de recherche : pages, offres, entreprises, contacts, questions, modèles, pièces, sources et documents, dans les données déjà chargées. */
+/** Palette de recherche : pages, offres, messages, entreprises, contacts, questions, modèles, pièces, sources et documents, dans les données déjà chargées. */
 export function RechercheGlobale({ ouvert, onChange }: { ouvert: boolean; onChange: (o: boolean) => void }) {
   return (
     <D.Root open={ouvert} onOpenChange={onChange}>
@@ -62,6 +63,7 @@ function Palette({ fermer }: { fermer: () => void }) {
   const modeles = useModeles();
   const pieces = usePieces();
   const sourcesVeille = useSourcesVeille();
+  const mails = useMails();
   const naviguer = useNavigate();
   const id = useId();
   const liste = useRef<HTMLUListElement>(null);
@@ -81,8 +83,9 @@ function Palette({ fermer }: { fermer: () => void }) {
         modeles: modeles.data?.modeles ?? [],
         pieces: pieces.data?.pieces ?? [],
         sourcesVeille: sourcesVeille.data?.sources ?? [],
+        mails: mails.data?.mails ?? [],
       }),
-    [q, donnees.data, contacts.data, entreprises, questions.data, modeles.data, pieces.data, sourcesVeille.data],
+    [q, donnees.data, contacts.data, entreprises, questions.data, modeles.data, pieces.data, sourcesVeille.data, mails.data],
   );
 
   useEffect(() => setActif(0), [q]);
@@ -110,7 +113,7 @@ function Palette({ fermer }: { fermer: () => void }) {
     }
   };
 
-  const chargement = donnees.isPending || contacts.isPending || fiches.isPending || questions.isPending || modeles.isPending || pieces.isPending || sourcesVeille.isPending;
+  const chargement = donnees.isPending || contacts.isPending || fiches.isPending || questions.isPending || modeles.isPending || pieces.isPending || sourcesVeille.isPending || mails.isPending;
   const idListe = `${id}-resultats`;
   const idOption = (i: number) => `${id}-r${i}`;
 

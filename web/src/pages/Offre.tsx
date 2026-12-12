@@ -20,6 +20,7 @@ import { LIBELLES_MODE_TRAVAIL } from "@shared/types";
 import { BadgesCible } from "@/components/badges";
 import { CarteContactsOffre } from "@/components/contacts";
 import { CarteEntretiens } from "@/components/entretiens";
+import { CarteMailsOffre } from "@/components/mails";
 import { DialogueCopierModele } from "@/components/modeles";
 import { CartePiecesOffre } from "@/components/pieces";
 import { CartePackage } from "@/components/package";
@@ -409,6 +410,7 @@ export function PageOffre() {
           {(o.statut === "offre" || aDesConditions(o)) && (
             <CartePackage offre={o} lectureSeule={lectureSeule} />
           )}
+          <CarteMailsOffre offre={o} />
 
           <Section titre="Texte de l’annonce">
             {texteAnnonce ? (
