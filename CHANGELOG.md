@@ -3,6 +3,26 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 7.2.0 — 2026-12-12
+
+### Amélioré
+
+- **Refonte complète de l’expérience mobile & PWA** (#18) :
+  - **Barre de navigation basse fixe** sur téléphone (*Accueil*, *Offres*, *Suivi* avec badge relances, *Messages* avec
+    badge non-lus, *Plus*), gestion des zones sûres (`safe-area-inset-top/bottom`) et **tiroir latéral scrollable**.
+  - **Modales en bottom-sheet scrollables** (`max-h-[90dvh]`) ancrées en bas sur mobile et palette de recherche globale
+    adaptée au téléphone.
+  - **Anti-zoom iOS & confort tactile** : champs et listes à 16 px sur mobile, boutons agrandis au doigt, `touch-action:
+    manipulation` et suppression des débordements horizontaux.
+  - **Offres** : ajout d’un **sélecteur de tri mobile** (date, statut, entreprise, poste, ville, distance, contrat +
+    inversion asc/desc), filtres en colonne unique avec libellés de dates, et cartes mobiles enrichies.
+  - **Triage (`g t`)** : **barre de décision fixe au pouce** juste au-dessus de la navigation basse (*Écarter*,
+    *Retenir*, *Postuler*, *Passer*).
+  - **Candidatures** : **Kanban avec `scroll-snap`** colonne par colonne + **pilules de saut rapide** en haut et
+    flèches agrandies ; colonne **Critère `sticky left-0`** dans le Comparateur ; sélecteur de vue pleine largeur.
+  - **Vue d’ensemble, Offre, Messages & Agenda** : suppression des écrasements de titres par les badges sur écran
+    étroit, onglets *Messages* défilables horizontalement et boutons d’actions principaux adaptés mobile.
+
 ## 7.1.0 — 2026-12-12
 
 ### Ajouté
