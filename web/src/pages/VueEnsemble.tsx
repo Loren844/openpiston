@@ -1,17 +1,18 @@
-import { AlertCircle, ArrowRight, BellRing, CalendarDays, FileQuestion, Hourglass, Inbox, ListChecks, Star } from 'lucide-react';
+import { AlertCircle, ArrowRight, BellRing, CalendarDays, FileQuestion, Hourglass, Inbox, ListChecks, Mail, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BadgesCible } from '@/components/badges';
 import { EtatVide } from '@/components/etat-vide';
 import { AvecTableau, BarresHorizontales, Colonnes, TableauSimple } from '@/components/graphiques';
 import { EntetePage } from '@/components/layout';
 import { PastilleStatut } from '@/components/statut';
+import { Badge } from '@/components/ui/badge';
 import { Bouton, variantesBouton } from '@/components/ui/button';
 import { Carte, CorpsCarte, EnteteCarte, TitreCarte } from '@/components/ui/card';
 import { Squelette } from '@/components/ui/skeleton';
 import { evenementsAgenda, sectionsAgenda } from '@/lib/agenda';
-import { useContacts, useDonnees, useModifierSuiviOffre } from '@/lib/api';
+import { useContacts, useDonnees, useMails, useModifierSuiviOffre } from '@/lib/api';
 import { LigneAgenda } from './Agenda';
-import { aujourdhui, dateFr, pluriel, pourcentage } from '@/lib/format';
+import { aujourdhui, dateFr, dateHeureFr, pluriel, pourcentage } from '@/lib/format';
 import { activiteParSemaine, compteurs, entonnoir } from '@/lib/indicateurs';
 import { candidaturesDormantes, lireSeuilDormante } from '@/lib/suivi';
 import { enregistrerNavigationOffres } from '@/lib/triage';
@@ -36,6 +37,7 @@ function Tuile({ libelle, valeur, detail, href }: { libelle: string; valeur: num
 export function PageVueEnsemble() {
   const { data, isPending, error } = useDonnees();
   const contacts = useContacts();
+  const mails = useMails();
   const modifierSuivi = useModifierSuiviOffre();
 
   if (isPending)
@@ -73,6 +75,10 @@ export function PageVueEnsemble() {
   const cetteSemaine = [...agenda.enRetard, ...agenda.aujourdhui, ...agenda.semaine];
   const seuilDormante = lireSeuilDormante();
   const dormantes = candidaturesDormantes(offres, seuilDormante);
+  const mailsActifs = (mails.data?.mails ?? []).filter((m) => !m.ignore);
+  const mailsNonLus = mailsActifs.filter((m) => !m.lu);
+  const mailsARattacher = mailsActifs.filter((m) => !m.rattachement || m.rattachement.confiance === 'suggestion');
+  const mailsAttention = mailsNonLus.length > 0 ? mailsNonLus : mailsARattacher;
   const lectureSeule = data.etatSuivi.lectureSeule;
   const jour = aujourdhui();
 
@@ -188,6 +194,37 @@ export function PageVueEnsemble() {
         </Carte>
 
         <div className="min-w-0 space-y-6">
+          {mailsAttention.length > 0 && (
+            <Carte>
+              <EnteteCarte>
+                <TitreCarte className="flex items-center gap-1.5">
+                  <Mail aria-hidden className="size-4 text-accent" />
+                  Messages
+                  {mailsNonLus.length > 0 && <Badge ton="accent">{pluriel(mailsNonLus.length, 'non lu')}</Badge>}
+                  {mailsARattacher.length > 0 && <Badge ton="attention">{mailsARattacher.length} à rattacher</Badge>}
+                </TitreCarte>
+                <Link to="/messages" className="text-[13px] text-accent hover:underline">
+                  Ouvrir
+                </Link>
+              </EnteteCarte>
+              <CorpsCarte>
+                <ul className="-my-1.5 divide-y divide-border">
+                  {mailsAttention.slice(0, 4).map((m) => (
+                    <li key={m.id} className="py-2">
+                      <Link to={`/messages?m=${m.id}#${m.id}`} className="block space-y-0.5 hover:underline">
+                        <p className="truncate text-[13px] font-medium">{m.objet}</p>
+                        <p className="flex items-center justify-between gap-2 text-[12px] text-muted">
+                          <span className="truncate">{m.expediteurNom ?? m.expediteurEmail}</span>
+                          <span className="shrink-0 text-[11px] text-subtle tabular-nums">{dateHeureFr(m.date)}</span>
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CorpsCarte>
+            </Carte>
+          )}
+
           <Carte>
             <EnteteCarte>
               <TitreCarte className="flex items-center gap-1.5">

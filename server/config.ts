@@ -1,5 +1,6 @@
 // Configuration lue dans l'environnement. Aucun secret n'a de valeur par défaut.
 import { randomBytes } from 'node:crypto';
+import { validerConfigImap, type ConfigImapStockee } from './mails.ts';
 
 export interface Config {
   motDePasse: string;
@@ -24,6 +25,8 @@ export interface Config {
   pushManuel: boolean;
   /** Auteur des commits de l'éditeur. */
   identiteGit: { nom: string; email: string };
+  /** Configuration IMAP lecture seule optionnelle via variables d'environnement. */
+  imap?: ConfigImapStockee | null;
   /** Variables encore nommées VEILLE_… (ancien nom de l'application), acceptées mais à renommer. */
   anciennesVariables: string[];
 }
@@ -74,6 +77,28 @@ export function lireConfig(brut: NodeJS.ProcessEnv = process.env): Config {
   const emailGit = (env.OPENPISTON_GIT_EMAIL ?? '').trim() || 'openpiston@localhost';
   if (nomGit.length > 100 || /[<>\n\r]/.test(nomGit)) throw new Error('OPENPISTON_GIT_NOM invalide.');
   if (!/^[^\s<>@]+@[^\s<>@]+$/.test(emailGit)) throw new Error('OPENPISTON_GIT_EMAIL invalide.');
+
+  let imap: ConfigImapStockee | null = null;
+  const imapUser = (env.OPENPISTON_IMAP_USER ?? '').trim();
+  const imapPass = (env.OPENPISTON_IMAP_PASSWORD ?? '').trim();
+  if (imapUser || imapPass) {
+    if (!imapUser || !imapPass) {
+      throw new Error('OPENPISTON_IMAP_USER et OPENPISTON_IMAP_PASSWORD doivent être définis ensemble.');
+    }
+    imap = validerConfigImap(
+      {
+        hote: (env.OPENPISTON_IMAP_HOST ?? 'imap.gmail.com').trim(),
+        port: Number(env.OPENPISTON_IMAP_PORT ?? 993),
+        utilisateur: imapUser,
+        motDePasse: imapPass,
+        dossier: (env.OPENPISTON_IMAP_FOLDER ?? 'OpenPiston').trim() || 'OpenPiston',
+        synchroMinutes: env.OPENPISTON_IMAP_SYNCHRO_MINUTES !== undefined ? Number(env.OPENPISTON_IMAP_SYNCHRO_MINUTES) : 15,
+      },
+      null,
+      true,
+    );
+  }
+
   const secret = env.OPENPISTON_SESSION_SECRET;
   return {
     motDePasse,
@@ -94,6 +119,7 @@ export function lireConfig(brut: NodeJS.ProcessEnv = process.env): Config {
     synchroMinutes: synchroMinutes === 0 ? 0 : Math.max(5, synchroMinutes),
     pushManuel: /^(oui|1|true|yes)$/i.test((env.OPENPISTON_PUSH_MANUEL ?? '').trim()),
     identiteGit: { nom: nomGit, email: emailGit },
+    imap,
     anciennesVariables: anciennes,
   };
 }

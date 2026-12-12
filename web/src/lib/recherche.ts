@@ -7,6 +7,7 @@ import {
   LIBELLES_QUESTION,
   type Contact,
   type DocumentCandidature,
+  type MailResolu,
   type ModeleMessage,
   type Offre,
   type PieceAnnexe,
@@ -33,7 +34,7 @@ export const correspond = (texteNormalise: string, mots: string[]) => mots.every
 
 // --- Recherche globale -----------------------------------------------------------
 
-export type TypeResultat = 'page' | 'offre' | 'entreprise' | 'contact' | 'question' | 'modele' | 'piece' | 'source' | 'document';
+export type TypeResultat = 'page' | 'offre' | 'mail' | 'entreprise' | 'contact' | 'question' | 'modele' | 'piece' | 'source' | 'document';
 
 export interface Resultat {
   type: TypeResultat;
@@ -71,6 +72,7 @@ export const PAGES: { titre: string; lien: string; motsCles: string }[] = [
   { titre: 'Triage des nouvelles offres', lien: '/offres/triage', motsCles: 'triage inbox trier nouvelles file' },
   { titre: 'Candidatures', lien: '/candidatures', motsCles: 'kanban tableau relances envoyees' },
   { titre: 'Comparateur d’offres', lien: '/candidatures?vue=comparateur', motsCles: 'comparer comparateur package salaire conditions avantages negociation' },
+  { titre: 'Messages (e-mails)', lien: '/messages', motsCles: 'mails emails gmail imap boite reception recruteurs libelle' },
   { titre: 'Agenda', lien: '/agenda', motsCles: 'entretiens tests techniques relances calendrier ics' },
   { titre: 'Entreprises', lien: '/entreprises', motsCles: 'societes categories tags startup pme eti esn grands groupes cabinets' },
   { titre: 'Carte', lien: '/carte', motsCles: 'map monde distance km lieu depart vie expatriation' },
@@ -221,6 +223,22 @@ function elementsDocument(d: DocumentCandidature): Element {
   };
 }
 
+function elementsMail(m: MailResolu): Element {
+  return {
+    type: 'mail',
+    cle: `ml:${m.id}`,
+    titre: m.objet,
+    sousTitre: [m.expediteurNom ?? m.expediteurEmail, m.expediteurNom ? m.expediteurEmail : null].filter(Boolean).join(' · '),
+    lien: `/messages?m=${encodeURIComponent(m.id)}#${m.id}`,
+    champs: [
+      { nom: 'Objet', texte: m.objet, titre: true },
+      { nom: 'Expéditeur', texte: m.expediteurNom, titre: true },
+      { nom: 'E-mail', texte: m.expediteurEmail, visible: true },
+      { nom: 'Message', texte: m.texte },
+    ],
+  };
+}
+
 /** Un extrait d'environ 90 caractères autour du premier mot trouvé. */
 export function extraire(texte: string, mot: string): string {
   // Une fois les espaces fusionnés, retirer les accents ne change pas la longueur d'un texte en français :
@@ -233,7 +251,7 @@ export function extraire(texte: string, mot: string): string {
   return `${debut > 0 ? '…' : ''}${plat.slice(debut, fin).trim()}${fin < plat.length ? '…' : ''}`;
 }
 
-/** Cherche dans les pages, les offres, les entreprises, les contacts, les questions, les modèles, les pièces annexes, les sources de veille et les documents. Tous les mots doivent apparaître. */
+/** Cherche dans les pages, les offres, les messages, les entreprises, les contacts, les questions, les modèles, les pièces annexes, les sources de veille et les documents. Tous les mots doivent apparaître. */
 export function rechercher(
   q: string,
   sources: {
@@ -245,14 +263,16 @@ export function rechercher(
     modeles?: ModeleMessage[];
     pieces?: PieceAnnexe[];
     sourcesVeille?: SourceVeille[];
+    mails?: MailResolu[];
   },
-  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, entreprise: 4, contact: 5, question: 4, modele: 4, piece: 4, source: 4, document: 5 },
+  max: Partial<Record<TypeResultat, number>> = { page: 3, offre: 8, mail: 5, entreprise: 4, contact: 5, question: 4, modele: 4, piece: 4, source: 4, document: 5 },
 ): Resultat[] {
   const mots = motsRecherche(q);
   if (!mots.length) return [];
   const elements: Element[] = [
     ...PAGES.map((p) => ({ type: 'page' as const, cle: `p:${p.lien}`, titre: p.titre, sousTitre: 'Page', lien: p.lien, champs: [{ nom: 'Page', texte: `${p.titre} ${p.motsCles}`, titre: true }] })),
     ...sources.offres.map(elementsOffre),
+    ...(sources.mails ?? []).filter((m) => !m.ignore).map(elementsMail),
     ...(sources.entreprises ?? []).map(elementsEntreprise),
     ...sources.contacts.map(elementsContact),
     ...(sources.questions ?? []).map(elementsQuestion),
@@ -278,7 +298,7 @@ export function rechercher(
     }
     res.push({ type: el.type, cle: el.cle, titre: el.titre, sousTitre: el.sousTitre, lien: el.lien, extrait, score });
   }
-  const ordre: TypeResultat[] = ['page', 'offre', 'entreprise', 'contact', 'question', 'modele', 'piece', 'source', 'document'];
+  const ordre: TypeResultat[] = ['page', 'offre', 'mail', 'entreprise', 'contact', 'question', 'modele', 'piece', 'source', 'document'];
   return ordre.flatMap((t) =>
     res
       .filter((r) => r.type === t)

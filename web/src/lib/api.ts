@@ -7,11 +7,14 @@ import type {
   ChampsPieceAnnexe,
   ChampsQuestion,
   ChampsSourceVeille,
+  ConfigImapPublique,
   EtatCarte,
   EtatChecklist,
+  EtatMails,
   EtatModeles,
   EtatPieces,
   EtatSourcesVeille,
+  MailResolu,
   ModeleMessage,
   PieceAnnexe,
   PointChecklist,
@@ -669,3 +672,88 @@ export function useActionPiece() {
     onSuccess: (r) => qc.setQueryData<EtatPieces>(['pieces'], { pieces: r.pieces, erreur: null }),
   });
 }
+
+// --- Boîte de réception IMAP lecture seule (Messages) -------------------------
+
+export interface SaisieConfigImap {
+  hote: string;
+  port: number;
+  utilisateur: string;
+  motDePasse?: string;
+  dossier: string;
+  synchroMinutes: number;
+}
+
+export interface ResultatTestImap {
+  ok: boolean;
+  dossier: string;
+  nbMessages?: number;
+  dossiers: string[];
+  erreur?: string;
+}
+
+export function useMails() {
+  return useQuery({
+    queryKey: ['mails'],
+    queryFn: () => requete<EtatMails>('/api/mails'),
+    refetchInterval: 60_000,
+  });
+}
+
+export function useConfigImap() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { action: 'enregistrer'; config: SaisieConfigImap } | { action: 'supprimer' }) =>
+      a.action === 'enregistrer'
+        ? requete<{ config: ConfigImapPublique }>('/api/mails/config', { method: 'PUT', body: JSON.stringify(a.config) })
+        : requete<{ config: ConfigImapPublique }>('/api/mails/config', { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['mails'] }),
+  });
+}
+
+export function useTesterImap() {
+  return useMutation({
+    mutationFn: (config?: SaisieConfigImap) =>
+      requete<ResultatTestImap>('/api/mails/tester', {
+        method: 'POST',
+        body: JSON.stringify(config ?? {}),
+      }),
+  });
+}
+
+export function useSynchroniserMails() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      requete<{ ajoutes: number; total: number; derniereSynchro: string; etat: EtatMails }>('/api/mails/synchroniser', {
+        method: 'POST',
+        body: '{}',
+      }),
+    onSuccess: (r) => qc.setQueryData<EtatMails>(['mails'], r.etat),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['mails'] }),
+  });
+}
+
+export type ActionMail =
+  | { action: 'modifier'; id: string; patch: { lu?: boolean; ignore?: boolean; offreId?: string | null } }
+  | { action: 'supprimer'; id: string };
+
+type ReponseActionMail = { mail?: MailResolu | null; etat?: EtatMails; ok?: true };
+
+export function useActionMail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: ActionMail): Promise<ReponseActionMail> =>
+      a.action === 'modifier'
+        ? requete<{ mail: MailResolu | null; etat: EtatMails }>(`/api/mails/${encodeURIComponent(a.id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(a.patch),
+          })
+        : requete<{ ok: true }>(`/api/mails/${encodeURIComponent(a.id)}`, { method: 'DELETE' }),
+    onSuccess: (r) => {
+      if (r.etat) qc.setQueryData<EtatMails>(['mails'], r.etat);
+      else qc.invalidateQueries({ queryKey: ['mails'] });
+    },
+  });
+}
+

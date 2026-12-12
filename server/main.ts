@@ -17,6 +17,7 @@ const depot = new Depot(
   config.donnees,
   config.surveillancePolling,
   config.urlGit ? { url: config.urlGit, branche: config.brancheGit } : null,
+  config.imap ?? null,
 );
 await depot.recharger();
 if (config.urlGit) {
@@ -34,6 +35,11 @@ if (config.synchroMinutes > 0) {
   console.log(`[openpiston] synchronisation automatique toutes les ${config.synchroMinutes} min.`);
 }
 
+// Vérifie chaque minute si une synchronisation IMAP lecture seule est due (si activée dans la config).
+const minuterieMails = setInterval(() => {
+  void depot.mails.verifierSynchroAuto();
+}, 60_000);
+
 const app = creerApp(config, depot, { logger: (process.env.OPENPISTON_LOG ?? process.env.VEILLE_LOG) === '1' });
 const d = depot.donnees;
 console.log(
@@ -50,6 +56,7 @@ console.log(`[openpiston] à l’écoute sur ${config.hote}:${config.port}`);
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
     if (minuterieSynchro) clearInterval(minuterieSynchro);
+    clearInterval(minuterieMails);
     await depot.fermer();
     await app.close();
     process.exit(0);

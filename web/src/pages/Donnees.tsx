@@ -25,6 +25,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'sources.json': 'Sources de veille manuelle (recherches, pages carrières)',
   'modeles.json': 'Bibliothèque de modèles de messages et réponses courtes ATS',
   'pieces.json': 'Coffre à pièces annexes (diplômes, attestations, portfolio…)',
+  'mails.json': 'E-mails de candidatures importés en lecture seule (vos identifiants IMAP dans imap.json restent exclus des sauvegardes)',
 };
 
 export function taille(octets: number): string {
