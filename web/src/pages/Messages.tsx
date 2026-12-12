@@ -181,8 +181,8 @@ export function PageMessages() {
 
       {(etat.config.configure || etat.mails.length > 0) && (
         <section aria-label="Boîte de réception" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filtrer les messages">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="no-scrollbar -mx-3.5 flex flex-nowrap gap-1 overflow-x-auto px-3.5 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Filtrer les messages">
               {onglets.map((o) => (
                 <button
                   key={o.id}
@@ -191,7 +191,7 @@ export function PageMessages() {
                   aria-selected={filtre === o.id}
                   onClick={() => setFiltre(o.id)}
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors',
+                    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors sm:h-8 sm:px-2.5',
                     filtre === o.id
                       ? 'bg-surface-2 text-foreground'
                       : 'text-muted hover:bg-surface-2/60 hover:text-foreground',

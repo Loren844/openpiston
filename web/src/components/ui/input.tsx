@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type SelectHTMLAttributes, type T
 import { cn } from '@/lib/utils';
 
 const base =
-  'h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground shadow-xs placeholder:text-subtle transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50';
+  'h-10 w-full rounded-md border border-border bg-surface px-3 text-base text-foreground shadow-xs placeholder:text-subtle transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:h-9 sm:text-sm';
 
 export const Champ = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(base, className)} {...props} />

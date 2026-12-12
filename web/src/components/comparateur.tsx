@@ -304,14 +304,17 @@ export function ComparateurOffres({ offres }: { offres: Offre[] }) {
       ) : (
         <Carte className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+            <table className="w-full min-w-[540px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-surface-2/60">
-                  <th scope="col" className="w-44 px-4 py-3 text-[12px] font-medium text-muted align-top">
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-10 w-32 bg-surface-2 px-3 py-3 text-[12px] font-medium text-muted align-top shadow-[1px_0_0_var(--border)] sm:w-44 sm:px-4"
+                  >
                     Critère
                   </th>
                   {selectionnees.map((o) => (
-                    <th key={o.id} scope="col" className="min-w-52 border-l border-border px-4 py-3 align-top font-normal">
+                    <th key={o.id} scope="col" className="min-w-48 border-l border-border px-3.5 py-3 align-top font-normal sm:min-w-52 sm:px-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
                           <PastilleStatut statut={o.statut} />
@@ -336,11 +339,14 @@ export function ComparateurOffres({ offres }: { offres: Offre[] }) {
               <tbody className="divide-y divide-border">
                 {lignes.map((ligne) => (
                   <tr key={ligne.cle} className="align-top">
-                    <th scope="row" className="bg-surface-2/25 px-4 py-3 text-[12px] font-medium text-muted">
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 bg-surface px-3 py-3 text-[12px] font-medium text-muted shadow-[1px_0_0_var(--border)] sm:px-4"
+                    >
                       {ligne.libelle}
                     </th>
                     {selectionnees.map((o) => (
-                      <td key={o.id} className="border-l border-border px-4 py-3">
+                      <td key={o.id} className="border-l border-border px-3.5 py-3 sm:px-4">
                         {ligne.cellule(o)}
                       </td>
                     ))}

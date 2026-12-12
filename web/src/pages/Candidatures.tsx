@@ -44,13 +44,13 @@ function ChoixStatut({ o, lectureSeule, checklist }: { o: Offre; lectureSeule: b
   const id = useId();
   const bloque = candidatureBloquee(o, checklist);
   return (
-    <div className="w-44 shrink-0">
+    <div className="w-full shrink-0 sm:w-44">
       <label htmlFor={id} className="sr-only">
         Statut de {o.poste}
       </label>
       <Liste
         id={id}
-        className="h-8 text-[12.5px]"
+        className="sm:h-8 sm:text-[12.5px]"
         value={o.statut}
         disabled={lectureSeule || m.isPending}
         onChange={(e) => m.mutate({ statut: e.target.value as Statut })}
@@ -83,8 +83,8 @@ function LigneCandidature({
   const envoyee = etapeAtteinte(o.statut) >= 2;
   const d = o.suivi.dateCandidature;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-      <div className="min-w-0 flex-1 basis-64">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-3.5 sm:px-4 sm:py-3">
+      <div className="min-w-0 flex-1 basis-full sm:basis-64">
         <Link to={`/offres/${o.id}`} className="group flex flex-wrap items-center gap-1.5 text-sm font-medium hover:underline">
           {o.poste ?? 'Poste non indiqué'} <BadgesCible classification={o.classification} compact />
           <BadgeDormante offre={o} seuil={seuilDormante} />
@@ -95,7 +95,7 @@ function LigneCandidature({
           {o.ville ? ` · ${o.ville}` : ''}
         </p>
       </div>
-      <div className="w-56 text-[12px] text-muted">
+      <div className="w-full text-[12px] text-muted sm:w-56">
         <p className="truncate">
           CV : {o.cv ? <span className="text-foreground">{noms(o.cv.documentId)}</span> : <span className="text-subtle italic">aucun</span>}
         </p>
@@ -103,7 +103,7 @@ function LigneCandidature({
           Lettre : {o.lettre ? <span className="text-foreground">{noms(o.lettre.documentId)}</span> : <span className="text-subtle italic">aucune</span>}
         </p>
       </div>
-      <div className="w-44 text-[12px]">
+      <div className="w-full text-[12px] sm:w-44">
         {envoyee ? (
           d ? (
             <p className="text-muted">
@@ -291,16 +291,19 @@ function ChoixVue({
     { v: 'comparateur' as const, libelle: 'Comparateur', icone: Scale, badge: nbComparables >= 2 ? nbComparables : null },
   ];
   return (
-    <div role="group" aria-label="Affichage" className="inline-flex rounded-md border border-border bg-surface p-0.5 shadow-xs">
+    <div role="group" aria-label="Affichage" className="inline-flex w-full rounded-md border border-border bg-surface p-0.5 shadow-xs sm:w-auto">
       {options.map(({ v, libelle, icone: Icone, badge }) => (
         <button
           key={v}
           type="button"
           aria-pressed={vue === v}
           onClick={() => choisir(v)}
-          className={cn('inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[13px] text-muted hover:text-foreground', vue === v && 'bg-surface-2 font-medium text-foreground')}
+          className={cn(
+            'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded px-2.5 text-[13px] text-muted hover:text-foreground sm:h-7 sm:flex-none',
+            vue === v && 'bg-surface-2 font-medium text-foreground',
+          )}
         >
-          <Icone aria-hidden className="size-4" /> {libelle}
+          <Icone aria-hidden className="size-4 shrink-0" /> <span className="truncate">{libelle}</span>
           {badge != null && (
             <span className="rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent tabular-nums">
               {badge}

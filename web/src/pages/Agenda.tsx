@@ -28,7 +28,7 @@ export function LigneAgenda({ e, jour = aujourdhui(), avecDate = false }: { e: E
     .map((cid) => donneesContacts?.contacts.find((c) => c.id === cid))
     .filter((c): c is Contact => !!c);
   return (
-    <li className="flex items-start gap-3 py-2 text-[13px]">
+    <li className="flex items-start gap-2.5 py-2.5 text-[13px] sm:gap-3 sm:py-2">
       <span className={cn('w-12 shrink-0 pt-px text-right text-[12px] tabular-nums', retard && !testFini ? 'font-medium text-warning-fg' : 'text-muted')}>
         {avecDate ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${e.date}T00:00:00Z`)) : (e.heure ?? 'journée')}
       </span>

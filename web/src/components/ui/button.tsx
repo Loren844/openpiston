@@ -3,7 +3,7 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 export const variantesBouton = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variante: {
@@ -13,10 +13,10 @@ export const variantesBouton = cva(
         lien: 'text-accent underline-offset-4 hover:underline px-0',
       },
       taille: {
-        normal: 'h-9 px-3.5',
-        petit: 'h-8 px-2.5 text-[13px]',
-        icone: 'size-9',
-        iconePetit: 'size-8',
+        normal: 'h-10 px-3.5 sm:h-9',
+        petit: 'h-9 px-3 text-[13px] sm:h-8 sm:px-2.5',
+        icone: 'size-10 sm:size-9',
+        iconePetit: 'size-9 sm:size-8',
       },
     },
     defaultVariants: { variante: 'secondaire', taille: 'normal' },

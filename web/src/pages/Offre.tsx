@@ -299,7 +299,7 @@ export function PageOffre() {
             {o.lieu ? ` · ${o.lieu}` : ""}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {o.manuelle && (
             <>
               <DialogueOffreManuelle
@@ -317,7 +317,7 @@ export function PageOffre() {
             valeursInitiales={valeursDepuisOffre(o)}
             contactsSuggeres={contactsSuggeres}
             declencheur={
-              <Bouton variante="secondaire" title="Copier un modèle de message prérempli avec cette offre">
+              <Bouton variante="secondaire" className="flex-1 sm:flex-none" title="Copier un modèle de message prérempli avec cette offre">
                 <MessageSquareQuote aria-hidden />
                 Modèles
               </Bouton>
@@ -325,7 +325,7 @@ export function PageOffre() {
           />
           <Link
             to={`/offres/${o.id}/verification`}
-            className={variantesBouton({ variante: "principal" })}
+            className={cn(variantesBouton({ variante: "principal" }), "flex-1 sm:flex-none")}
             title="CV et lettre côte à côte, checklist et bouton « candidature faite »"
           >
             <ClipboardCheck aria-hidden />

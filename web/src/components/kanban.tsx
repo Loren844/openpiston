@@ -82,7 +82,7 @@ function CarteKanban({
           <Bouton
             variante="fantome"
             taille="iconePetit"
-            className="size-7"
+            className="size-9 sm:size-7"
             disabled={!precedent || enCours}
             aria-label={precedent ? `Passer « ${titre} » en ${libelleStatut(precedent)}` : 'Première colonne'}
             onClick={() => precedent && deplacer(o, precedent)}
@@ -92,7 +92,7 @@ function CarteKanban({
           <Bouton
             variante="fantome"
             taille="iconePetit"
-            className="size-7"
+            className="size-9 sm:size-7"
             disabled={!suivant || enCours}
             aria-label={suivant ? `Passer « ${titre} » en ${libelleStatut(suivant)}` : 'Dernière colonne'}
             onClick={() => suivant && deplacer(o, suivant)}
@@ -120,6 +120,7 @@ export function TableauKanban({
   const naviguer = useNavigate();
   const [survol, setSurvol] = useState<Statut | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [colonneActive, setColonneActive] = useState<Statut>(COLONNES_KANBAN[0]);
 
   const deplacer = (o: Offre, vers: Statut) => {
     setMessage(null);
@@ -146,19 +147,50 @@ export function TableauKanban({
     if (o) deplacer(o, vers);
   };
 
+  const allerColonne = (statut: Statut) => {
+    setColonneActive(statut);
+    document.getElementById(`kanban-col-${statut}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
+
   return (
     <div>
       <p role="status" aria-live="polite" className="sr-only">
         {message}
       </p>
       {message?.startsWith('Déplacement refusé') && <p className="mb-3 rounded-md bg-danger-bg px-3 py-2 text-[13px] text-danger-fg">{message}</p>}
-      <div className="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="grid min-w-[66rem] grid-cols-6 gap-3">
+
+      {/* Pilules d'accès rapide aux colonnes sur téléphone / tablette */}
+      <div className="no-scrollbar -mx-3.5 mb-3 flex gap-1.5 overflow-x-auto px-3.5 sm:mx-0 sm:px-0 xl:hidden" role="navigation" aria-label="Colonnes du tableau">
+        {COLONNES_KANBAN.map((statut) => {
+          const n = offres.filter((o) => o.statut === statut).length;
+          return (
+            <button
+              key={statut}
+              type="button"
+              onClick={() => allerColonne(statut)}
+              className={cn(
+                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium transition-colors',
+                colonneActive === statut
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border bg-surface text-muted hover:text-foreground',
+              )}
+            >
+              <span aria-hidden className={cn('size-2 rounded-full', COULEUR_STATUT[statut])} />
+              <span>{libelleStatut(statut)}</span>
+              <span className="text-[11px] opacity-80 tabular-nums">{n}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="no-scrollbar relative -mx-3.5 snap-x snap-mandatory overflow-x-auto px-3.5 pb-2 sm:mx-0 sm:px-0 xl:snap-none">
+        <div className="flex gap-3 xl:grid xl:grid-cols-6">
           {COLONNES_KANBAN.map((statut) => {
             const liste = offres.filter((o) => o.statut === statut);
             return (
               <section
                 key={statut}
+                id={`kanban-col-${statut}`}
                 aria-label={`${libelleStatut(statut)} : ${liste.length}`}
                 onDragOver={(e) => {
                   if (lectureSeule || !e.dataTransfer.types.includes(TYPE_GLISSER)) return;
@@ -171,7 +203,7 @@ export function TableauKanban({
                 }}
                 onDrop={deposer(statut)}
                 className={cn(
-                  'flex min-h-48 flex-col rounded-xl border border-transparent bg-surface-2/60 p-2 transition-colors',
+                  'flex min-h-48 w-[84vw] max-w-[20rem] shrink-0 snap-center flex-col rounded-xl border border-transparent bg-surface-2/60 p-2.5 transition-colors xl:w-auto xl:max-w-none xl:shrink xl:p-2',
                   survol === statut && 'border-accent bg-accent-soft',
                 )}
               >

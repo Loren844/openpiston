@@ -653,7 +653,7 @@ export function LigneMail({
         mail.ignore && 'opacity-65',
       )}
     >
-      <div className="flex items-start gap-2.5 p-3">
+      <div className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start sm:gap-2.5">
         <button
           type="button"
           onClick={basculer}
@@ -666,7 +666,7 @@ export function LigneMail({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className={cn('truncate text-[13.5px]', mail.lu ? 'font-medium text-foreground' : 'font-semibold text-foreground')}>
+              <span className={cn('min-w-0 break-words text-[14px] sm:truncate sm:text-[13.5px]', mail.lu ? 'font-medium text-foreground' : 'font-semibold text-foreground')}>
                 {mail.objet}
               </span>
               <time dateTime={mail.date} className="shrink-0 text-[11.5px] text-subtle tabular-nums">
@@ -675,7 +675,7 @@ export function LigneMail({
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted">
               <span className="truncate font-medium text-foreground/85">{nomAffiche}</span>
-              {mail.expediteurNom && <span className="truncate text-subtle">&lt;{mail.expediteurEmail}&gt;</span>}
+              {mail.expediteurNom && <span className="hidden truncate text-subtle sm:inline">&lt;{mail.expediteurEmail}&gt;</span>}
               {mail.piecesJointes.length > 0 && (
                 <span className="inline-flex items-center gap-1 text-subtle" title="Pièce(s) jointe(s)">
                   <Paperclip aria-hidden className="size-3" />
@@ -689,17 +689,17 @@ export function LigneMail({
                 </span>
               )}
             </div>
-            {!ouvert && mail.extrait && <p className="line-clamp-1 text-[12.5px] text-muted">{mail.extrait}</p>}
+            {!ouvert && mail.extrait && <p className="line-clamp-2 text-[12.5px] text-muted sm:line-clamp-1">{mail.extrait}</p>}
           </div>
         </button>
 
         {!masquerLienOffre && (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-4.5 sm:justify-end sm:pl-0">
             {offre ? (
               <>
                 <Link
                   to={`/offres/${offre.id}`}
-                  className="inline-flex max-w-[200px] items-center gap-1 truncate rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-foreground hover:border-accent hover:text-accent"
+                  className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[12px] font-medium text-foreground hover:border-accent hover:text-accent sm:max-w-[200px] sm:px-2 sm:py-0.5 sm:text-[11.5px]"
                   title={`${offre.entreprise ? `${offre.entreprise} — ` : ''}${offre.poste} (${mail.rattachement?.raison ?? ''})`}
                 >
                   <Link2 aria-hidden className="size-3 shrink-0 text-muted" />
@@ -710,7 +710,7 @@ export function LigneMail({
                     type="button"
                     taille="petit"
                     variante="secondaire"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-7 px-2 text-[11.5px] sm:h-6 sm:text-[11px]"
                     title={`Suggestion : ${mail.rattachement.raison}`}
                     disabled={action.isPending}
                     onClick={() => action.mutate({ action: 'modifier', id: mail.id, patch: { offreId: offre.id } })}

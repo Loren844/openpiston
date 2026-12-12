@@ -385,9 +385,9 @@ export function PageTriage() {
             </CorpsCarte>
           </Carte>
 
-          <Carte>
-            <CorpsCarte className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+          <Carte className="mb-20 lg:mb-0">
+            <CorpsCarte className="space-y-3 pt-4">
+              <div className="hidden flex-wrap items-center gap-2 lg:flex">
                 <Bouton variante="principal" disabled={lectureSeule || modifier.isPending} onClick={() => decider('retenue')}>
                   <BookmarkCheck aria-hidden /> Retenir{' '}
                   <Touche className="ml-1 hidden border-accent-foreground/25 bg-accent-foreground/15 text-accent-foreground sm:inline-flex">r</Touche>
@@ -410,7 +410,7 @@ export function PageTriage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center gap-2 lg:border-t lg:border-border lg:pt-3">
                 <span className="text-[12px] text-muted">Écarter avec motif rapide :</span>
                 {MOTIFS_ECART_RAPIDES.map((m) => (
                   <button
@@ -418,13 +418,13 @@ export function PageTriage() {
                     type="button"
                     disabled={lectureSeule || modifier.isPending}
                     onClick={() => decider('ecartee', m)}
-                    className="rounded-md border border-border bg-surface-2/60 px-2 py-1 text-[12px] text-muted transition-colors hover:border-border-strong hover:text-foreground disabled:opacity-50"
+                    className="rounded-md border border-border bg-surface-2/60 px-2.5 py-1.5 text-[12.5px] text-muted transition-colors hover:border-border-strong hover:text-foreground disabled:opacity-50 sm:px-2 sm:py-1 sm:text-[12px]"
                   >
                     {m}
                   </button>
                 ))}
                 <form
-                  className="flex min-w-52 flex-1 items-center gap-1.5"
+                  className="flex w-full items-center gap-1.5 sm:min-w-52 sm:flex-1"
                   onSubmit={(ev) => {
                     ev.preventDefault();
                     decider('ecartee');
@@ -433,16 +433,64 @@ export function PageTriage() {
                   <Champ
                     type="text"
                     aria-label="Motif d’écart personnalisé (facultatif)"
-                    placeholder="Autre motif (facultatif, puis Entrée)…"
+                    placeholder="Autre motif (facultatif)…"
                     value={motifEcart}
                     disabled={lectureSeule || modifier.isPending}
                     onChange={(ev) => setMotifEcart(ev.target.value)}
-                    className="h-8 text-[12.5px]"
+                    className="sm:h-8 sm:text-[12.5px]"
                   />
+                  {motifEcart.trim() && (
+                    <Bouton type="submit" taille="petit" variante="secondaire" className="shrink-0 text-danger-fg" disabled={lectureSeule || modifier.isPending}>
+                      Écarter
+                    </Bouton>
+                  )}
                 </form>
               </div>
             </CorpsCarte>
           </Carte>
+
+          {/* Barre de décision fixe au pouce sur téléphone (au-dessus de la barre de navigation basse). */}
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-surface/95 px-2.5 py-2 shadow-sm backdrop-blur lg:hidden">
+            <div className={restantes.length > 1 ? 'grid grid-cols-4 gap-1.5' : 'grid grid-cols-3 gap-1.5'}>
+              <Bouton
+                variante="secondaire"
+                className="h-11 flex-col gap-0.5 px-1 text-[11.5px] text-danger-fg hover:bg-danger-bg"
+                disabled={lectureSeule || modifier.isPending}
+                onClick={() => decider('ecartee')}
+              >
+                <XCircle aria-hidden className="size-4" />
+                <span>Écarter</span>
+              </Bouton>
+              <Bouton
+                variante="principal"
+                className="h-11 flex-col gap-0.5 px-1 text-[11.5px]"
+                disabled={lectureSeule || modifier.isPending}
+                onClick={() => decider('retenue')}
+              >
+                <BookmarkCheck aria-hidden className="size-4" />
+                <span>Retenir</span>
+              </Bouton>
+              <Bouton
+                variante="secondaire"
+                className="h-11 flex-col gap-0.5 px-1 text-[11.5px]"
+                disabled={lectureSeule || modifier.isPending}
+                onClick={() => decider('a_postuler')}
+              >
+                <Send aria-hidden className="size-4" />
+                <span>Postuler</span>
+              </Bouton>
+              {restantes.length > 1 && (
+                <Bouton
+                  variante="fantome"
+                  className="h-11 flex-col gap-0.5 px-1 text-[11.5px]"
+                  onClick={passer}
+                >
+                  <ChevronRight aria-hidden className="size-4" />
+                  <span>Passer</span>
+                </Bouton>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </>
