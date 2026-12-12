@@ -6,7 +6,7 @@ export function Carte({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export function EnteteCarte({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex items-start justify-between gap-4 px-5 pt-4 pb-2', className)} {...props} />;
+  return <div className={cn('flex items-start justify-between gap-3 px-4 pt-3.5 pb-2 sm:gap-4 sm:px-5 sm:pt-4', className)} {...props} />;
 }
 
 export function TitreCarte({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
@@ -14,5 +14,5 @@ export function TitreCarte({ className, ...props }: HTMLAttributes<HTMLHeadingEl
 }
 
 export function CorpsCarte({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-5 pb-5', className)} {...props} />;
+  return <div className={cn('px-4 pb-4 sm:px-5 sm:pb-5', className)} {...props} />;
 }

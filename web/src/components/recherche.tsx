@@ -1,5 +1,5 @@
 import * as D from '@radix-ui/react-dialog';
-import { Bookmark, Briefcase, Building2, FileCode2, FolderArchive, LayoutDashboard, Mail, MessageCircleQuestion, MessageSquareQuote, Search, UserRound, type LucideIcon } from 'lucide-react';
+import { Bookmark, Briefcase, Building2, FileCode2, FolderArchive, LayoutDashboard, Mail, MessageCircleQuestion, MessageSquareQuote, Search, UserRound, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContacts, useDonnees, useFichesEntreprises, useMails, useModeles, usePieces, useQuestions, useSourcesVeille } from '@/lib/api';
@@ -40,10 +40,10 @@ export function RechercheGlobale({ ouvert, onChange }: { ouvert: boolean; onChan
   return (
     <D.Root open={ouvert} onOpenChange={onChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]" />
+        <D.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px]" />
         <D.Content
           aria-describedby={undefined}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[76vh] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg focus:outline-none"
+          className="fixed top-[calc(0.75rem+env(safe-area-inset-top))] left-1/2 z-50 flex max-h-[82dvh] w-[calc(100vw-1rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg focus:outline-none sm:top-[12vh] sm:max-h-[76vh] sm:w-[calc(100vw-2rem)]"
         >
           <D.Title className="sr-only">Recherche globale</D.Title>
           {ouvert && <Palette fermer={() => onChange(false)} />}
@@ -126,21 +126,29 @@ function Palette({ fermer }: { fermer: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={surTouche}
-          placeholder="Rechercher une offre, une entreprise, un contact, un modèle…"
+          placeholder="Rechercher une offre, un message, un contact…"
           aria-label="Rechercher partout"
           role="combobox"
           aria-expanded={resultats.length > 0}
           aria-controls={idListe}
           aria-autocomplete="list"
           aria-activedescendant={resultats.length ? idOption(actif) : undefined}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-subtle sm:text-[15px]"
           spellCheck={false}
           autoComplete="off"
         />
-        <Touche>Échap</Touche>
+        <Touche className="hidden sm:inline-flex">Échap</Touche>
+        <button
+          type="button"
+          onClick={fermer}
+          aria-label="Fermer la recherche"
+          className="-mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-foreground sm:hidden"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
       </div>
 
-      <ul ref={liste} id={idListe} role="listbox" aria-label="Résultats" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <ul ref={liste} id={idListe} role="listbox" aria-label="Résultats" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
         {resultats.map((r, i) => {
           const premier = i === 0 || resultats[i - 1].type !== r.type;
           const { libelle, icone: Icone } = GROUPES[r.type];
@@ -158,11 +166,11 @@ function Palette({ fermer }: { fermer: () => void }) {
                 data-index={i}
                 onMouseMove={() => i !== actif && setActif(i)}
                 onClick={() => ouvrir(r)}
-                className={cn('flex cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2', i === actif && 'bg-surface-2')}
+                className={cn('flex cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2.5 sm:py-2', i === actif && 'bg-surface-2')}
               >
                 <Icone aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:flex-nowrap">
                     <span className="truncate text-sm font-medium">{r.titre}</span>
                     <span className="truncate text-xs text-muted">{r.sousTitre}</span>
                   </div>

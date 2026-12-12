@@ -283,11 +283,45 @@ export function PageOffres() {
           <Touche className="absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:inline-flex">/</Touche>
         </div>
 
-        <Bouton taille="petit" className="md:hidden" aria-expanded={filtresOuverts} aria-controls="filtres-offres" onClick={() => setFiltresOuverts((o) => !o)}>
-          <SlidersHorizontal aria-hidden />
-          Filtres{nbFiltres > 0 ? ` (${nbFiltres})` : ''}
-        </Bouton>
-        <div id="filtres-offres" className={cn('grid-cols-2 gap-2 sm:grid-cols-3 md:grid lg:grid-cols-5', filtresOuverts ? 'grid' : 'hidden')}>
+        <div className="flex flex-wrap items-center gap-2 md:hidden">
+          <Bouton
+            taille="petit"
+            variante={filtresOuverts || nbFiltres > 0 ? 'principal' : 'secondaire'}
+            aria-expanded={filtresOuverts}
+            aria-controls="filtres-offres"
+            onClick={() => setFiltresOuverts((o) => !o)}
+          >
+            <SlidersHorizontal aria-hidden />
+            Filtres{nbFiltres > 0 ? ` (${nbFiltres})` : ''}
+          </Bouton>
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-1.5">
+            <Liste
+              aria-label="Trier les offres par"
+              value={tri}
+              onChange={(e) => surTri(e.target.value as CleTri)}
+              className="h-9 max-w-[11rem] text-[13px]"
+            >
+              <option value="digest">Tri : Vue le</option>
+              <option value="publiee">Tri : Publiée</option>
+              <option value="statut">Tri : Statut</option>
+              <option value="entreprise">Tri : Entreprise</option>
+              <option value="poste">Tri : Poste</option>
+              <option value="ville">Tri : Ville</option>
+              {depart && <option value="distance">Tri : Distance</option>}
+              <option value="contrat">Tri : Contrat</option>
+            </Liste>
+            <Bouton
+              taille="iconePetit"
+              variante="secondaire"
+              aria-label={ordre === 'asc' ? 'Ordre croissant (inverser)' : 'Ordre décroissant (inverser)'}
+              title={ordre === 'asc' ? 'Croissant' : 'Décroissant'}
+              onClick={() => maj('ordre', ordre === 'asc' ? 'desc' : 'asc')}
+            >
+              {ordre === 'asc' ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
+            </Bouton>
+          </div>
+        </div>
+        <div id="filtres-offres" className={cn('grid-cols-1 gap-2 sm:grid-cols-3 md:grid lg:grid-cols-5', filtresOuverts ? 'grid' : 'hidden')}>
           <Liste aria-label="Filtrer par statut" value={statut} onChange={(e) => maj('statut', e.target.value)}>
             <option value="">Tous les statuts</option>
             {ORDRE_STATUT.map((s) => (
@@ -362,8 +396,14 @@ export function PageOffres() {
               </option>
             ))}
           </Liste>
-          <Champ type="date" aria-label="Vue à partir du" title="Vue à partir du" value={du} max={au || undefined} onChange={(e) => maj('du', e.target.value)} />
-          <Champ type="date" aria-label="Vue jusqu’au" title="Vue jusqu’au" value={au} min={du || undefined} onChange={(e) => maj('au', e.target.value)} />
+          <div className="space-y-1 md:space-y-0">
+            <span className="block text-[11.5px] text-muted md:hidden">Vue à partir du</span>
+            <Champ type="date" aria-label="Vue à partir du" title="Vue à partir du" value={du} max={au || undefined} onChange={(e) => maj('du', e.target.value)} />
+          </div>
+          <div className="space-y-1 md:space-y-0">
+            <span className="block text-[11.5px] text-muted md:hidden">Vue jusqu’au</span>
+            <Champ type="date" aria-label="Vue jusqu’au" title="Vue jusqu’au" value={au} min={du || undefined} onChange={(e) => maj('au', e.target.value)} />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
@@ -376,7 +416,7 @@ export function PageOffres() {
             Cibles prioritaires et grands groupes
           </label>
           {filtresActifs && (
-            <Bouton variante="fantome" taille="petit" className="h-7" onClick={() => setParams(ecartees && statut !== 'ecartee' ? { ecartees: '1' } : {}, { replace: true })}>
+            <Bouton variante="fantome" taille="petit" className="h-8 sm:h-7" onClick={() => setParams(ecartees && statut !== 'ecartee' ? { ecartees: '1' } : {}, { replace: true })}>
               <X aria-hidden /> Réinitialiser les filtres
             </Bouton>
           )}
@@ -487,27 +527,36 @@ export function PageOffres() {
           </div>
 
           {/* Cartes (téléphone) */}
-          <ul className="space-y-2 md:hidden">
+          <ul className="space-y-2.5 md:hidden">
             {filtrees.map((o, i) => (
               <li key={o.id} data-index={i}>
                 <Link
                   to={`/offres/${o.id}`}
                   onClick={memoriserListe}
-                  className={cn('block rounded-xl border border-border bg-surface p-3.5 shadow-xs', selection === i && 'ring-2 ring-ring')}
+                  className={cn(
+                    'block rounded-xl border border-border bg-surface p-3.5 shadow-xs transition-colors active:bg-surface-2/60',
+                    selection === i && 'ring-2 ring-ring',
+                    o.statut === 'ecartee' && 'opacity-75',
+                  )}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium leading-snug">{o.poste ?? 'Poste non indiqué'}</p>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <p className="min-w-0 flex-1 text-[14.5px] font-medium leading-snug">{o.poste ?? 'Poste non indiqué'}</p>
                     <PastilleStatut statut={o.statut} className="shrink-0 text-[12px]" />
                   </div>
-                  <p className="mt-0.5 text-[13px] text-muted">
-                    {o.entreprise ?? 'Entreprise non indiquée'} · {o.ville ?? 'lieu non indiqué'} · {o.contrat ?? 'contrat non indiqué'}
+                  <p className="mt-1 text-[13px] text-muted">
+                    {o.entreprise ?? 'Entreprise non indiquée'}
+                    {o.ville ? ` · ${o.ville}` : ''}
+                    {depart && distances.has(o.id) ? ` (${formatDistance(distances.get(o.id)!)})` : ''}
+                    {o.contrat ? ` · ${o.contrat}` : ''}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <BadgesCible classification={o.classification} compact />
                     <BadgeExperience e={o.experience} />
+                    <Documents o={o} />
                     {o.manuelle && <span title="Ajoutée à la main" className="inline-flex text-subtle"><Hand aria-hidden className="size-3.5" /><span className="sr-only">ajoutée à la main</span></span>}
-                    <span className="ml-auto text-[12px] text-subtle">Vue le {dateFr(o.dateDigest ?? o.fiche?.date ?? o.manuelle?.ajouteeLe.slice(0, 10), true) ?? '—'}</span>
+                    <span className="ml-auto text-[11.5px] text-subtle tabular-nums">Vue le {dateFr(o.dateDigest ?? o.fiche?.date ?? o.manuelle?.ajouteeLe.slice(0, 10), true) ?? '—'}</span>
                   </div>
+                  <BadgeRelance relance={o.suivi.relance} className="mt-1.5 flex" />
                 </Link>
               </li>
             ))}

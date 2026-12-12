@@ -71,7 +71,7 @@ function Navigation({ surClic }: { surClic?: () => void }) {
           onClick={surClic}
           className={({ isActive }) =>
             cn(
-              'group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium transition-colors',
+              'group flex h-10 items-center gap-2.5 rounded-md px-2.5 text-[14px] font-medium transition-colors lg:h-8 lg:text-[13.5px]',
               isActive ? 'bg-surface-2 text-foreground' : 'text-muted hover:bg-surface-2/70 hover:text-foreground',
             )
           }
@@ -214,7 +214,7 @@ const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: () => void; surRecherche: () => void; surNavigation?: () => void }) {
   const deconnexion = useDeconnexion();
   return (
-    <div className="flex h-full flex-col gap-6 p-3">
+    <div className="flex min-h-full flex-col gap-5 p-3">
       <div className="flex items-center gap-2 px-1.5 pt-1">
         <img src="/favicon.svg" alt="" className="size-6" />
         <span className="text-[15px] font-semibold tracking-tight">OpenPiston</span>
@@ -222,16 +222,16 @@ function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: 
       <button
         type="button"
         onClick={surRecherche}
-        className="-mt-3 flex h-8 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-[13px] text-muted transition-colors hover:text-foreground"
+        className="-mt-2 flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-muted transition-colors hover:text-foreground lg:h-8 lg:text-[13px]"
       >
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="flex-1 text-left">Rechercher…</span>
-        <span className="text-[11px] text-subtle" aria-hidden>
+        <span className="hidden text-[11px] text-subtle lg:inline" aria-hidden>
           {MAC ? '⌘K' : 'Ctrl K'}
         </span>
       </button>
       <Navigation surClic={surNavigation} />
-      <div className="mt-auto space-y-3">
+      <div className="mt-auto space-y-3 pt-2">
         <Synchronisation />
         <ChoixTheme />
         <div className="flex gap-1">
@@ -264,6 +264,78 @@ function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: 
         </div>
       </div>
     </div>
+  );
+}
+
+const RACCOURCIS_MOBILES = [
+  { to: '/', libelle: 'Accueil', icone: LayoutDashboard },
+  { to: '/offres', libelle: 'Offres', icone: Briefcase },
+  { to: '/candidatures', libelle: 'Suivi', icone: FileCheck2 },
+  { to: '/messages', libelle: 'Messages', icone: Mail },
+] as const;
+
+function BarreMobileBasse({ surPlus, menuOuvert }: { surPlus: () => void; menuOuvert: boolean }) {
+  const lieu = useLocation();
+  const { data } = useDonnees();
+  const dues = data ? nbRelancesDues(data.offres.filter((o) => o.statut !== 'ecartee')) : 0;
+  const mails = useMails();
+  const mailsNonLus = (mails.data?.mails ?? []).filter((m) => !m.ignore && !m.lu).length;
+  const dansOnglets = RACCOURCIS_MOBILES.some((r) => (r.to === '/' ? lieu.pathname === '/' : lieu.pathname.startsWith(r.to)));
+  const plusActif = menuOuvert || !dansOnglets;
+
+  return (
+    <nav
+      aria-label="Navigation rapide mobile"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+    >
+      <div className="grid h-14 grid-cols-5">
+        {RACCOURCIS_MOBILES.map(({ to, libelle, icone: Icone }) => {
+          const badge = to === '/candidatures' ? dues : to === '/messages' ? mailsNonLus : 0;
+          const tonBadge = to === '/candidatures' ? 'bg-warning-bg text-warning-fg' : 'bg-accent text-accent-foreground';
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors',
+                  isActive ? 'text-accent' : 'text-muted',
+                )
+              }
+            >
+              <span className="relative">
+                <Icone aria-hidden className="size-5" />
+                {badge > 0 && (
+                  <span
+                    className={cn(
+                      'absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums',
+                      tonBadge,
+                    )}
+                  >
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
+              </span>
+              <span className="truncate">{libelle}</span>
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          onClick={surPlus}
+          aria-expanded={menuOuvert}
+          aria-label="Plus de pages et réglages"
+          className={cn(
+            'flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors',
+            plusActif ? 'text-accent' : 'text-muted',
+          )}
+        >
+          <Menu aria-hidden className="size-5" />
+          <span>Plus</span>
+        </button>
+      </div>
+    </nav>
   );
 }
 
@@ -310,34 +382,40 @@ export function Mise() {
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow">
         Aller au contenu
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-border bg-background lg:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 overflow-y-auto border-r border-border bg-background lg:block">
         <Barre surRaccourcis={() => setAide(true)} surRecherche={ouvrirRecherche} />
       </aside>
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur lg:hidden">
-        <Bouton variante="fantome" taille="iconePetit" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>
-          <Menu aria-hidden />
-        </Bouton>
-        <span className="flex-1 text-sm font-semibold">{page?.libelle ?? 'OpenPiston'}</span>
-        <Bouton variante="fantome" taille="iconePetit" aria-label="Rechercher partout" onClick={ouvrirRecherche}>
-          <Search aria-hidden />
-        </Bouton>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+        <div className="flex h-12 items-center gap-2 px-2.5">
+          <Bouton variante="fantome" taille="iconePetit" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>
+            <Menu aria-hidden />
+          </Bouton>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
+            <span className="truncate text-[14.5px] font-semibold tracking-tight">{page?.libelle ?? 'OpenPiston'}</span>
+          </div>
+          <Bouton variante="fantome" taille="iconePetit" aria-label="Rechercher partout" onClick={ouvrirRecherche}>
+            <Search aria-hidden />
+          </Bouton>
+        </div>
       </header>
       <PanneauLateral ouvert={menu} onChange={setMenu}>
-        <Barre surRaccourcis={() => setAide(true)} surRecherche={ouvrirRecherche} surNavigation={() => setMenu(false)} />
+        <Barre surRaccourcis={() => { setMenu(false); setAide(true); }} surRecherche={ouvrirRecherche} surNavigation={() => setMenu(false)} />
       </PanneauLateral>
       <main id="contenu" className="lg:pl-60">
         {meta.data?.mode === 'exemple' && (
-          <div role="status" className="flex items-center gap-2 border-b border-border bg-warning-bg px-4 py-2 text-[13px] text-warning-fg lg:px-8">
+          <div role="status" className="flex items-center gap-2 border-b border-border bg-warning-bg px-3.5 py-2 text-[12.5px] text-warning-fg sm:px-4 sm:text-[13px] lg:px-8">
             <FlaskConical aria-hidden className="size-4 shrink-0" />
             <span>
               <strong className="font-semibold">Données d’exemple</strong> : offres, CV et lettres fictifs, pour tester sans le vrai dépôt.
             </span>
           </div>
         )}
-        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-[1400px] px-3.5 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
           <Outlet />
         </div>
       </main>
+      <BarreMobileBasse surPlus={() => setMenu(true)} menuOuvert={menu} />
       <AideRaccourcis ouvert={aide} onChange={setAide} />
       <RechercheGlobale ouvert={recherche} onChange={setRecherche} />
     </div>
@@ -346,7 +424,7 @@ export function Mise() {
 
 export function EntetePage({ titre, description, actions }: { titre: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
       <div className="min-w-0">
         <h1 className="text-xl font-semibold tracking-tight">{titre}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}

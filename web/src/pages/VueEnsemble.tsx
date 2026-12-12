@@ -173,7 +173,7 @@ export function PageVueEnsemble() {
                 <Link
                   to={`/offres/${o.id}`}
                   onClick={() => enregistrerNavigationOffres({ ids: recentes.map((x) => x.id), retour: '/' })}
-                  className="flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-surface-2/60"
+                  className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-2.5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{o.poste ?? 'Poste non indiqué'}</p>
@@ -182,11 +182,13 @@ export function PageVueEnsemble() {
                       {o.ville ? ` · ${o.ville}` : ''}
                     </p>
                   </div>
-                  <div className="hidden gap-1 sm:flex">
-                    <BadgesCible classification={o.classification} compact />
+                  <div className="flex items-center justify-between gap-2 sm:justify-end">
+                    <div className="flex gap-1">
+                      <BadgesCible classification={o.classification} compact />
+                    </div>
+                    <PastilleStatut statut={o.statut} className="shrink-0 sm:w-36" />
+                    <span className="hidden w-20 shrink-0 text-right text-[12px] text-subtle tabular-nums md:block">{dateFr(o.dateDigest ?? o.fiche?.date, true) ?? '—'}</span>
                   </div>
-                  <PastilleStatut statut={o.statut} className="w-36 shrink-0" />
-                  <span className="hidden w-20 shrink-0 text-right text-[12px] text-subtle tabular-nums md:block">{dateFr(o.dateDigest ?? o.fiche?.date, true) ?? '—'}</span>
                 </Link>
               </li>
             ))}
