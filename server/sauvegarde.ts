@@ -23,7 +23,10 @@ import type { CopieAuto, ResultatRestauration } from '../shared/types.ts';
 
 export const FORMAT_SAUVEGARDE = 'openpiston-sauvegarde';
 export const MANIFESTE = 'openpiston-sauvegarde.json';
-/** Note de sécurité : imap.json (mot de passe d'application IMAP) est volontairement EXCLU des sauvegardes .zip. */
+/**
+ * Note de sécurité : imap.json (mot de passe d'application IMAP) et calendrier.json (jeton de l'abonnement calendrier)
+ * sont volontairement EXCLUS des sauvegardes .zip.
+ */
 export const FICHIERS_JSON = [
   FICHIER_SUIVI,
   FICHIER_INFOS,

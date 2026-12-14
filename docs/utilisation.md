@@ -10,7 +10,7 @@ OpenPiston a une page par usage. Chaque page s’ouvre aussi au clavier : `g` pu
 | Triage | `g t` | File de triage des nouvelles offres une par une (retenir, à postuler, écarter avec motif rapide, annuler) |
 | Candidatures | `g c` | Les offres auxquelles vous avez postulé, avec relances et réponses ; vue liste ou tableau (Kanban) |
 | Documents | `g d` | CV et lettres du dépôt, éditeur LaTeX, commits locaux, **coffre à pièces annexes** |
-| Agenda | `g a` | Entretiens, **tests techniques (échéances)**, relances et contacts à reprendre, export `.ics` |
+| Agenda | `g a` | Entretiens, **tests techniques (échéances)**, relances et contacts à reprendre, export `.ics` et **abonnement calendrier** pour le téléphone |
 | Questions | `g q` | Banque de questions d’entretien et réponses préparées |
 | Modèles | `g l` | Bibliothèque de modèles de messages et réponses courtes ATS (copie en 1 clic, variables `{{…}}`) |
 | Entreprises | `g e` | Une fiche par entreprise : catégorie, tags, notes, offres et contacts |
@@ -199,6 +199,14 @@ tard, plus les entretiens et tests terminés des 30 derniers jours, avec accès 
 l’entretien et le lien visio. La vue d’ensemble montre la carte *À faire cette semaine*. **Exporter (.ics)** télécharge
 un fichier à importer dans votre calendrier (heure locale, durée d’une heure ; sans heure : journée entière ; tests et relances
 en journée entière). OpenPiston ne se connecte à aucun calendrier.
+
+**S’abonner sur le téléphone** crée un lien secret (`/api/abonnement/<jeton>.ics`) que le calendrier du téléphone relit
+tout seul, sans export : mêmes événements, plus des rappels optionnels (entretien 1 h avant ; relances, tests et
+contacts à 9 h le jour même). Sur iPhone ou Mac, le bouton *Ajouter au calendrier* l’ajoute en un geste (pour les
+rappels, désactivez « Supprimer les alarmes » dans les réglages de l’abonnement). Sur Android, passez par l’application
+libre ICSx⁵. N’utilisez pas *Google Agenda → À partir de l’URL* : ce sont les serveurs de Google qui iraient chercher le
+lien, et OpenPiston n’est pas joignable depuis Internet. Le téléphone se met à jour quand il joint OpenPiston (réseau
+local ou VPN) et garde sinon la dernière version. *Nouveau lien* rend l’ancien inutilisable ; *Désactiver* coupe le flux.
 
 **Briefing d’entretien** : depuis la carte *Entretiens* d’une offre, l’*Agenda* ou *À faire cette semaine*, le bouton
 **Briefing** ouvre une vue tout-en-un dédiée à l’appel (infos pratiques et lien visio, interlocuteurs avec copie rapide

@@ -13,6 +13,7 @@ import { Contacts } from './contacts.ts';
 import { OffresManuelles } from './manuelles.ts';
 import { Questions } from './questions.ts';
 import { Carte } from './carte.ts';
+import { Calendrier } from './calendrier.ts';
 import { Checklist, FICHIER_CHECKLIST } from './checklist.ts';
 import { SourcesVeille } from './sources-veille.ts';
 import { Modeles } from './modeles.ts';
@@ -153,6 +154,8 @@ export class Depot {
   readonly questions: Questions;
   /** Point de départ et lieux placés à la main (/data/carte.json). */
   readonly carte: Carte;
+  /** Jeton de l'abonnement calendrier (/data/calendrier.json, exclu des sauvegardes). */
+  readonly calendrier: Calendrier;
   /** Checklist avant envoi configurable (/data/checklist.json). */
   readonly checklist: Checklist;
   /** Répertoire de sources de veille manuelle (/data/sources.json). */
@@ -183,6 +186,7 @@ export class Depot {
     this.fichesEntreprises = new FichesEntreprises(dossierDonnees);
     this.questions = new Questions(dossierDonnees);
     this.carte = new Carte(dossierDonnees);
+    this.calendrier = new Calendrier(dossierDonnees);
     this.checklist = new Checklist(dossierDonnees);
     this.sourcesVeille = new SourcesVeille(dossierDonnees);
     this.modeles = new Modeles(dossierDonnees);

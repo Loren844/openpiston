@@ -388,6 +388,28 @@ export function useControles(id: string | undefined) {
 
 export const URL_AGENDA_ICS = '/api/agenda.ics';
 export const URL_SAUVEGARDE = '/api/sauvegarde';
+
+/** Abonnement calendrier : `chemin` (avec le jeton secret) est null tant qu'il n'est pas activé. */
+export interface EtatCalendrier {
+  chemin: string | null;
+  rappels: boolean;
+  erreur: string | null;
+}
+
+export function useCalendrier() {
+  return useQuery({ queryKey: ['calendrier'], queryFn: () => requete<EtatCalendrier>('/api/calendrier') });
+}
+
+export function useModifierCalendrier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { type: 'nouveau' } | { type: 'desactiver' } | { type: 'rappels'; rappels: boolean }) =>
+      a.type === 'rappels'
+        ? requete<EtatCalendrier>('/api/calendrier/rappels', { method: 'PUT', body: JSON.stringify({ rappels: a.rappels }) })
+        : requete<EtatCalendrier>('/api/calendrier/jeton', { method: a.type === 'nouveau' ? 'POST' : 'DELETE' }),
+    onSuccess: (etat) => qc.setQueryData(['calendrier'], etat),
+  });
+}
 export const urlCopie = (nom: string) => `/api/sauvegarde/copies/${encodeURIComponent(nom)}`;
 
 export function useEtatDonnees() {

@@ -36,6 +36,13 @@ function horodatageUtc(d: Date): string {
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 }
 
+export interface OptionsIcs {
+  /** Flux relu par un calendrier abonné (ajoute l'intervalle de rafraîchissement). */
+  abonnement?: boolean;
+  /** Ajoute des rappels : entretien 1 h avant (9 h s'il n'a pas d'heure), test, relance et contact à 9 h le jour même. */
+  rappels?: boolean;
+}
+
 const titreOffre = (o: Offre) => `${o.poste ?? 'poste non indiqué'} — ${o.entreprise ?? 'entreprise non indiquée'}`;
 
 /**
@@ -43,9 +50,15 @@ const titreOffre = (o: Offre) => `${o.poste ?? 'poste non indiqué'} — ${o.ent
  * relances prévues et contacts à reprendre (journée entière), depuis `depuis` (AAAA-MM-JJ).
  * Identifiants stables : réimporter met à jour au lieu de dupliquer.
  */
-export function genererIcs(offres: Offre[], depuis: string, maintenant = new Date(), contacts: Contact[] = []): string {
+export function genererIcs(offres: Offre[], depuis: string, maintenant = new Date(), contacts: Contact[] = [], options: OptionsIcs = {}): string {
   const l: string[] = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OpenPiston//Agenda de recherche d’emploi//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:OpenPiston'];
+  // Flux d'abonnement : le calendrier le relit tout seul (toutes les heures s'il suit la consigne).
+  if (options.abonnement) l.push('REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H');
   const stamp = horodatageUtc(maintenant);
+  /** Rappel affiché par le calendrier : `declencheur` relatif au début de l'événement. */
+  const rappel = (declencheur: string, texte: string) => {
+    if (options.rappels) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${declencheur}`, `DESCRIPTION:${echapperIcs(texte)}`, 'END:VALARM');
+  };
   for (const o of offres) {
     for (const e of o.suivi.entretiens) {
       if (e.date < depuis) continue;
@@ -60,6 +73,7 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
       if (e.lieu) l.push(`LOCATION:${echapperIcs(e.lieu)}`);
       const description = [e.interlocuteurs && `Interlocuteurs : ${e.interlocuteurs}`, e.preparation && `Préparation :\n${e.preparation}`].filter(Boolean).join('\n\n');
       if (description) l.push(`DESCRIPTION:${echapperIcs(description)}`);
+      rappel(e.heure ? '-PT1H' : 'PT9H', `Entretien — ${titreOffre(o)}`);
       l.push('END:VEVENT');
     }
     if (o.statut !== 'ecartee') {
@@ -81,6 +95,7 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
           .filter(Boolean)
           .join('\n\n');
         if (descTest) l.push(`DESCRIPTION:${echapperIcs(descTest)}`);
+        if (t.statut !== 'rendu' && t.statut !== 'corrige') rappel('PT9H', `Test à rendre — ${t.titre}`);
         l.push('END:VEVENT');
       }
     }
@@ -94,8 +109,9 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
         `DTEND;VALUE=DATE:${compact(lendemain(r))}`,
         `SUMMARY:${echapperIcs(`Relancer — ${titreOffre(o)}`)}`,
         'TRANSP:TRANSPARENT',
-        'END:VEVENT',
       );
+      rappel('PT9H', `Relancer — ${titreOffre(o)}`);
+      l.push('END:VEVENT');
     }
   }
   for (const c of contacts) {
@@ -108,8 +124,9 @@ export function genererIcs(offres: Offre[], depuis: string, maintenant = new Dat
       `DTEND;VALUE=DATE:${compact(lendemain(c.aRecontacter))}`,
       `SUMMARY:${echapperIcs(`Reprendre contact — ${c.nom}${c.entreprise ? ` (${c.entreprise})` : ''}`)}`,
       'TRANSP:TRANSPARENT',
-      'END:VEVENT',
     );
+    rappel('PT9H', `Reprendre contact — ${c.nom}`);
+    l.push('END:VEVENT');
   }
   l.push('END:VCALENDAR');
   return l.map(plierIcs).join('\r\n') + '\r\n';

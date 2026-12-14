@@ -3,6 +3,17 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## Non publié
+
+### Ajouté
+
+- **Agenda : abonnement calendrier pour le téléphone.** *S’abonner sur le téléphone* crée un lien secret
+  (`/api/abonnement/<jeton>.ics`) que le calendrier de l’iPhone, du Mac ou d’Android (via ICSx⁵) relit tout seul :
+  entretiens, tests techniques, relances et contacts à reprendre se mettent à jour sans export. Rappels optionnels
+  (entretien 1 h avant, le reste à 9 h le jour même). Le jeton (256 bits) se régénère ou se désactive, est limité en
+  essais et reste hors des sauvegardes `.zip`. C’est le téléphone qui va chercher le flux, par le réseau local ou le
+  VPN : aucun service de calendrier en ligne n’est appelé.
+
 ## 7.3.0 — 2026-12-14
 
 ### Ajouté

@@ -1,6 +1,7 @@
 import { AlertCircle, BellRing, Building2, CalendarDays, CalendarPlus, Code2, ExternalLink, Link2, MapPin, Presentation, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { LIBELLES_ENTRETIEN, LIBELLES_STATUT_TEST, LIBELLES_TEST, type Contact } from '@shared/types';
+import { DialogueAbonnementCalendrier } from '@/components/abonnement-calendrier';
 import { EtatVide } from '@/components/etat-vide';
 import { EntetePage } from '@/components/layout';
 import { Badge } from '@/components/ui/badge';
@@ -175,9 +176,12 @@ export function PageAgenda() {
         titre="Agenda"
         description={`Entretiens, relances et contacts à reprendre · ${pluriel(aVenir, 'événement')} à venir`}
         actions={
-          <a href={URL_AGENDA_ICS} download className={variantesBouton({ taille: 'petit' })} title="Fichier .ics à importer dans votre calendrier (rien n’est synchronisé en ligne)">
-            <CalendarPlus aria-hidden /> Exporter (.ics)
-          </a>
+          <>
+            <DialogueAbonnementCalendrier />
+            <a href={URL_AGENDA_ICS} download className={variantesBouton({ taille: 'petit' })} title="Fichier .ics à importer dans votre calendrier">
+              <CalendarPlus aria-hidden /> Exporter (.ics)
+            </a>
+          </>
         }
       />
       {tous.length === 0 ? (
@@ -198,7 +202,8 @@ export function PageAgenda() {
         </div>
       )}
       <p className="mt-6 text-[12px] text-subtle">
-        L’export .ics est un fichier téléchargé : importez-le dans votre calendrier. OpenPiston ne se connecte à aucun calendrier en ligne. Chaque événement garde le même identifiant d’un export à l’autre.
+        L’abonnement est un lien secret que votre téléphone relit lui-même (réseau local ou VPN) ; l’export .ics est un fichier ponctuel à importer. Dans les deux cas,
+        OpenPiston ne se connecte à aucun calendrier en ligne, et chaque événement garde le même identifiant d’une version à l’autre.
       </p>
     </>
   );

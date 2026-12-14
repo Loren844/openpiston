@@ -47,6 +47,11 @@ un réseau local.
 - Restauration : zip lu par le serveur lui-même (pas de chiffrement, de zip64 ni de méthode exotique ; CRC et tailles
   vérifiés, décompression plafonnée), liste fermée de noms de fichiers, aucun chemin pris dans le zip, préparation
   dans un dossier temporaire puis échange par renommage.
+- **Abonnement calendrier** (désactivé tant que vous ne créez pas le lien) : la seule adresse servie sans mot de passe,
+  `/api/abonnement/<jeton>.ics`, en lecture, et uniquement l’agenda. Jeton aléatoire de 256 bits comparé en temps
+  constant, régénérable (l’ancien cesse aussitôt de marcher) ou désactivable ; 20 essais ratés en 15 min bloquent
+  l’adresse. Le jeton est dans `/data/calendrier.json` (droits `0600`) et, comme `imap.json`, n’entre jamais dans les
+  sauvegardes `.zip`. C’est le téléphone qui va chercher le flux : aucun service de calendrier en ligne n’est appelé.
 - Seuls échanges réseau sortants : `git fetch` vers GitHub, et `git push` si vous cliquez sur *Envoyer sur GitHub*
   (désactivé par défaut). TeX Live est dans l’image : la compilation ne télécharge rien. L’image est téléchargée par
   Docker, pas par l’application.

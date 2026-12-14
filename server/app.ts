@@ -45,6 +45,8 @@ export function creerApp(
 ): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false, trustProxy: false, bodyLimit: 64 * 1024 });
   const limiteur = new LimiteurEssais();
+  // Abonnement calendrier : un téléphone resté sur un ancien lien relit toutes les heures, d'où une marge plus large.
+  const limiteurCalendrier = new LimiteurEssais(20);
   const dureeMs = config.dureeSessionJours * 86_400_000;
 
   app.register(cookie);
@@ -108,6 +110,30 @@ export function creerApp(
     reply.clearCookie(NOM_COOKIE, { path: '/' });
     reply.clearCookie(ANCIEN_COOKIE, { path: '/' });
     return { connecte: false };
+  });
+
+  // --- Abonnement calendrier (sans session) ---------------------------------
+  // Le calendrier du téléphone ne sait pas se connecter : l'adresse porte un jeton secret de 256 bits, régénérable,
+  // qui n'ouvre que ce flux en lecture. Mêmes événements que l'export .ics, rien d'autre.
+  app.get<{ Params: { fichier: string } }>('/api/abonnement/:fichier', async (req, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const attente = limiteurCalendrier.bloque(req.ip);
+    if (attente > 0) {
+      reply.header('Retry-After', String(attente));
+      return reply.code(429).send({ erreur: 'Trop d’essais.' });
+    }
+    const jeton = req.params.fichier.replace(/\.ics$/, '');
+    if (!req.params.fichier.endsWith('.ics') || !depot.calendrier.verifier(jeton)) {
+      limiteurCalendrier.echec(req.ip);
+      return reply.code(404).send({ erreur: 'Introuvable.' });
+    }
+    const depuis = new Date();
+    depuis.setDate(depuis.getDate() - 30);
+    reply.header('Content-Type', 'text/calendar; charset=utf-8');
+    reply.header('Content-Disposition', 'inline; filename="openpiston.ics"');
+    return reply.send(
+      genererIcs(depot.donnees.offres, aujourdhui(depuis), new Date(), depot.contacts.contacts, { abonnement: true, rappels: depot.calendrier.donnees.rappels }),
+    );
   });
 
   // --- Données (protégées) -------------------------------------------------
@@ -493,6 +519,28 @@ export function creerApp(
       return reply.send(genererIcs(depot.donnees.offres, aujourdhui(depuis), new Date(), depot.contacts.contacts));
     });
 
+    // Abonnement calendrier : état, nouveau lien (l'ancien cesse de marcher), désactivation, rappels.
+    const etatCalendrier = () => {
+      const d = depot.calendrier.donnees;
+      return { chemin: d.jeton ? `/api/abonnement/${d.jeton}.ics` : null, rappels: d.rappels, erreur: depot.calendrier.erreur };
+    };
+    const enCalendrier = async (reply: FastifyReply, fn: () => void) => {
+      try {
+        fn();
+      } catch (e) {
+        if (e instanceof ErreurSuivi) return reply.code(e.code).send({ erreur: e.message });
+        throw e;
+      }
+      return etatCalendrier();
+    };
+    prive.get('/api/calendrier', async () => etatCalendrier());
+    prive.post('/api/calendrier/jeton', async (_req, reply) => enCalendrier(reply, () => depot.calendrier.regenerer()));
+    prive.delete('/api/calendrier/jeton', async (_req, reply) => enCalendrier(reply, () => depot.calendrier.desactiver()));
+    prive.put<{ Body: { rappels?: unknown } | undefined }>('/api/calendrier/rappels', async (req, reply) => {
+      if (typeof req.body?.rappels !== 'boolean') return reply.code(400).send({ erreur: 'rappels : booléen attendu.' });
+      return enCalendrier(reply, () => depot.calendrier.definirRappels(req.body!.rappels as boolean));
+    });
+
     prive.get('/api/suivi/export', async (_req, reply) => {
       reply.header('Content-Type', 'application/json; charset=utf-8');
       reply.header('Content-Disposition', `attachment; filename="suivi-${aujourdhui()}.json"`);
@@ -539,6 +587,7 @@ export function creerApp(
         depot.fichesEntreprises.recharger();
         depot.questions.recharger();
         depot.carte.recharger();
+        depot.calendrier.recharger();
         depot.checklist.recharger();
         depot.sourcesVeille.recharger();
         depot.modeles.recharger();
