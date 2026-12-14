@@ -166,9 +166,11 @@ export function PanneauConfigImap({
     );
   };
 
-  const aliasExemple = aliasGmailCandidatures(utilisateur) ?? 'prenom.nom+candidatures@gmail.com';
+  // Alias calculé depuis l'adresse saisie ; sans adresse Gmail, un modèle générique (rien à copier).
+  const aliasReel = aliasGmailCandidatures(utilisateur);
+  const aliasExemple = aliasReel ?? 'votreadresse+candidatures@gmail.com';
   const copierAlias = async () => {
-    if (await copier(aliasExemple)) {
+    if (aliasReel && (await copier(aliasReel))) {
       setCopieAlias(true);
       setTimeout(() => setCopieAlias(false), 1800);
     }
@@ -262,9 +264,9 @@ export function PanneauConfigImap({
                     <strong>À : {aliasExemple}</strong> → <em>Créer un filtre</em> → cochez <strong>Appliquer le libellé : {dossier.trim() || 'OpenPiston'}</strong>.
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Bouton type="button" taille="petit" variante="secondaire" onClick={copierAlias}>
+                    <Bouton type="button" taille="petit" variante="secondaire" onClick={copierAlias} disabled={!aliasReel} title={aliasReel ? undefined : 'Saisissez votre adresse Gmail dans le formulaire ci-dessous'}>
                       {copieAlias ? <Check aria-hidden className="text-ok-fg" /> : <Copy aria-hidden />}
-                      {copieAlias ? 'Alias copié' : `Copier ${aliasExemple}`}
+                      {copieAlias ? 'Alias copié' : aliasReel ? `Copier ${aliasReel}` : 'Copier l’alias (adresse à saisir plus bas)'}
                     </Bouton>
                     <span className="text-[12px] text-subtle">
                       Vous pouvez aussi glisser manuellement n’importe quel e-mail existant dans ce libellé : il apparaîtra à la prochaine synchro.
@@ -396,7 +398,7 @@ export function PanneauConfigImap({
                   autoComplete="username"
                   value={utilisateur}
                   onChange={(e) => setUtilisateur(e.target.value)}
-                  placeholder="prenom.nom@gmail.com"
+                  placeholder="votreadresse@gmail.com"
                   disabled={!config.modifiable}
                   required
                 />

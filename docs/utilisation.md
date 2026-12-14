@@ -325,7 +325,8 @@ d’entretien, tests techniques, réponses) en lisant un **libellé Gmail dédi�
   comme lus dans Gmail.
 - **Un seul libellé consulté** : vous choisissez librement le nom du libellé (par défaut `OpenPiston`, modifiable à
   volonté). Un guide pas-à-pas intégré dans la page explique comment créer le libellé dans Gmail, filtrer
-  automatiquement vos candidatures (via l’alias `prenom.nom+candidatures@gmail.com`) et créer un mot de passe
+  automatiquement vos candidatures (via l’alias `votreadresse+candidatures@gmail.com` : votre adresse Gmail habituelle, avec `+candidatures` avant
+  le `@`) et créer un mot de passe
   d’application Google révocable en 1 clic.
 - **Texte brut anti-tracking** : les e-mails sont affichés en texte brut uniquement — aucun HTML ni image distante
   n’est chargé (pixels espions et scripts bloqués). Les liens visio (Meet, Teams, Zoom…) et les noms des pièces jointes
