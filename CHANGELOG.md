@@ -3,7 +3,7 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
-## Non publié
+## 7.4.0 — 2026-12-14
 
 ### Ajouté
 
