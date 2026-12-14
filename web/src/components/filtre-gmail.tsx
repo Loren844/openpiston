@@ -52,7 +52,7 @@ export function DialogueFiltreGmail({ alias, libelle }: { alias: string | null; 
       <ContenuDialogue
         titre="Filtre Gmail généré"
         description={`Un fichier à importer dans Gmail : il pose le libellé « ${libelle} » sur les e-mails de vos candidatures, y compris ceux envoyés à votre adresse habituelle. OpenPiston ne modifie rien dans Gmail.`}
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <div className="space-y-4 text-[13px]">
           <section className="space-y-2">

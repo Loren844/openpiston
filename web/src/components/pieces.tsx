@@ -70,7 +70,7 @@ export function DialogueApercuPiece({ piece, declencheur }: { piece: PieceAnnexe
       <ContenuDialogue
         titre={piece.titre}
         description={`${LIBELLES_PIECE[piece.categorie]} · ${piece.nomFichier} (${taille(piece.taille)})`}
-        className="max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-4xl overflow-y-auto"
       >
         {ouvert && (
           <div className="space-y-3">
@@ -168,7 +168,7 @@ export function DialogueAjoutPiece({ offreId, declencheur }: { offreId?: string;
       <ContenuDialogue
         titre="Ajouter une pièce annexe"
         description="Stockée localement dans /data/pieces/ (jamais dans le dépôt Git). Formats acceptés : PDF, PNG, JPEG, WebP et ZIP (15 Mo max)."
-        className="max-w-lg"
+        className="sm:max-w-lg"
       >
         <form onSubmit={soumettre} className="space-y-3">
           <div>
@@ -262,7 +262,7 @@ function DialogueModifierPiece({ piece, declencheur }: { piece: PieceAnnexe; dec
   return (
     <Dialogue open={ouvert} onOpenChange={ouvrir}>
       <DeclencheurDialogue asChild>{declencheur}</DeclencheurDialogue>
-      <ContenuDialogue titre="Modifier la pièce" description={piece.nomFichier} className="max-w-lg">
+      <ContenuDialogue titre="Modifier la pièce" description={piece.nomFichier} className="sm:max-w-lg">
         <form
           className="space-y-3"
           onSubmit={async (e) => {

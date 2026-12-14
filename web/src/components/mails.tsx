@@ -549,7 +549,7 @@ export function PanneauConfigImap({
                   <ContenuDialogue
                     titre="Déconnecter la boîte mail ?"
                     description="Les identifiants enregistrés dans /data/imap.json seront supprimés. Les messages déjà importés restent consultables dans OpenPiston, et rien n’est modifié dans Gmail."
-                    className="max-w-md"
+                    className="sm:max-w-md"
                   >
                     <div className="flex justify-end gap-2">
                       <FermerDialogue asChild>

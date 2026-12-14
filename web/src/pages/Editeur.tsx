@@ -120,7 +120,7 @@ function DialogueDifferences({
   const d = useMemo(() => (avant !== undefined ? differences(avant, source) : null), [avant, source]);
   return (
     <Dialogue open={ouvert} onOpenChange={onChange}>
-      <ContenuDialogue titre="Différences" description="Votre version (à droite des numéros) comparée à une version enregistrée." className="max-w-4xl">
+      <ContenuDialogue titre="Différences" description="Votre version (à droite des numéros) comparée à une version enregistrée." className="sm:max-w-4xl">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="ref-diff" className="text-muted">
             Comparer avec
@@ -177,7 +177,7 @@ function DialogueEnregistrer({
 
   return (
     <Dialogue open={ouvert} onOpenChange={onChange}>
-      <ContenuDialogue titre="Enregistrer dans le dépôt" description="Relisez les différences avant d’enregistrer." className="max-w-4xl">
+      <ContenuDialogue titre="Enregistrer dans le dépôt" description="Relisez les différences avant d’enregistrer." className="sm:max-w-4xl">
         <form
           className="space-y-3"
           onSubmit={(e) => {

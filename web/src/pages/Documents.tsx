@@ -37,7 +37,7 @@ function Confirmation({
 }) {
   return (
     <Dialogue open={ouvert} onOpenChange={onChange}>
-      <ContenuDialogue titre={titre} description={description} className="max-w-lg">
+      <ContenuDialogue titre={titre} description={description} className="sm:max-w-lg">
         {children}
         <div className="mt-4 flex justify-end gap-2">
           <Bouton variante="fantome" onClick={() => onChange(false)}>

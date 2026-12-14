@@ -25,7 +25,7 @@ export function DialogueAbonnementCalendrier() {
       <ContenuDialogue
         titre="Abonnement calendrier"
         description="Un lien secret que le calendrier de votre téléphone relit tout seul : entretiens, tests, relances et contacts à reprendre s’y mettent à jour sans export."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <div className="space-y-4 text-[13px]">
           {(error || data?.erreur || modifier.error) && (

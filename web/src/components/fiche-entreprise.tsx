@@ -170,7 +170,7 @@ export function DialogueFicheEntreprise({ groupe, declencheur, onEnregistre }: {
       <ContenuDialogue
         titre={groupe ? `Fiche : ${groupe.nom}` : 'Ajouter une entreprise'}
         description="Catégorie, tags et notes valent pour toutes les offres de l’entreprise. Gardé dans OpenPiston seul, jamais dans le dépôt."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <form
           className="grid gap-3 sm:grid-cols-2"

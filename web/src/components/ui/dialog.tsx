@@ -7,6 +7,10 @@ export const Dialogue = D.Root;
 export const DeclencheurDialogue = D.Trigger;
 export const FermerDialogue = D.Close;
 
+/**
+ * Sur téléphone : feuille ancrée en bas, pleine largeur. À partir de `sm` : fenêtre centrée de 28rem par défaut.
+ * Pour l'élargir, passez `sm:max-w-*` (un `max-w-*` sans préfixe serait écrasé par `sm:max-w-md`).
+ */
 export function ContenuDialogue({ titre, description, children, className }: { titre: string; description?: string; children: ReactNode; className?: string }) {
   return (
     <D.Portal>

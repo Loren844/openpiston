@@ -98,7 +98,7 @@ export function DialogueContact({
       <ContenuDialogue
         titre={contact ? 'Modifier le contact' : 'Ajouter un contact'}
         description="Recruteur, personne rencontrée, ancien collègue… Gardé dans OpenPiston seul, jamais dans le dépôt."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <form
           className="grid gap-3 sm:grid-cols-2"

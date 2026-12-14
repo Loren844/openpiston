@@ -57,7 +57,7 @@ export function DialogueExportDemarches({ offres }: { offres: Offre[] }) {
       <ContenuDialogue
         titre="Exporter les démarches"
         description="Génère un fichier CSV (tableur) ou un récapitulatif Markdown localement dans votre navigateur, sans rien envoyer."
-        className="max-w-lg"
+        className="sm:max-w-lg"
       >
         <div className="space-y-4">
           <div className="flex flex-wrap gap-1.5">

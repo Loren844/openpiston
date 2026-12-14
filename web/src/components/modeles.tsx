@@ -126,7 +126,7 @@ export function DialogueModele({
       <ContenuDialogue
         titre={modele ? 'Modifier le modèle' : 'Nouveau modèle de message'}
         description="Utilisez des variables comme {{entreprise}}, {{poste}}, {{interlocuteur}} ou {{date_candidature}} : elles seront préremplies depuis vos fiches."
-        className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-2xl overflow-y-auto"
       >
         <form onSubmit={soumettre} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -291,7 +291,7 @@ export function DialogueCopierModele({
       <ContenuDialogue
         titre="Copier un modèle de message"
         description="Les variables connues sont préremplies depuis cette fiche. Rien n’est envoyé : le texte est seulement copié dans votre presse-papiers."
-        className="max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-4xl overflow-y-auto"
       >
         {modeles.isPending ? (
           <p className="py-8 text-center text-[13px] text-muted">Chargement des modèles…</p>
@@ -420,9 +420,9 @@ export function DialogueCopierModele({
                           const vide = !valeurs[cle]?.trim();
                           return (
                             <div key={cle}>
-                              <label htmlFor={`${id}-var-${cle}`} className="mb-0.5 flex items-center justify-between text-[11.5px] font-medium text-muted">
-                                <span>{libelleVariable(cle)}</span>
-                                <code className={cn('font-mono text-[10.5px]', vide ? 'text-warning-fg' : 'text-subtle')}>{`{{${cle}}}`}</code>
+                              <label htmlFor={`${id}-var-${cle}`} className="mb-0.5 flex items-center justify-between gap-2 text-[11.5px] font-medium text-muted">
+                                <span className="min-w-0 truncate">{libelleVariable(cle)}</span>
+                                <code className={cn('shrink-0 font-mono text-[10.5px]', vide ? 'text-warning-fg' : 'text-subtle')}>{`{{${cle}}}`}</code>
                               </label>
                               <Champ
                                 id={`${id}-var-${cle}`}

@@ -57,7 +57,7 @@ export function DialogueOffreManuelle({
       <ContenuDialogue
         titre={offre ? 'Modifier l’offre' : 'Ajouter une offre'}
         description="Pour une offre que vos agents n’ont pas trouvée (salon, réseau, candidature spontanée). Gardée dans OpenPiston seul : le dépôt ne change pas."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <form
           className="grid gap-3 sm:grid-cols-2"

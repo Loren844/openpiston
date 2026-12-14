@@ -245,7 +245,7 @@ function Barre({ surRaccourcis, surRecherche, surNavigation }: { surRaccourcis: 
                 <LogOut aria-hidden />
               </Bouton>
             </DeclencheurDialogue>
-            <ContenuDialogue titre="Se déconnecter ?" description="Le mot de passe sera redemandé pour revenir. Vos données restent enregistrées." className="max-w-sm">
+            <ContenuDialogue titre="Se déconnecter ?" description="Le mot de passe sera redemandé pour revenir. Vos données restent enregistrées." className="sm:max-w-sm">
               {deconnexion.error && (
                 <p role="alert" className="rounded-md bg-danger-bg px-2.5 py-2 text-[12.5px] text-danger-fg">
                   {deconnexion.error.message}

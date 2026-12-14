@@ -262,7 +262,7 @@ export function DialogueQuestion({ question, prerempli, declencheur }: { questio
       <ContenuDialogue
         titre={question ? 'Modifier la question' : 'Ajouter une question'}
         description="Gardée dans OpenPiston seul, jamais dans le dépôt."
-        className="max-h-[calc(100dvh-2rem)] max-w-xl overflow-y-auto"
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-xl overflow-y-auto"
       >
         <form
           className="grid gap-3 sm:grid-cols-2"

@@ -14,6 +14,14 @@ Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). 
   essais et reste hors des sauvegardes `.zip`. C’est le téléphone qui va chercher le flux, par le réseau local ou le
   VPN : aucun service de calendrier en ligne n’est appelé.
 
+### Corrigé
+
+- **Dialogues larges écrasés sur ordinateur** depuis la refonte mobile (7.2.0) : *Copier un modèle de message*,
+  coffre à pièces, différences de l’éditeur, fiches entreprise et contact, etc. restaient à la largeur d’une petite
+  fenêtre, avec des libellés qui se chevauchaient. Ils retrouvent leur largeur prévue.
+- **`npm run dev`** : la connexion et toute modification échouaient sur « Origine refusée » (le proxy de Vite 8
+  réécrivait l’en-tête `Host`).
+
 ## 7.3.0 — 2026-12-14
 
 ### Ajouté
