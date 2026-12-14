@@ -32,6 +32,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ConfigImapPublique, Contact, MailResolu, Offre } from '@shared/types';
 import { DialogueContact } from '@/components/contacts';
+import { DialogueFiltreGmail } from '@/components/filtre-gmail';
 import { DialogueCopierModele } from '@/components/modeles';
 import { Badge } from '@/components/ui/badge';
 import { Bouton } from '@/components/ui/button';
@@ -268,8 +269,9 @@ export function PanneauConfigImap({
                       {copieAlias ? <Check aria-hidden className="text-ok-fg" /> : <Copy aria-hidden />}
                       {copieAlias ? 'Alias copié' : aliasReel ? `Copier ${aliasReel}` : 'Copier l’alias (adresse à saisir plus bas)'}
                     </Bouton>
+                    <DialogueFiltreGmail alias={aliasReel} libelle={dossier.trim() || 'OpenPiston'} />
                     <span className="text-[12px] text-subtle">
-                      Vous pouvez aussi glisser manuellement n’importe quel e-mail existant dans ce libellé : il apparaîtra à la prochaine synchro.
+                      Le filtre généré range aussi les e-mails des entreprises suivies, même envoyés à votre adresse habituelle. Vous pouvez aussi glisser manuellement n’importe quel e-mail existant dans ce libellé : il apparaîtra à la prochaine synchro.
                     </span>
                   </div>
                 </div>
