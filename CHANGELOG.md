@@ -3,6 +3,22 @@
 Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/). Chaque version publiée a son image
 `ghcr.io/loren844/openpiston:X.Y.Z`.
 
+## 7.3.0 — 2026-12-14
+
+### Ajouté
+
+- **Messages : filtre Gmail généré.** Un fichier de filtres à importer dans Gmail (*Filtres et adresses bloquées →
+  Importer des filtres*) pose le libellé lu par OpenPiston sur les e-mails envoyés à l’alias `+candidatures` et sur
+  ceux des entreprises suivies, même envoyés à l’adresse habituelle. Les domaines ne sont jamais devinés : ils
+  viennent du site d’une fiche entreprise, de l’e-mail d’un contact ou d’un message déjà rattaché, et se décochent un
+  par un. Plateformes de recrutement (Workday, Greenhouse, Lever…) en option. Aussi copiable comme recherche Gmail.
+  OpenPiston reste en lecture seule : c’est vous qui importez le fichier.
+
+### Modifié
+
+- L’exemple d’alias Gmail devient `votreadresse+candidatures@gmail.com` (toutes les adresses ne sont pas
+  `prenom.nom`) ; sans adresse saisie, le bouton de copie est désactivé.
+
 ## 7.2.0 — 2026-12-12
 
 ### Amélioré

@@ -328,6 +328,13 @@ d’entretien, tests techniques, réponses) en lisant un **libellé Gmail dédi�
   automatiquement vos candidatures (via l’alias `votreadresse+candidatures@gmail.com` : votre adresse Gmail habituelle, avec `+candidatures` avant
   le `@`) et créer un mot de passe
   d’application Google révocable en 1 clic.
+- **Filtre Gmail généré** : le bouton *Générer le filtre Gmail* du guide produit un fichier à importer dans Gmail
+  (*Paramètres → Filtres et adresses bloquées → Importer des filtres*). Il range dans le libellé les e-mails envoyés à
+  votre alias `+candidatures` et ceux des entreprises que vous suivez, même envoyés à votre adresse habituelle. Les
+  domaines viennent du site d’une fiche entreprise, de l’e-mail d’un contact ou d’un message déjà rattaché à une offre
+  (jamais devinés à partir d’un nom) ; décochez ceux que vous ne voulez pas. Les plateformes de recrutement (Workday,
+  Greenhouse, Lever…) sont en option. Pour mettre le filtre à jour, supprimez les anciens dans Gmail avant de
+  réimporter : Gmail ajoute sans remplacer.
 - **Texte brut anti-tracking** : les e-mails sont affichés en texte brut uniquement — aucun HTML ni image distante
   n’est chargé (pixels espions et scripts bloqués). Les liens visio (Meet, Teams, Zoom…) et les noms des pièces jointes
   sont signalés à titre indicatif.
