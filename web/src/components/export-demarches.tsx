@@ -7,18 +7,7 @@ import { Champ } from '@/components/ui/input';
 import { copier } from '@/lib/copier';
 import { exporterCsv, exporterMarkdown, filtrerDemarches } from '@/lib/export-demarches';
 import { ajouterJours, aujourdhui, pluriel } from '@/lib/format';
-
-function telecharger(contenu: string, nom: string, type: string) {
-  const blob = new Blob([contenu], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nom;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+import { telecharger } from '@/lib/telecharger';
 
 function suffixePeriode(du: string, au: string): string {
   if (du && au) return `${du}_${au}`;
